@@ -92,6 +92,8 @@ animations = [{
 size = Vector2(128, 128)
 
 [node name="ExitPortal" type="Area2D"]
+collision_layer = 0
+collision_mask = 2
 script = ExtResource("1_exit_portal")
 
 [node name="OuterFrame" type="ColorRect" parent="."]

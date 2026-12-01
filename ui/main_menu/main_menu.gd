@@ -2,12 +2,19 @@ extends Control
 
 @export var options_menu_scene: PackedScene = preload("res://ui/options_menu/options_menu.tscn")
 
+const TEX_CHECKBOX_OFF: Texture2D = preload("res://ui/main_menu/assets/checkbox_unchecked.png")
+const TEX_CHECKBOX_ON: Texture2D = preload("res://ui/main_menu/assets/checkbox_checked.png")
+
 @onready var bg_primary: TextureRect = $BgPrimary
 @onready var bg_secondary: TextureRect = $BgSecondary
 @onready var status_label: Label = $TopStatusBar/StatusLabel
 @onready var theme_prev_btn: TextureButton = $ThemeSwitcherBar/ThemePrevBtn
 @onready var theme_label: Label = $ThemeSwitcherBar/ThemeNameLabel
 @onready var theme_next_btn: TextureButton = $ThemeSwitcherBar/ThemeNextBtn
+@onready var god_mode_border: Line2D = $GodModeBar/GodModeBorder
+@onready var god_mode_check_icon: TextureRect = $GodModeBar/GodModeCheckIcon
+@onready var god_mode_label: Label = $GodModeBar/GodModeLabel
+@onready var god_mode_toggle_btn: Button = $GodModeBar/GodModeToggleBtn
 
 @onready var start_btn: TextureButton = $LeftMenuColumn/StartButton
 @onready var options_btn: TextureButton = $LeftMenuColumn/OptionsButton
@@ -35,6 +42,8 @@ func _ready() -> void:
 		theme_prev_btn.pressed.connect(func(): _cycle_bg_theme(-1))
 	if theme_next_btn:
 		theme_next_btn.pressed.connect(func(): _cycle_bg_theme(1))
+	if god_mode_toggle_btn:
+		god_mode_toggle_btn.pressed.connect(_on_god_mode_pressed)
 
 	if is_instance_valid(SaveManager):
 		if not SaveManager.settings_changed.is_connected(_on_settings_changed):
@@ -44,9 +53,12 @@ func _ready() -> void:
 			GameState.currency_changed.connect(func(_c): _refresh_status())
 		if not GameState.difficulty_changed.is_connected(func(_d): _refresh_status()):
 			GameState.difficulty_changed.connect(func(_d): _refresh_status())
+		if not GameState.god_mode_changed.is_connected(_on_god_mode_changed):
+			GameState.god_mode_changed.connect(_on_god_mode_changed)
 
 	_apply_bg_theme(false)
 	_refresh_status()
+	_refresh_god_mode_ui()
 
 	if fade_rect:
 		fade_rect.color.a = 1.0
@@ -132,3 +144,26 @@ func _on_quit_pressed() -> void:
 	if is_instance_valid(SaveManager):
 		SaveManager.save_game()
 	get_tree().quit()
+
+
+func _on_god_mode_pressed() -> void:
+	if is_instance_valid(GameState):
+		GameState.toggle_god_mode()
+
+
+func _on_god_mode_changed(_enabled: bool) -> void:
+	_refresh_god_mode_ui()
+
+
+func _refresh_god_mode_ui() -> void:
+	var enabled := is_instance_valid(GameState) and GameState.god_mode
+	if god_mode_check_icon:
+		god_mode_check_icon.texture = TEX_CHECKBOX_ON if enabled else TEX_CHECKBOX_OFF
+	if god_mode_label:
+		god_mode_label.text = "God Mode: ON  [F1]" if enabled else "God Mode: OFF  [F1]"
+		god_mode_label.add_theme_color_override(
+			"font_color",
+			Color(1.0, 0.9, 0.45, 1.0) if enabled else Color(0.72, 0.96, 1.0, 1.0)
+		)
+	if god_mode_border:
+		god_mode_border.default_color = Color(1.0, 0.84, 0.28, 0.92) if enabled else Color(0.32, 0.85, 0.96, 0.72)

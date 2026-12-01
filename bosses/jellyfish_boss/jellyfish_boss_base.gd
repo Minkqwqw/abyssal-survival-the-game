@@ -39,8 +39,9 @@ var _base_visual_modulate: Color = Color.WHITE
 
 
 func _ready() -> void:
+	z_index = 1
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
-	collision_layer = 2
+	collision_layer = 4
 	collision_mask = 3
 
 	if is_instance_valid(GameState):
@@ -58,7 +59,7 @@ func _ready() -> void:
 
 	if hit_area:
 		hit_area.collision_layer = 0
-		hit_area.collision_mask = 1
+		hit_area.collision_mask = 2
 		if not hit_area.body_entered.is_connected(_on_hit_area_body_entered):
 			hit_area.body_entered.connect(_on_hit_area_body_entered)
 

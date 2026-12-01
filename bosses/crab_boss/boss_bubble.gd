@@ -10,8 +10,9 @@ extends Area2D
 
 
 func _ready() -> void:
-	# Pastikan peluru boss dapat mendeteksi Player (layer 1) dan dinding (layer 1)
-	collision_mask = 1
+	# Pastikan peluru boss berada di layer EnemyAttack (layer 5) dan mendeteksi dinding (layer 1) serta Player (layer 2)
+	collision_layer = 16
+	collision_mask = 3
 	body_entered.connect(_on_body_entered)
 	get_tree().create_timer(lifetime).timeout.connect(queue_free)
 

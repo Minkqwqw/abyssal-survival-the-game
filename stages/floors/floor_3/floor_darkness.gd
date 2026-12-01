@@ -1,0 +1,181 @@
+class_name FloorDarkness
+extends Node2D
+
+# ============================================================
+# FLOOR 3 - ABYSSAL DARKNESS CONTROLLER
+# ============================================================
+# Mengatur kegelapan global lantai 3, radius penglihatan player,
+# modulasi warna canvas, dan penyesuaian atmosfer pertempuran.
+# ============================================================
+
+static var active_instance: FloorDarkness = null
+
+@export var ambient_darkness: Color = Color(0.04, 0.05, 0.09, 1.0)
+@export var player_light_energy: float = 1.15
+@export var normal_vision_radius: float = 250.0 # Radius penglihatan normal (rekomendasi: 250px)
+@export var abyss_vision_radius: float = 165.0  # Radius penglihatan fase 3 (rekomendasi: 150-175px)
+@export var enemy_detection_range_darkness: float = 220.0
+
+var current_vision_radius: float = 250.0
+var _player_light: PointLight2D = null
+var _canvas_modulate: CanvasModulate = null
+var _light_texture: GradientTexture2D = null
+var _time: float = 0.0
+var _base_light_scale: float = 1.953 # 250px / 128px
+
+
+static func get_player_vision_radius() -> float:
+	if active_instance and is_instance_valid(active_instance):
+		return active_instance.current_vision_radius
+	return 250.0
+
+
+static func set_abyss_vision_active(active: bool, duration: float = 1.5) -> void:
+	if active_instance and is_instance_valid(active_instance):
+		var target_r: float = active_instance.abyss_vision_radius if active else active_instance.normal_vision_radius
+		active_instance.set_vision_radius(target_r, duration)
+
+
+func _ready() -> void:
+	active_instance = self
+	current_vision_radius = normal_vision_radius
+	_base_light_scale = normal_vision_radius / 128.0
+	z_index = 50
+
+	# Buat modulasi kegelapan global
+	_canvas_modulate = CanvasModulate.new()
+	_canvas_modulate.name = "AbyssalDarknessModulate"
+	_canvas_modulate.color = ambient_darkness
+	add_child(_canvas_modulate)
+
+	# Generate tekstur cahaya bulat halus (radial gradient)
+	_light_texture = _generate_radial_light_texture()
+
+	# Pasang cahaya pada player
+	call_deferred("_setup_player_light")
+
+	# Pantau musuh yang muncul di Floor 3
+	get_tree().node_added.connect(_on_node_added)
+	_setup_existing_enemies()
+
+
+func _exit_tree() -> void:
+	if active_instance == self:
+		active_instance = null
+	if _player_light and is_instance_valid(_player_light):
+		_player_light.queue_free()
+
+
+func _process(delta: float) -> void:
+	_time += delta
+	if _player_light and is_instance_valid(_player_light):
+		# Efek breathing lembut senter/lentera bawah air
+		_player_light.energy = player_light_energy + sin(_time * 3.5) * 0.04
+
+
+func _generate_radial_light_texture() -> GradientTexture2D:
+	var tex: GradientTexture2D = GradientTexture2D.new()
+	tex.width = 256
+	tex.height = 256
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(0.5, 0.0)
+
+	var grad: Gradient = Gradient.new()
+	grad.offsets = PackedFloat32Array([0.0, 0.55, 0.85, 1.0])
+	grad.colors = PackedColorArray([
+		Color(1.0, 1.0, 1.0, 1.0),
+		Color(0.85, 0.95, 1.0, 0.85),
+		Color(0.4, 0.7, 0.9, 0.35),
+		Color(0.0, 0.0, 0.0, 0.0)
+	])
+	tex.gradient = grad
+	return tex
+
+
+func _setup_player_light() -> void:
+	var player: Node2D = get_tree().get_first_node_in_group("player")
+	if player == null or not is_instance_valid(player):
+		return
+
+	if player.has_node("AbyssalPlayerLight"):
+		_player_light = player.get_node("AbyssalPlayerLight") as PointLight2D
+		return
+
+	_player_light = PointLight2D.new()
+	_player_light.name = "AbyssalPlayerLight"
+	_player_light.texture = _light_texture
+	_player_light.scale = Vector2(_base_light_scale, _base_light_scale)
+	_player_light.energy = player_light_energy
+	_player_light.color = Color(0.92, 0.96, 1.0, 1.0)
+	_player_light.shadow_enabled = false
+	player.add_child(_player_light)
+	_player_light.position = Vector2.ZERO
+
+
+## Mengubah radius penglihatan (misal untuk Fase 3 Boss The Abyss)
+func set_vision_radius(target_radius: float, duration: float = 1.5) -> void:
+	var target_scale_val := target_radius / 128.0
+	var tween := create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(self, "current_vision_radius", target_radius, duration).set_trans(Tween.TRANS_SINE)
+	if _player_light and is_instance_valid(_player_light):
+		tween.tween_property(_player_light, "scale", Vector2(target_scale_val, target_scale_val), duration).set_trans(Tween.TRANS_SINE)
+
+
+func _setup_existing_enemies() -> void:
+	for enemy in get_tree().get_nodes_in_group("enemy"):
+		_apply_darkness_to_enemy(enemy)
+	for boss in get_tree().get_nodes_in_group("boss"):
+		_apply_darkness_to_boss(boss)
+
+
+func _on_node_added(node: Node) -> void:
+	if node.is_in_group("enemy"):
+		call_deferred("_apply_darkness_to_enemy", node)
+	elif node.is_in_group("boss"):
+		call_deferred("_apply_darkness_to_boss", node)
+
+
+func _apply_darkness_to_enemy(enemy: Node) -> void:
+	if not is_instance_valid(enemy):
+		return
+
+	# Jika musuh adalah Anglerfish khusus yang sudah memiliki lenteranya sendiri, abaikan penambahan generic light
+	if "is_anglerfish" in enemy and enemy.is_anglerfish:
+		return
+	if enemy.has_node("LureLight") or enemy.has_node("BossBiolight"):
+		return
+
+	# Kurangi jarak deteksi musuh biasa di kegelapan
+	if "detection_range" in enemy:
+		enemy.detection_range = minf(enemy.detection_range, enemy_detection_range_darkness)
+
+	# Beri lentera bioluminescent jika belum ada (misal crab / jellyfish yang spawn di F3)
+	if not enemy.has_node("AnglerBiolight"):
+		var light: PointLight2D = PointLight2D.new()
+		light.name = "AnglerBiolight"
+		light.texture = _light_texture
+		light.scale = Vector2(0.65, 0.65)
+		light.energy = 0.95
+		light.color = Color(0.3, 0.95, 0.75, 1.0)
+		enemy.add_child(light)
+		light.position = Vector2(0, -12)
+
+
+func _apply_darkness_to_boss(boss: Node) -> void:
+	if not is_instance_valid(boss):
+		return
+	if "is_anglerfish" in boss and boss.is_anglerfish:
+		return
+	if boss.has_node("BossBiolight") or boss.has_node("LureLight"):
+		return
+
+	var light: PointLight2D = PointLight2D.new()
+	light.name = "BossBiolight"
+	light.texture = _light_texture
+	light.scale = Vector2(1.8, 1.8)
+	light.energy = 1.2
+	light.color = Color(0.75, 0.45, 1.0, 1.0)
+	boss.add_child(light)
+	light.position = Vector2.ZERO

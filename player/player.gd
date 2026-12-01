@@ -9,6 +9,7 @@ const FACING_HYSTERESIS := 0.15   # toleransi supaya arah hadap tidak berganti-g
 @export var acceleration: float = 1800.0
 @export var friction: float = 1400.0
 @export var max_health: int = 5
+@export var god_mode_speed_multiplier: float = 2.0
 
 @export_group("Dash")
 @export var dash_speed: float = 700.0
@@ -183,14 +184,19 @@ func _equip_weapon(scene: PackedScene) -> void:
 
 # ---------- Gerakan ----------
 
+func _is_god_mode() -> bool:
+	return is_instance_valid(GameState) and GameState.god_mode
+
+
 func _handle_movement(delta: float) -> void:
 	var input_dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	var speed_mult := god_mode_speed_multiplier if _is_god_mode() else 1.0
 
 	if input_dir != Vector2.ZERO:
-		var target_speed := speed * _get_backpedal_factor(input_dir)
-		velocity = velocity.move_toward(input_dir * target_speed, acceleration * delta)
+		var target_speed := speed * speed_mult * _get_backpedal_factor(input_dir)
+		velocity = velocity.move_toward(input_dir * target_speed, acceleration * speed_mult * delta)
 	else:
-		velocity = velocity.move_toward(Vector2.ZERO, friction * delta)
+		velocity = velocity.move_toward(Vector2.ZERO, friction * speed_mult * delta)
 
 
 ## 1.0 = kecepatan normal, mengecil sampai backpedal_speed_multiplier saat bergerak
@@ -290,7 +296,8 @@ func _update_animation() -> void:
 
 	var walk_anim := _walk_anim_name(_dir_name(facing_dir))
 	if walk_anim != "":
-		_play_anim(walk_anim, backwards)
+		var walk_speed_scale := 1.4 if _is_god_mode() else 1.0
+		_play_anim(walk_anim, backwards, walk_speed_scale)
 
 
 func _play_idle() -> void:
@@ -362,6 +369,7 @@ func _play_anim(anim_name: String, backwards: bool = false, speed_factor: float 
 
 	# Jangan mulai ulang animasi yang sedang berjalan dengan arah putar yang sama
 	if not force_restart and anim.animation == anim_name and anim.is_playing() and _anim_backwards == backwards:
+		anim.speed_scale = speed_factor
 		return
 
 	_anim_backwards = backwards
@@ -375,7 +383,9 @@ func _play_anim(anim_name: String, backwards: bool = false, speed_factor: float 
 # ---------- Damage ----------
 
 func take_damage(amount: int) -> void:
-	# Abaikan damage jika sedang dash, kebal, mati, atau nilai damage tidak valid.
+	# Abaikan damage jika God Mode aktif, atau sedang dash, kebal, mati, atau nilai damage tidak valid.
+	if _is_god_mode():
+		return
 	if amount <= 0 or is_dashing or _damage_immune or health <= 0 or _is_dead:
 		return
 

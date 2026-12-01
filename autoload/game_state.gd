@@ -5,6 +5,7 @@ signal currency_changed(new_currency: int)
 signal upgrade_purchased(upgrade_id: String, new_level: int)
 signal floor_unlocked(new_max_floor: int)
 signal difficulty_changed(new_difficulty: int)
+signal god_mode_changed(enabled: bool)
 
 enum Difficulty { NORMAL, HARD, NIGHTMARE }
 
@@ -21,11 +22,35 @@ var unlocked_floors: int = 1
 var currency: int = 0
 var difficulty: int = Difficulty.NORMAL
 var default_difficulty: int = Difficulty.NORMAL
+var god_mode: bool = false
 
 var upgrade_levels: Dictionary = {
 	"max_health": 0,
 	"dash_cooldown": 0,
 }
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_F1:
+		toggle_god_mode()
+		var vp := get_viewport()
+		if vp:
+			vp.set_input_as_handled()
+
+
+func set_god_mode(enabled: bool) -> void:
+	if god_mode == enabled:
+		return
+	god_mode = enabled
+	god_mode_changed.emit(god_mode)
+
+
+func toggle_god_mode() -> void:
+	set_god_mode(not god_mode)
 
 
 func add_currency(amount: int) -> void:

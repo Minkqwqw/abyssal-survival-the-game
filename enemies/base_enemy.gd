@@ -27,6 +27,7 @@ var _grace_active: bool = false
 
 
 func _ready() -> void:
+	z_index = 1
 	if is_instance_valid(GameState):
 		max_health = GameState.scale_enemy_hp(max_health)
 		contact_damage = GameState.scale_damage(contact_damage)

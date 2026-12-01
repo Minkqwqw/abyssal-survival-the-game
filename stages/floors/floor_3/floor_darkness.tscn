@@ -1,0 +1,6 @@
+[gd_scene format=3 uid="uid://c8d2darkn3ss0"]
+
+[ext_resource type="Script" path="res://stages/floors/floor_3/floor_darkness.gd" id="1_dark"]
+
+[node name="FloorDarkness" type="Node2D"]
+script = ExtResource("1_dark")

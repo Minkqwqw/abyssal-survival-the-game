@@ -3,6 +3,7 @@
 [ext_resource type="PackedScene" uid="uid://0b6slkbhdayj" path="res://stages/base_stage.tscn" id="1_base"]
 [ext_resource type="Texture2D" uid="uid://dxqcnn2l8mqs8" path="res://Assets/environments/maps/level_4_stage_1.png" id="2_maptex"]
 [ext_resource type="PackedScene" uid="uid://sqjadr2pt7ky" path="res://enemies/jellyfish/jellyfishblue.tscn" id="3_jelly"]
+[ext_resource type="PackedScene" uid="uid://b8acidp00l404" path="res://stages/floors/floor_4/acid_pool.tscn" id="4_acid"]
 
 [node name="Level4_Stage1" instance=ExtResource("1_base")]
 level_id_override = 4
@@ -44,3 +45,15 @@ secondary_spawn_chance = 0.44
 enemy_count = 16
 max_enemies = 16
 default_area_rect = Rect2(-423.20000000000005, -262.97600000000006, 846.4000000000001, 525.9520000000001)
+
+[node name="AcidPool1" parent="." index="8" instance=ExtResource("4_acid")]
+position = Vector2(-240, -80)
+
+[node name="AcidPool2" parent="." index="9" instance=ExtResource("4_acid")]
+position = Vector2(240, -80)
+
+[node name="AcidPool3" parent="." index="10" instance=ExtResource("4_acid")]
+position = Vector2(-140, 140)
+
+[node name="AcidPool4" parent="." index="11" instance=ExtResource("4_acid")]
+position = Vector2(140, 140)

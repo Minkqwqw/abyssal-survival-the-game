@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bshsaa85oovqg"
-path="res://.godot/imported/hit.png-28719dbd25f43d78493146e7ffbd4d00.ctex"
+uid="uid://byvl2ilol110a"
+path="res://.godot/imported/Boss_Angler_Fish_Spritesheet.png-26a5ce0cfa84422673190f0fa5465199.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://enemies/crab/hit.png"
-dest_files=["res://.godot/imported/hit.png-28719dbd25f43d78493146e7ffbd4d00.ctex"]
+source_file="res://bosses/anglerfish_boss/Boss_Angler_Fish_Spritesheet.png"
+dest_files=["res://.godot/imported/Boss_Angler_Fish_Spritesheet.png-26a5ce0cfa84422673190f0fa5465199.ctex"]
 
 [params]
 

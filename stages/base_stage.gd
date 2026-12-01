@@ -57,7 +57,7 @@ const VIEWBOX_BOTTOM: int = 614
 const STAGE_CLEAR_UI_PATH: String = "res://ui/stage_clear/stage_clear.tscn"
 const BOSS_1_PATH: String = "res://bosses/crab_boss/crab_boss.tscn"
 const BOSS_2_PATH: String = "res://bosses/jellyfish_boss/jellyfish_boss.tscn"
-const BOSS_3_PATH: String = "res://bosses/boss_3/boss_3.tscn"
+const BOSS_3_PATH: String = "res://bosses/anglerfish_boss/anglerfish_boss.tscn"
 const BOSS_4_PATH: String = "res://bosses/boss_4/boss_4.tscn"
 const BOSS_5_PATH: String = "res://bosses/boss_5/boss_5.tscn"
 
@@ -170,6 +170,8 @@ func _ready() -> void:
 			GameState.difficulty_changed.connect(_on_difficulty_changed)
 		if not GameState.currency_changed.is_connected(_on_currency_changed):
 			GameState.currency_changed.connect(_on_currency_changed)
+		if not GameState.god_mode_changed.is_connected(_on_god_mode_changed):
+			GameState.god_mode_changed.connect(_on_god_mode_changed)
 
 	# Sinkronisasi HP
 	_on_player_health_changed(player.health)
@@ -224,10 +226,15 @@ func _update_stage_header(active_level: int = -1) -> void:
 	var lvl := active_level if active_level > 0 else _get_active_level()
 	var lvl_title := StageManager.get_level_title(lvl) if is_instance_valid(StageManager) else ("Level %d" % lvl)
 	var diff_name: String = GameState.get_difficulty_name() if is_instance_valid(GameState) else "NORMAL"
-	stage_label.text = "%s  —  Stage %d / %d  [%s]" % [lvl_title, stage_id, StageManager.TOTAL_STAGES, diff_name]
+	var god_tag := "  [GOD MODE]" if (is_instance_valid(GameState) and GameState.god_mode) else ""
+	stage_label.text = "%s  —  Stage %d / %d  [%s]%s" % [lvl_title, stage_id, StageManager.TOTAL_STAGES, diff_name, god_tag]
 
 
 func _on_difficulty_changed(_new_diff: int) -> void:
+	_update_stage_header()
+
+
+func _on_god_mode_changed(_enabled: bool) -> void:
 	_update_stage_header()
 
 

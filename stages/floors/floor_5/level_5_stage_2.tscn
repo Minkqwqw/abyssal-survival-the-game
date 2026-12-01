@@ -3,6 +3,7 @@
 [ext_resource type="PackedScene" uid="uid://0b6slkbhdayj" path="res://stages/base_stage.tscn" id="1_base"]
 [ext_resource type="Texture2D" uid="uid://hq1amyyy2vaw" path="res://Assets/environments/maps/level_5_stage_2.png" id="2_maptex"]
 [ext_resource type="PackedScene" uid="uid://sqjadr2pt7ky" path="res://enemies/jellyfish/jellyfishblue.tscn" id="3_jelly"]
+[ext_resource type="PackedScene" uid="uid://fl4m3v3nt505" path="res://stages/floors/floor_5/thermal_flame_vent.tscn" id="4_flame"]
 
 [node name="Level5_Stage2" instance=ExtResource("1_base")]
 level_id_override = 5
@@ -44,3 +45,19 @@ secondary_spawn_chance = 0.62
 enemy_count = 21
 max_enemies = 21
 default_area_rect = Rect2(-320.0, -280.896, 640.0, 561.792)
+
+[node name="FlameVent1" parent="." index="8" instance=ExtResource("4_flame")]
+position = Vector2(-200, -80)
+start_offset = 0.0
+
+[node name="FlameVent2" parent="." index="9" instance=ExtResource("4_flame")]
+position = Vector2(200, -80)
+start_offset = 1.5
+
+[node name="FlameVent3" parent="." index="10" instance=ExtResource("4_flame")]
+position = Vector2(-140, 160)
+start_offset = 3.0
+
+[node name="FlameVent4" parent="." index="11" instance=ExtResource("4_flame")]
+position = Vector2(140, 160)
+start_offset = 4.5

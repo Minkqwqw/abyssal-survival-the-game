@@ -48,8 +48,8 @@ animations = [{
 radius = 22.0
 
 [node name="BossBubble" type="Area2D" unique_id=188753432]
-collision_layer = 0
-collision_mask = 1
+collision_layer = 16
+collision_mask = 3
 script = ExtResource("1_utwsg")
 
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=750491386]

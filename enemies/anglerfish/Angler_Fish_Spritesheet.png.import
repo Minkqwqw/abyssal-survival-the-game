@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cbq0n2c8eyiru"
-path="res://.godot/imported/attack_left.png-c87abc81f93731ef73ac474a2067c26e.ctex"
+uid="uid://cpmou3usx7ent"
+path="res://.godot/imported/Angler_Fish_Spritesheet.png-063acd4fcea99ea4896bc3a40b3bf5fe.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://enemies/crab/attack_left.png"
-dest_files=["res://.godot/imported/attack_left.png-c87abc81f93731ef73ac474a2067c26e.ctex"]
+source_file="res://enemies/anglerfish/Angler_Fish_Spritesheet.png"
+dest_files=["res://.godot/imported/Angler_Fish_Spritesheet.png-063acd4fcea99ea4896bc3a40b3bf5fe.ctex"]
 
 [params]
 
