@@ -182,7 +182,7 @@ height = 138.0
 
 [node name="JellyFishBlue" type="CharacterBody2D" unique_id=1879704955]
 scale = Vector2(0.5, 0.5)
-collision_layer = 2
+collision_layer = 4
 collision_mask = 3
 motion_mode = 1
 script = ExtResource("1_d7nkt")
@@ -202,6 +202,7 @@ shape = SubResource("CapsuleShape2D_hddom")
 
 [node name="HitArea" type="Area2D" parent="." unique_id=1654481199]
 collision_layer = 0
+collision_mask = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="HitArea" unique_id=6320101]
 shape = SubResource("CapsuleShape2D_ssmcm")

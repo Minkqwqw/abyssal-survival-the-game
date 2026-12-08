@@ -12,6 +12,7 @@
 [ext_resource type="Texture2D" uid="uid://b0h73r5qf8dc4" path="res://ui/main_menu/assets/main_panel.png" id="10_panel_tex"]
 [ext_resource type="Texture2D" uid="uid://3whbqlf3ptfq" path="res://ui/main_menu/assets/btn_close.png" id="11_close_tex"]
 [ext_resource type="AudioStream" uid="uid://dug7gjpt55v3k" path="res://ui/main_menu/Pressure_at_Zero.wav" id="12_xio0d"]
+[ext_resource type="Texture2D" uid="uid://o333557b2hyv" path="res://ui/main_menu/assets/checkbox_unchecked.png" id="13_chk_off"]
 
 [node name="MainMenu" type="Control" unique_id=354826525]
 layout_mode = 3
@@ -133,6 +134,56 @@ texture_pressed = ExtResource("9_arr_r")
 texture_hover = ExtResource("9_arr_r")
 ignore_texture_size = true
 stretch_mode = 5
+
+[node name="GodModeBar" type="ColorRect" parent="." unique_id=1904412801]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -356.0
+offset_top = 98.0
+offset_right = -36.0
+offset_bottom = 156.0
+grow_horizontal = 0
+color = Color(0.02, 0.06, 0.11, 0.84)
+
+[node name="GodModeBorder" type="Line2D" parent="GodModeBar" unique_id=1904412802]
+points = PackedVector2Array(0, 0, 320, 0, 320, 58, 0, 58)
+closed = true
+width = 2.0
+default_color = Color(0.32, 0.85, 0.96, 0.72)
+
+[node name="GodModeCheckIcon" type="TextureRect" parent="GodModeBar" unique_id=1904412803]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 9.0
+offset_right = 54.0
+offset_bottom = 49.0
+mouse_filter = 2
+texture = ExtResource("13_chk_off")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="GodModeLabel" type="Label" parent="GodModeBar" unique_id=1904412804]
+layout_mode = 0
+offset_left = 64.0
+offset_top = 8.0
+offset_right = 308.0
+offset_bottom = 50.0
+theme_override_colors/font_color = Color(0.72, 0.96, 1, 1)
+theme_override_font_sizes/font_size = 16
+text = "God Mode: OFF  [F1]"
+vertical_alignment = 1
+
+[node name="GodModeToggleBtn" type="Button" parent="GodModeBar" unique_id=1904412805]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_default_cursor_shape = 2
+flat = true
 
 [node name="LeftMenuColumn" type="VBoxContainer" parent="." unique_id=1847598899]
 layout_mode = 0

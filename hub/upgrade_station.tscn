@@ -6,6 +6,8 @@
 size = Vector2(210, 140)
 
 [node name="UpgradeStation" type="Area2D" unique_id=1916351732]
+collision_layer = 0
+collision_mask = 2
 script = ExtResource("1_upgrade_station")
 
 [node name="StationBase" type="ColorRect" parent="." unique_id=854126353]

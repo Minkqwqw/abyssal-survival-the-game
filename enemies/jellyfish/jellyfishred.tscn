@@ -184,7 +184,7 @@ radius = 116.21101
 
 [node name="CharacterBody2D" type="CharacterBody2D" unique_id=495671071]
 scale = Vector2(0.5, 0.5)
-collision_layer = 2
+collision_layer = 4
 collision_mask = 3
 motion_mode = 1
 script = ExtResource("1_m58bi")
@@ -201,11 +201,15 @@ autoplay = "idle"
 shape = SubResource("CapsuleShape2D_0bb4r")
 
 [node name="HitArea" type="Area2D" parent="." unique_id=433168225]
+collision_layer = 0
+collision_mask = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="HitArea" unique_id=1795926056]
 shape = SubResource("CapsuleShape2D_62g5b")
 
 [node name="AttackArea" type="Area2D" parent="." unique_id=2097309984]
+collision_layer = 0
+collision_mask = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="AttackArea" unique_id=539951269]
 position = Vector2(0, -30)

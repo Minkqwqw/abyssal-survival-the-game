@@ -6,6 +6,8 @@
 size = Vector2(220, 140)
 
 [node name="PoisonPool" type="Area2D"]
+collision_layer = 16
+collision_mask = 2
 script = ExtResource("1_poison")
 
 [node name="PoolVisual" type="ColorRect" parent="."]

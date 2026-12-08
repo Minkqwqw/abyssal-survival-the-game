@@ -66,7 +66,15 @@ func _on_body_entered(body: Node2D) -> void:
 
 		# Berikan damage kepada musuh.
 		if body.has_method("take_damage"):
-			body.take_damage(damage)
+			var hit_damage := damage
+			if is_instance_valid(GameState) and GameState.god_mode:
+				var enemy_hp := 0
+				if "health" in body:
+					enemy_hp = int(body.get("health"))
+				elif "current_health" in body:
+					enemy_hp = int(body.get("current_health"))
+				hit_damage = maxi(damage, maxi(enemy_hp, 999999))
+			body.take_damage(hit_damage)
 
 		_play_hit()
 		return

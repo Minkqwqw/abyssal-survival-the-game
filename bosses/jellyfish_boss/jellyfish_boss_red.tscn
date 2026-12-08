@@ -216,8 +216,7 @@ height = 170.0
 radius = 196.00255
 
 [node name="JellyfishBossRed" type="CharacterBody2D" unique_id=1096986453]
-scale = Vector2(0.8, 0.8)
-collision_layer = 2
+collision_layer = 4
 collision_mask = 3
 motion_mode = 1
 script = ExtResource("1_red_script")
@@ -236,6 +235,7 @@ shape = SubResource("CapsuleShape2D_body")
 [node name="HitArea" type="Area2D" parent="." unique_id=887411510]
 visible = false
 collision_layer = 0
+collision_mask = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="HitArea" unique_id=754594103]
 position = Vector2(0, 10)
@@ -243,6 +243,7 @@ shape = SubResource("CapsuleShape2D_hit")
 
 [node name="BurstArea" type="Area2D" parent="." unique_id=1614235451]
 collision_layer = 0
+collision_mask = 2
 monitoring = false
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="BurstArea" unique_id=910389344]

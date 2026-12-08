@@ -6,6 +6,7 @@
 [ext_resource type="PackedScene" uid="uid://sqjadr2pt7ky" path="res://enemies/jellyfish/jellyfishblue.tscn" id="4_jellyblue"]
 [ext_resource type="PackedScene" path="res://bosses/jellyfish_boss/jellyfish_boss.tscn" id="5_boss"]
 [ext_resource type="AudioStream" uid="uid://de5bloltam2bh" path="res://stages/floors/floor_2/Beneath_the_Red_Tides.wav" id="6_qq5p4"]
+[ext_resource type="PackedScene" uid="uid://bwh1rlp00l202" path="res://stages/floors/floor_2/whirlpool.tscn" id="7_whirl"]
 
 [node name="Level2_Stage3" unique_id=1898561226 node_paths=PackedStringArray("boss_spawn_point") instance=ExtResource("1_base")]
 level_id_override = 2
@@ -52,3 +53,9 @@ default_area_rect = Rect2(-320, -284.928, 640, 569.856)
 
 [node name="StageBGM" parent="." index="10" unique_id=1199101990]
 stream = ExtResource("6_qq5p4")
+
+[node name="WhirlpoolLeft" parent="." index="11" instance=ExtResource("7_whirl")]
+position = Vector2(-190, 60)
+
+[node name="WhirlpoolRight" parent="." index="12" instance=ExtResource("7_whirl")]
+position = Vector2(190, 60)

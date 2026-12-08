@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://5mkyyayiciqk"
-path="res://.godot/imported/move_left.png-22d4754224906bf4886532144a0b77f8.ctex"
+uid="uid://cdlq7yuyc15u0"
+path="res://.godot/imported/anglerfish_boss.png-1ac08588ec22cdd15ca2eaa5ab83a64b.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://enemies/crab/move_left.png"
-dest_files=["res://.godot/imported/move_left.png-22d4754224906bf4886532144a0b77f8.ctex"]
+source_file="res://bosses/anglerfish_boss/anglerfish_boss.png"
+dest_files=["res://.godot/imported/anglerfish_boss.png-1ac08588ec22cdd15ca2eaa5ab83a64b.ctex"]
 
 [params]
 

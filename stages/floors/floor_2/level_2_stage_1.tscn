@@ -5,6 +5,7 @@
 [ext_resource type="PackedScene" uid="uid://u4ihw5astl2w" path="res://enemies/crab/crab.tscn" id="3_crab"]
 [ext_resource type="PackedScene" uid="uid://sqjadr2pt7ky" path="res://enemies/jellyfish/jellyfishblue.tscn" id="4_jellyblue"]
 [ext_resource type="AudioStream" uid="uid://de5bloltam2bh" path="res://stages/floors/floor_2/Beneath_the_Red_Tides.wav" id="5_wl141"]
+[ext_resource type="PackedScene" uid="uid://bwh1rlp00l202" path="res://stages/floors/floor_2/whirlpool.tscn" id="6_whirl"]
 
 [node name="Level2_Stage1" unique_id=1887479445 instance=ExtResource("1_base")]
 level_id_override = 2
@@ -44,3 +45,9 @@ default_area_rect = Rect2(-375.2, -266.112, 750.4, 532.224)
 
 [node name="StageBGM" parent="." index="9" unique_id=1199101990]
 stream = ExtResource("5_wl141")
+
+[node name="WhirlpoolLeft" parent="." index="10" unique_id=154050037 instance=ExtResource("6_whirl")]
+position = Vector2(-220, 50)
+
+[node name="WhirlpoolRight" parent="." index="11" unique_id=1327479317 instance=ExtResource("6_whirl")]
+position = Vector2(220, 50)

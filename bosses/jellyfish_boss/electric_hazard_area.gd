@@ -29,8 +29,8 @@ var _is_fading: bool = false
 
 
 func _ready() -> void:
-	collision_layer = 0
-	collision_mask = 1 # Hanya mendeteksi Player (layer 1)
+	collision_layer = 16
+	collision_mask = 2 # Hanya mendeteksi Player (layer 2)
 	monitoring = true
 
 	# Pastikan ada CollisionShape2D dengan CircleShape2D

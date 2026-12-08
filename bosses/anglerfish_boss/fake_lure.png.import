@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://chl4venfsi7bv"
-path="res://.godot/imported/move_right.png-39bf931566340af2120b0123403c9377.ctex"
+uid="uid://noex3cobrsli"
+path="res://.godot/imported/fake_lure.png-dbff278a0fcc907544d5bc75073ad48a.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://enemies/crab/move_right.png"
-dest_files=["res://.godot/imported/move_right.png-39bf931566340af2120b0123403c9377.ctex"]
+source_file="res://bosses/anglerfish_boss/fake_lure.png"
+dest_files=["res://.godot/imported/fake_lure.png-dbff278a0fcc907544d5bc75073ad48a.ctex"]
 
 [params]
 

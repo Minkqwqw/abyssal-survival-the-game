@@ -66,7 +66,7 @@ func _init_burst_area() -> void:
 		burst_area = Area2D.new()
 		burst_area.name = "BurstArea"
 		burst_area.collision_layer = 0
-		burst_area.collision_mask = 1
+		burst_area.collision_mask = 2
 		burst_area.monitoring = false
 		add_child(burst_area)
 

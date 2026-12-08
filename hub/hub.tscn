@@ -103,6 +103,8 @@ position = Vector2(0, 508)
 
 [node name="LabElevatorDoor" type="Area2D" parent="." unique_id=385858945]
 position = Vector2(0, -142)
+collision_layer = 0
+collision_mask = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="LabElevatorDoor" unique_id=731784024]
 visible = false
@@ -131,6 +133,8 @@ position = Vector2(-565, 144)
 
 [node name="ReactorZone" type="Area2D" parent="." unique_id=1648534918]
 position = Vector2(635, 134)
+collision_layer = 0
+collision_mask = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="ReactorZone" unique_id=973329828]
 shape = SubResource("CircleShape2D_reactor_zone")

@@ -86,6 +86,7 @@ var _is_dying: bool = false
 
 
 func _ready() -> void:
+	z_index = 1
 	# PENTING untuk game top-down: mode Grounded membuat boss "naik" ke player dan ikut
 	# terbawa/menempel (dianggap lantai bergerak). Floating menghilangkan itu.
 	motion_mode = CharacterBody2D.MOTION_MODE_FLOATING
@@ -106,14 +107,14 @@ func _ready() -> void:
 	add_to_group("boss")
 	player = get_tree().get_first_node_in_group("player")
 
-	# Pastikan collision mask HitArea dan SlashArea aktif terhadap Player (layer 1)
+	# Pastikan collision mask HitArea dan SlashArea aktif terhadap Player (layer 2)
 	if hit_area:
-		hit_area.collision_mask = 1
+		hit_area.collision_mask = 2
 		if not hit_area.body_entered.is_connected(_on_hit_area_body_entered):
 			hit_area.body_entered.connect(_on_hit_area_body_entered)
 
 	if slash_area:
-		slash_area.collision_mask = 1
+		slash_area.collision_mask = 2
 		slash_area.monitoring = false
 
 	# Sinkronisasi skala & warna dari node Sprite2D (kompatibel penuh dengan Boss3, Boss4, Boss5)
