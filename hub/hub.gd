@@ -6,15 +6,16 @@ const VIEWBOX_RIGHT: int = 1100
 const VIEWBOX_TOP: int = -614
 const VIEWBOX_BOTTOM: int = 614
 
-@export var difficulty_menu_scene: PackedScene = preload("res://ui/difficulty_menu/difficulty_menu.tscn")
+@export var shop_menu_scene: PackedScene = preload("res://ui/shop_menu/shop_menu.tscn")
+@export var pause_menu_scene: PackedScene = preload("res://ui/pause_menu/pause_menu.tscn")
 @export var options_menu_scene: PackedScene = preload("res://ui/options_menu/options_menu.tscn")
 
 @onready var spawn_point: Marker2D = get_node_or_null("SpawnPoint")
 @onready var player: CharacterBody2D = get_node_or_null("Player")
+@onready var hud: CanvasLayer = get_node_or_null("HUD")
 @onready var checkpoint_label: Label = get_node_or_null("HUD/CheckpointLabel")
 @onready var help_label: Label = get_node_or_null("HUD/HelpLabel")
-@onready var main_menu_btn: TextureButton = get_node_or_null("HUD/MainMenuButton")
-@onready var options_btn: TextureButton = get_node_or_null("HUD/OptionsButton")
+@onready var menu_btn: TextureButton = get_node_or_null("HUD/MenuButton")
 @onready var lab_door_area: Area2D = get_node_or_null("LabElevatorDoor")
 @onready var lab_door_prompt: Label = get_node_or_null("LabElevatorDoor/PromptLabel")
 @onready var reactor_area: Area2D = get_node_or_null("ReactorZone")
@@ -25,20 +26,25 @@ var _player_at_lab_door: bool = false
 var _player_at_reactor: bool = false
 var _entering_elevator: bool = false
 var _pulse_time: float = 0.0
-var _active_difficulty_menu: Node = null
+var _active_shop_menu: Node = null
+var _active_pause_menu: Node = null
 var _active_options_menu: Node = null
 
 
 func _ready() -> void:
 	if player:
+		if "can_shoot" in player:
+			player.can_shoot = false
+		if "lobby_speed_multiplier" in player:
+			player.lobby_speed_multiplier = 1.45
 		if spawn_point:
 			player.global_position = spawn_point.global_position
 		_configure_player_viewbox()
+		if player.has_signal("health_changed") and not player.health_changed.is_connected(_on_player_health_changed):
+			player.health_changed.connect(_on_player_health_changed)
 
-	if main_menu_btn:
-		main_menu_btn.pressed.connect(_on_main_menu_pressed)
-	if options_btn:
-		options_btn.pressed.connect(_on_options_pressed)
+	if menu_btn:
+		menu_btn.pressed.connect(_on_menu_pressed)
 
 	if lab_door_area:
 		lab_door_area.body_entered.connect(_on_lab_door_body_entered)
@@ -86,6 +92,17 @@ func _configure_player_viewbox() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		if _active_shop_menu and is_instance_valid(_active_shop_menu):
+			_close_shop_menu()
+			get_viewport().set_input_as_handled()
+			return
+		if _active_pause_menu and is_instance_valid(_active_pause_menu):
+			return
+		_open_lobby_menu()
+		get_viewport().set_input_as_handled()
+		return
+
 	if event.is_action_pressed("reset_checkpoint"):
 		StageManager.reset_progress()
 		_update_hud()
@@ -96,23 +113,25 @@ func _unhandled_input(event: InputEvent) -> void:
 			_entering_elevator = true
 			StageManager.open_elevator_loading()
 		elif _player_at_reactor:
-			_toggle_difficulty_menu()
+			_toggle_shop_menu()
 
 
-func _on_main_menu_pressed() -> void:
-	if is_instance_valid(StageManager):
-		StageManager.open_main_menu()
-	else:
-		get_tree().change_scene_to_file("res://ui/main_menu/main_menu.tscn")
+func _on_menu_pressed() -> void:
+	_open_lobby_menu()
 
 
-func _on_options_pressed() -> void:
+func _open_lobby_menu() -> void:
+	if _active_pause_menu and is_instance_valid(_active_pause_menu):
+		return
+	_close_shop_menu()
 	if _active_options_menu and is_instance_valid(_active_options_menu):
 		_active_options_menu.queue_free()
 		_active_options_menu = null
-	elif options_menu_scene:
-		_active_options_menu = options_menu_scene.instantiate()
-		add_child(_active_options_menu)
+	if pause_menu_scene:
+		_active_pause_menu = pause_menu_scene.instantiate()
+		if "in_lobby" in _active_pause_menu:
+			_active_pause_menu.in_lobby = true
+		add_child(_active_pause_menu)
 
 
 func _on_lab_door_body_entered(body: Node2D) -> void:
@@ -141,7 +160,7 @@ func _on_reactor_body_entered(body: Node2D) -> void:
 func _on_reactor_body_exited(body: Node2D) -> void:
 	if body.is_in_group("player"):
 		_player_at_reactor = false
-		_close_difficulty_menu()
+		_close_shop_menu()
 		if reactor_prompt:
 			reactor_prompt.visible = false
 
@@ -149,27 +168,32 @@ func _on_reactor_body_exited(body: Node2D) -> void:
 func _update_reactor_prompt() -> void:
 	if reactor_prompt == null:
 		return
-	var diff_name: String = GameState.get_difficulty_name() if is_instance_valid(GameState) else "NORMAL"
-	reactor_prompt.text = "[E] Reactor Core — Difficulty: %s" % diff_name
+	var coins := GameState.currency if is_instance_valid(GameState) else 0
+	reactor_prompt.text = "[E] Abyssal Battle Shop — Pearls: %d" % coins
 
 
-func _toggle_difficulty_menu() -> void:
-	if _active_difficulty_menu and is_instance_valid(_active_difficulty_menu):
-		_close_difficulty_menu()
-	elif difficulty_menu_scene:
-		_active_difficulty_menu = difficulty_menu_scene.instantiate()
-		get_tree().current_scene.add_child(_active_difficulty_menu)
+func _toggle_shop_menu() -> void:
+	if _active_shop_menu and is_instance_valid(_active_shop_menu):
+		_close_shop_menu()
+	elif shop_menu_scene:
+		_active_shop_menu = shop_menu_scene.instantiate()
+		get_tree().current_scene.add_child(_active_shop_menu)
 
 
-func _close_difficulty_menu() -> void:
-	if _active_difficulty_menu and is_instance_valid(_active_difficulty_menu):
-		_active_difficulty_menu.queue_free()
-	_active_difficulty_menu = null
+func _close_shop_menu() -> void:
+	if _active_shop_menu and is_instance_valid(_active_shop_menu):
+		_active_shop_menu.queue_free()
+	_active_shop_menu = null
 
 
 func _on_difficulty_changed(_new_difficulty: int) -> void:
 	if _player_at_reactor:
 		_update_reactor_prompt()
+	_update_hud()
+
+
+func _on_player_health_changed(_new_health: int) -> void:
+	_update_hud()
 
 
 func _on_progress_updated(_val: int) -> void:
@@ -177,14 +201,31 @@ func _on_progress_updated(_val: int) -> void:
 
 
 func _on_currency_changed(_new_currency: int) -> void:
+	if _player_at_reactor:
+		_update_reactor_prompt()
 	_update_hud()
 
 
 func _update_hud() -> void:
+	var coins := GameState.currency if is_instance_valid(GameState) else 0
+	var max_lvl := StageManager.max_unlocked_level if "max_unlocked_level" in StageManager else StageManager.max_unlocked_stage
+	var total_lvl := StageManager.TOTAL_LEVELS if "TOTAL_LEVELS" in StageManager else StageManager.TOTAL_STAGES
+	var diff_name := GameState.get_difficulty_name() if is_instance_valid(GameState) else "NORMAL"
+
+	if hud and hud.has_method("set_health"):
+		var cur_hp: int = int(player.get("health")) if player else 5
+		var max_hp: int = int(player.get("max_health")) if player else 5
+		hud.set_health(cur_hp, max_hp)
+	if hud and hud.has_method("set_pearls"):
+		hud.set_pearls(coins)
+	if hud and hud.has_method("set_depth_timer"):
+		hud.set_depth_timer(0.0, 0)
+	if hud and hud.has_method("set_stage_info"):
+		hud.set_stage_info("LOBBY (SAFE ZONE)  —  Unlocked: %d / %d  [%s]" % [max_lvl, total_lvl, diff_name])
+	if hud and hud.has_method("set_objective"):
+		hud.set_objective("[WASD] Move   [E] Interact (Lab Door / Upgrade / Battle Shop)   [R] Reset", "default")
+
 	if checkpoint_label:
-		var coins := GameState.currency if is_instance_valid(GameState) else 0
-		var max_lvl := StageManager.max_unlocked_level if "max_unlocked_level" in StageManager else StageManager.max_unlocked_stage
-		var total_lvl := StageManager.TOTAL_LEVELS if "TOTAL_LEVELS" in StageManager else StageManager.TOTAL_STAGES
 		checkpoint_label.text = "Progress: Level %d / %d Unlocked   |   Pearls: %d" % [
 			max_lvl,
 			total_lvl,

@@ -1,18 +1,18 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cskkoniww4nc"]
 
-[ext_resource type="Script" path="res://ui/pause_menu/pause_menu.gd" id="1_pause_script"]
-[ext_resource type="Texture2D" path="res://ui/main_menu/assets/main_panel.png" id="2_panel_tex"]
-[ext_resource type="Texture2D" path="res://ui/main_menu/assets/btn_close.png" id="3_close_tex"]
-[ext_resource type="Texture2D" path="res://ui/main_menu/assets/btn_normal.png" id="4_btn_norm"]
-[ext_resource type="Texture2D" path="res://ui/main_menu/assets/btn_hover.png" id="5_btn_hov"]
-[ext_resource type="Texture2D" path="res://ui/main_menu/assets/btn_pressed.png" id="6_btn_prs"]
+[ext_resource type="Script" uid="uid://b376g0g5unnwj" path="res://ui/pause_menu/pause_menu.gd" id="1_pause_script"]
+[ext_resource type="Texture2D" uid="uid://b0h73r5qf8dc4" path="res://ui/main_menu/assets/main_panel.png" id="2_panel_tex"]
+[ext_resource type="Texture2D" uid="uid://3whbqlf3ptfq" path="res://ui/main_menu/assets/btn_close.png" id="3_close_tex"]
+[ext_resource type="Texture2D" uid="uid://b7t18p53ug23e" path="res://ui/main_menu/assets/btn_normal.png" id="4_btn_norm"]
+[ext_resource type="Texture2D" uid="uid://b1askn3me6lt" path="res://ui/main_menu/assets/btn_hover.png" id="5_btn_hov"]
+[ext_resource type="Texture2D" uid="uid://dxidodilblbok" path="res://ui/main_menu/assets/btn_pressed.png" id="6_btn_prs"]
 
-[node name="PauseMenu" type="CanvasLayer"]
+[node name="PauseMenu" type="CanvasLayer" unique_id=1514233757]
 process_mode = 3
 layer = 15
 script = ExtResource("1_pause_script")
 
-[node name="DimOverlay" type="ColorRect" parent="."]
+[node name="DimOverlay" type="ColorRect" parent="." unique_id=395272001]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -20,7 +20,7 @@ grow_horizontal = 2
 grow_vertical = 2
 color = Color(0.01, 0.03, 0.07, 0.78)
 
-[node name="CenterRoot" type="Control" parent="."]
+[node name="CenterRoot" type="Control" parent="." unique_id=271221857]
 layout_mode = 3
 anchors_preset = 8
 anchor_left = 0.5
@@ -34,7 +34,7 @@ offset_bottom = 360.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="PanelFrame" type="TextureRect" parent="CenterRoot"]
+[node name="PanelFrame" type="TextureRect" parent="CenterRoot" unique_id=1352491032]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -45,12 +45,12 @@ texture = ExtResource("2_panel_tex")
 expand_mode = 1
 stretch_mode = 5
 
-[node name="HeaderLabel" type="Label" parent="CenterRoot/PanelFrame"]
+[node name="HeaderLabel" type="Label" parent="CenterRoot/PanelFrame" unique_id=1236813765]
 layout_mode = 0
 offset_left = 170.0
-offset_top = 22.0
+offset_top = 41.0
 offset_right = 490.0
-offset_bottom = 84.0
+offset_bottom = 103.0
 theme_override_colors/font_color = Color(0.85, 0.98, 1, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.16, 1)
 theme_override_constants/outline_size = 5
@@ -59,7 +59,7 @@ text = "GAMEPLAY MENU"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="CloseButton" type="TextureButton" parent="CenterRoot/PanelFrame"]
+[node name="CloseButton" type="TextureButton" parent="CenterRoot/PanelFrame" unique_id=505686178]
 layout_mode = 0
 offset_left = 568.0
 offset_top = 22.0
@@ -71,7 +71,7 @@ texture_hover = ExtResource("3_close_tex")
 ignore_texture_size = true
 stretch_mode = 5
 
-[node name="StatusLabel" type="Label" parent="CenterRoot/PanelFrame"]
+[node name="StatusLabel" type="Label" parent="CenterRoot/PanelFrame" unique_id=1651386986]
 layout_mode = 0
 offset_left = 60.0
 offset_top = 108.0
@@ -83,7 +83,7 @@ text = "Level 1  |  Stage 1 / 3  |  NORMAL  |  Pearls: 0"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="ButtonColumn" type="VBoxContainer" parent="CenterRoot/PanelFrame"]
+[node name="ButtonColumn" type="VBoxContainer" parent="CenterRoot/PanelFrame" unique_id=183464748]
 layout_mode = 0
 offset_left = 150.0
 offset_top = 154.0
@@ -92,7 +92,7 @@ offset_bottom = 668.0
 theme_override_constants/separation = 10
 alignment = 1
 
-[node name="ResumeButton" type="TextureButton" parent="CenterRoot/PanelFrame/ButtonColumn"]
+[node name="ResumeButton" type="TextureButton" parent="CenterRoot/PanelFrame/ButtonColumn" unique_id=1247998446]
 custom_minimum_size = Vector2(360, 90)
 layout_mode = 2
 texture_normal = ExtResource("4_btn_norm")
@@ -101,7 +101,7 @@ texture_hover = ExtResource("5_btn_hov")
 ignore_texture_size = true
 stretch_mode = 5
 
-[node name="BtnLabel" type="Label" parent="CenterRoot/PanelFrame/ButtonColumn/ResumeButton"]
+[node name="BtnLabel" type="Label" parent="CenterRoot/PanelFrame/ButtonColumn/ResumeButton" unique_id=479479690]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -112,11 +112,11 @@ theme_override_colors/font_color = Color(0.9, 0.98, 1, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.16, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 20
-text = "RESUME GAME [ESC]"
+text = "RESUME "
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="SettingsButton" type="TextureButton" parent="CenterRoot/PanelFrame/ButtonColumn"]
+[node name="SettingsButton" type="TextureButton" parent="CenterRoot/PanelFrame/ButtonColumn" unique_id=1843994398]
 custom_minimum_size = Vector2(360, 90)
 layout_mode = 2
 texture_normal = ExtResource("4_btn_norm")
@@ -125,7 +125,7 @@ texture_hover = ExtResource("5_btn_hov")
 ignore_texture_size = true
 stretch_mode = 5
 
-[node name="BtnLabel" type="Label" parent="CenterRoot/PanelFrame/ButtonColumn/SettingsButton"]
+[node name="BtnLabel" type="Label" parent="CenterRoot/PanelFrame/ButtonColumn/SettingsButton" unique_id=1438274703]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -136,11 +136,11 @@ theme_override_colors/font_color = Color(0.9, 0.98, 1, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.16, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 20
-text = "SETTINGS / OPTIONS"
+text = "SETTINGS"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="LobbyButton" type="TextureButton" parent="CenterRoot/PanelFrame/ButtonColumn"]
+[node name="LobbyButton" type="TextureButton" parent="CenterRoot/PanelFrame/ButtonColumn" unique_id=254600719]
 custom_minimum_size = Vector2(360, 90)
 layout_mode = 2
 texture_normal = ExtResource("4_btn_norm")
@@ -149,7 +149,7 @@ texture_hover = ExtResource("5_btn_hov")
 ignore_texture_size = true
 stretch_mode = 5
 
-[node name="BtnLabel" type="Label" parent="CenterRoot/PanelFrame/ButtonColumn/LobbyButton"]
+[node name="BtnLabel" type="Label" parent="CenterRoot/PanelFrame/ButtonColumn/LobbyButton" unique_id=1767564188]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -160,11 +160,11 @@ theme_override_colors/font_color = Color(0.9, 0.98, 1, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.16, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 20
-text = "RETURN TO LOBBY"
+text = "LOBBY"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="MainMenuButton" type="TextureButton" parent="CenterRoot/PanelFrame/ButtonColumn"]
+[node name="MainMenuButton" type="TextureButton" parent="CenterRoot/PanelFrame/ButtonColumn" unique_id=1944183873]
 custom_minimum_size = Vector2(360, 90)
 layout_mode = 2
 texture_normal = ExtResource("4_btn_norm")
@@ -173,7 +173,7 @@ texture_hover = ExtResource("5_btn_hov")
 ignore_texture_size = true
 stretch_mode = 5
 
-[node name="BtnLabel" type="Label" parent="CenterRoot/PanelFrame/ButtonColumn/MainMenuButton"]
+[node name="BtnLabel" type="Label" parent="CenterRoot/PanelFrame/ButtonColumn/MainMenuButton" unique_id=1958124503]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -188,7 +188,7 @@ text = "MAIN MENU"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="ExitGameButton" type="TextureButton" parent="CenterRoot/PanelFrame/ButtonColumn"]
+[node name="ExitGameButton" type="TextureButton" parent="CenterRoot/PanelFrame/ButtonColumn" unique_id=951596513]
 custom_minimum_size = Vector2(360, 90)
 layout_mode = 2
 texture_normal = ExtResource("4_btn_norm")
@@ -197,7 +197,7 @@ texture_hover = ExtResource("5_btn_hov")
 ignore_texture_size = true
 stretch_mode = 5
 
-[node name="BtnLabel" type="Label" parent="CenterRoot/PanelFrame/ButtonColumn/ExitGameButton"]
+[node name="BtnLabel" type="Label" parent="CenterRoot/PanelFrame/ButtonColumn/ExitGameButton" unique_id=1994032291]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0

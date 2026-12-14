@@ -5,29 +5,25 @@ extends CharacterBody2D
 # ANGLERFISH BOSS — THE LIGHT DECEIVER (FLOOR 3 BOSS)
 # ============================================================
 # Boss penguasa kegelapan abisal lantai 3.
-# Memiliki 4 fase perkembangan HP:
-#   Phase 1 (100-76% HP) : The Hunter  - Serangan dasar (lunge, bite), lentera menyala
-#   Phase 2 (75-51% HP)  : The Deceiver- Light Extinction (lentera sesekali mati) & Fake Lure (lampu palsu)
-#   Phase 3 (50-26% HP)  : The Abyss   - Vision Reduction (jarak pandang mengecil ke 165px)
-#   Phase 4 (25-0% HP)   : The Predator- Abyssal Teleportation saat tidak terlihat + indikator visual
+# Memiliki 2 fase perkembangan HP:
+#   Phase 1 (> 50% HP)  : Normal - Serangan dasar (lunge, bite), lentera menyala normal
+#   Phase 2 (<= 50% HP) : The Abyss - Jarak pandang player berkurang, teleport ke sisi lain map
+#                         (cooldown 15 detik), dan 5 detik setelah teleport lentera mati selama 5 detik.
 #
 # Rules:
 # 1. Serangan normal pemain tidak dapat mengenai boss di luar jarak pandang.
-# 2. Lampu palsu tidak dapat menerima damage.
-# 3. Teleportasi tidak terjadi saat boss diserang atau sedang mengeksekusi serangan.
-# 4. Boss memiliki jeda pasca-teleportasi agar pemain dapat bereaksi.
-# 5. Pengurangan jarak pandang seimbang.
-# 6. Transisi fase bersifat one-way latch (hanya aktif 1x pada tiap ambang HP).
+# 2. Teleportasi tidak terjadi saat boss sedang mengeksekusi serangan atau mati.
+# 3. Boss memiliki jeda pasca-teleportasi agar pemain dapat bereaksi.
+# 4. Pengurangan jarak pandang seimbang dan dipulihkan saat boss mati.
+# 5. Transisi fase bersifat one-way latch (hanya aktif 1x saat HP <= 50%).
 # ============================================================
 
 signal boss_died
 signal health_changed(current: int, maximum: int)
 
 enum BossPhase {
-	PHASE_1_HUNTER,
-	PHASE_2_DECEIVER,
-	PHASE_3_ABYSS,
-	PHASE_4_PREDATOR
+	PHASE_1_NORMAL,
+	PHASE_2_ABYSS
 }
 
 var is_anglerfish: bool = true
@@ -55,13 +51,15 @@ const BITE_OFFSET_RIGHT := Vector2(75.0, 15.0)
 @export var bite_range: float = 145.0
 @export var lunge_cooldown: float = 4.2
 @export var bite_cooldown: float = 1.5
-@export var decoy_cooldown: float = 16.0
-@export var decoy_count_min: int = 3
-@export var decoy_count_max: int = 4
-@export var teleport_cooldown_time: float = 7.0
+@export var teleport_cooldown_time: float = 15.0
+@export var light_off_delay_after_teleport: float = 5.0
+@export var light_off_duration: float = 5.0
+
+@export_group("Phase 2 Transition")
+@export var phase_transition_duration: float = 2.5
+@export var phase_move_to_center_time: float = 0.9
 
 @export_group("Prefabs")
-@export var fake_lure_scene: PackedScene = preload("res://bosses/anglerfish_boss/fake_lure.tscn")
 @export var teleport_vfx_scene: PackedScene = preload("res://bosses/anglerfish_boss/teleport_vfx.tscn")
 
 @onready var anim: AnimatedSprite2D = get_node_or_null("AnimatedSprite2D")
@@ -75,29 +73,29 @@ const BITE_OFFSET_RIGHT := Vector2(75.0, 15.0)
 
 var health: int
 var player: Node2D = null
-var current_phase: BossPhase = BossPhase.PHASE_1_HUNTER
+var current_phase: BossPhase = BossPhase.PHASE_1_NORMAL
 
-# One-way phase transition latches (Rule 6)
+# One-way phase transition latch
 var _phase_2_triggered: bool = false
-var _phase_3_triggered: bool = false
-var _phase_4_triggered: bool = false
 
 # Combat states
 var _is_dying: bool = false
+var _is_invulnerable: bool = false
+var _is_phase_transitioning: bool = false
 var _is_attacking: bool = false
 var _is_lunging: bool = false
-var _is_skill_active: bool = false
 var _is_hit: bool = false
 var _is_teleport_recovering: bool = false
 var _player_damage_lock: float = 0.0
 var _hit_anim_token: int = 0
+var _action_token: int = 0
 
 # Timers
 var _lunge_cd: float = 0.0
 var _bite_cd: float = 0.0
-var _teleport_cd: float = 4.0
-var _fake_lure_cd: float = 4.0
-var _light_extinction_timer: float = 0.0
+var _teleport_cd: float = 0.0
+var _post_teleport_light_delay: float = 0.0
+var _light_off_timer: float = 0.0
 var _is_lamp_extinguished: bool = false
 
 var _body_alpha: float = 0.0
@@ -219,11 +217,15 @@ func _check_contact_damage() -> void:
 
 
 func _on_hit_area_body_entered(body: Node2D) -> void:
+	if _is_phase_transitioning:
+		return
 	if body.is_in_group("player"):
 		_check_contact_damage()
 
 
 func _on_bite_area_body_entered(body: Node2D) -> void:
+	if _is_phase_transitioning:
+		return
 	if body.is_in_group("player") and _is_attacking:
 		_damage_player(contact_damage + 2, 0.6)
 
@@ -241,7 +243,6 @@ func _physics_process(delta: float) -> void:
 	_lunge_cd = maxf(_lunge_cd - delta, 0.0)
 	_bite_cd = maxf(_bite_cd - delta, 0.0)
 	_teleport_cd = maxf(_teleport_cd - delta, 0.0)
-	_fake_lure_cd = maxf(_fake_lure_cd - delta, 0.0)
 
 	if player == null or not is_instance_valid(player):
 		player = get_tree().get_first_node_in_group("player")
@@ -250,14 +251,18 @@ func _physics_process(delta: float) -> void:
 
 	# 1. Update visibilitas tubuh (halus)
 	var in_vision := is_in_player_vision()
-	var target_alpha := 1.0 if in_vision else 0.0
+	var target_alpha := 1.0 if (in_vision or _is_phase_transitioning) else 0.0
 	_body_alpha = move_toward(_body_alpha, target_alpha, delta * 3.0)
 	var visual := _get_visual_node()
 	if visual:
 		visual.modulate.a = _body_alpha
 
+	if _is_phase_transitioning:
+		velocity = Vector2.ZERO
+		return
+
 	# 2. Proses Kemampuan Berdasarkan Fase
-	_process_phase_mechanics(delta, in_vision)
+	_process_phase_mechanics(delta)
 
 	# 3. Handle Gerakan & Serangan
 	if _is_teleport_recovering:
@@ -270,7 +275,8 @@ func _physics_process(delta: float) -> void:
 		return
 
 	if _is_lunging:
-		velocity = _lunge_dir * (speed * 2.8)
+		var lunge_mult := 3.3 if current_phase == BossPhase.PHASE_2_ABYSS else 2.8
+		velocity = _lunge_dir * (speed * lunge_mult)
 		if not _is_hit:
 			_play_anim("attack")
 		move_and_slide()
@@ -287,12 +293,6 @@ func _physics_process(delta: float) -> void:
 		_check_contact_damage()
 		return
 
-	if _is_skill_active:
-		velocity = Vector2.ZERO
-		move_and_slide()
-		_check_contact_damage()
-		return
-
 	# Pilih aksi serangan jika siap
 	var dist_to_player := global_position.distance_to(player.global_position)
 	if dist_to_player <= bite_range and _bite_cd <= 0.0:
@@ -302,9 +302,10 @@ func _physics_process(delta: float) -> void:
 		_execute_lunge_attack()
 		return
 
-	# Pergerakan normal mendekati player
+	# Pergerakan normal mendekati player (lebih cepat di Phase 2)
 	var dir := global_position.direction_to(player.global_position)
-	velocity = dir * speed
+	var move_speed := speed * (1.2 if current_phase == BossPhase.PHASE_2_ABYSS else 1.0)
+	velocity = dir * move_speed
 	_update_facing(dir.x)
 	move_and_slide()
 	_clamp_to_arena()
@@ -333,122 +334,158 @@ func _update_facing(dir_x: float) -> void:
 
 
 # ============================================================
-# PHASE MECHANICS (FASE 1 - 4)
+# PHASE MECHANICS (FASE 1 - 2)
 # ============================================================
 
 func _check_phase_transitions() -> void:
+	if health <= 0:
+		return
 	var hp_pct: float = float(health) / float(max_health)
 
-	# Phase 2 — The Deceiver (<= 75% HP)
-	if hp_pct <= 0.75 and not _phase_2_triggered:
-		_phase_2_triggered = true
-		current_phase = BossPhase.PHASE_2_DECEIVER
-		_trigger_phase_banner("PHASE 2: THE DECEIVER")
-		_fake_lure_cd = decoy_cooldown
-		_spawn_fake_lures()
-
-	# Phase 3 — The Abyss (<= 50% HP)
-	if hp_pct <= 0.50 and not _phase_3_triggered:
-		_phase_3_triggered = true
-		current_phase = BossPhase.PHASE_3_ABYSS
-		_trigger_phase_banner("PHASE 3: THE ABYSS")
-		# Rule 5: Pengurangan jarak pandang seimbang (ke ~165px)
-		FloorDarkness.set_abyss_vision_active(true, 1.8)
-
-	# Phase 4 — The Predator (<= 25% HP)
-	if hp_pct <= 0.25 and not _phase_4_triggered:
-		_phase_4_triggered = true
-		current_phase = BossPhase.PHASE_4_PREDATOR
-		_trigger_phase_banner("PHASE 4: THE PREDATOR")
+	# Phase 2 — The Abyss (<= 50% HP)
+	if hp_pct <= 0.50 and not _phase_2_triggered:
+		_enter_phase_two()
 
 
-func _process_phase_mechanics(delta: float, in_vision: bool) -> void:
-	# Fase 2+: Light Extinction & Fake Lures
-	if current_phase >= BossPhase.PHASE_2_DECEIVER:
-		# 1. Light Extinction (Lentera antena sesekali mati)
-		_light_extinction_timer += delta
-		if not _is_lamp_extinguished and _light_extinction_timer >= 6.5:
+func _enter_phase_two() -> void:
+	_phase_2_triggered = true
+	current_phase = BossPhase.PHASE_2_ABYSS
+	_is_phase_transitioning = true
+	_is_invulnerable = true
+	_action_token += 1
+	var token := _action_token
+
+	_is_attacking = false
+	_is_lunging = false
+	_is_teleport_recovering = false
+	velocity = Vector2.ZERO
+
+	_trigger_phase_banner("PHASE 2: THE ABYSS")
+	# Kurangi jarak pandang player
+	FloorDarkness.set_abyss_vision_active(true, 1.8)
+
+	_play_anim("skill", true)
+
+	# Bergerak ke tengah stage saat proses masuk fase 2 (kebal)
+	var stage_center := Vector2((ARENA_MIN_X + ARENA_MAX_X) * 0.5, (ARENA_MIN_Y + ARENA_MAX_Y) * 0.5)
+	var move_time := minf(phase_move_to_center_time, phase_transition_duration * 0.5)
+	var move_tween := create_tween()
+	move_tween.tween_property(self, "global_position", stage_center, move_time).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+	if lure_light:
+		lure_light.enabled = true
+		lure_light.energy = 2.4
+		lure_light.color = Color(1.0, 0.85, 0.35)
+
+	await get_tree().create_timer(phase_transition_duration).timeout
+	if not is_instance_valid(self) or _is_dying or token != _action_token:
+		return
+
+	if lure_light:
+		lure_light.energy = 1.25
+		lure_light.color = Color(0.78, 0.45, 1.0)
+
+	_is_phase_transitioning = false
+	_is_invulnerable = false
+	# Jeda singkat sebelum teleportasi pertama di Phase 2
+	_teleport_cd = 1.0
+
+
+func _process_phase_mechanics(delta: float) -> void:
+	if current_phase != BossPhase.PHASE_2_ABYSS:
+		return
+
+	# 1. Timer mati lampu 5 detik setelah teleportasi (durasi mati: 5 detik)
+	if _post_teleport_light_delay > 0.0:
+		_post_teleport_light_delay = maxf(_post_teleport_light_delay - delta, 0.0)
+		if _post_teleport_light_delay <= 0.0:
 			_is_lamp_extinguished = true
-			_light_extinction_timer = 0.0
+			_light_off_timer = light_off_duration
 			if lure_light:
 				lure_light.enabled = false
-		elif _is_lamp_extinguished and _light_extinction_timer >= 3.5:
+	elif _is_lamp_extinguished:
+		_light_off_timer = maxf(_light_off_timer - delta, 0.0)
+		if _light_off_timer <= 0.0:
 			_is_lamp_extinguished = false
-			_light_extinction_timer = 0.0
 			if lure_light:
 				lure_light.enabled = true
 
-		# 2. Fake Lure spawning
-		if _fake_lure_cd <= 0.0 and not _is_attacking and not _is_lunging:
-			_spawn_fake_lures()
-			_fake_lure_cd = decoy_cooldown
-
-	# Fase 4: Abyssal Teleportation
-	if current_phase == BossPhase.PHASE_4_PREDATOR:
-		# Rule 3: Teleportasi hanya ketika TIDAK terlihat, tidak sedang terkena hit, dan tidak sedang menyerang
-		if not in_vision and _teleport_cd <= 0.0 and _player_damage_lock <= 0.0 and not _is_attacking and not _is_lunging:
-			_execute_abyssal_teleport()
-
-
-func _spawn_fake_lures() -> void:
-	if fake_lure_scene == null:
-		return
-
-	# Jangan panggil _play_anim("skill") di sini — skill hanya untuk telegraph lunge
-	# bukan untuk decoy spawn (agar tidak interrupt attack animation)
-	var count := randi_range(decoy_count_min, decoy_count_max)
-	for i in range(count):
-		var lure := fake_lure_scene.instantiate() as Node2D
-		if lure == null:
-			continue
-		# Setel kecepatan gerak decoy persis sama dengan kecepatan boss
-		if "move_speed" in lure:
-			lure.move_speed = speed
-		# Tempatkan di lokasi acak dalam arena yang cukup jauh dari player (di luar jarak pandang)
-		var spawn_pos := _get_random_arena_point(280.0)
-		lure.global_position = spawn_pos
-		get_parent().add_child(lure)
+	# 2. Teleportasi ke sisi lain map (cooldown 15 detik)
+	if _teleport_cd <= 0.0 and not _is_attacking and not _is_lunging and not _is_teleport_recovering:
+		_execute_abyssal_teleport()
 
 
 func _execute_abyssal_teleport() -> void:
 	_teleport_cd = teleport_cooldown_time
 	_play_anim("skill", true)
 
-	# Pilih lokasi baru di arena yang tidak langsung mengenai pemain (min 280px dari pemain)
-	var target_pos := _get_random_arena_point(300.0)
-
-	# Munculkan indikator visual / audio di lokasi target (Teleportation Indicator)
+	# Munculkan VFX di posisi asal sebelum menghilang
 	if teleport_vfx_scene:
-		var vfx := teleport_vfx_scene.instantiate() as Node2D
-		if vfx:
-			vfx.global_position = target_pos
-			get_parent().add_child(vfx)
+		var leave_vfx := teleport_vfx_scene.instantiate() as Node2D
+		if leave_vfx:
+			leave_vfx.global_position = global_position
+			get_parent().add_child(leave_vfx)
 
-	# Boss langsung berpindah ke lokasi tersebut
+	# Pilih lokasi di sisi lain map
+	var target_pos := _get_opposite_side_arena_point()
+
+	# Munculkan indikator visual di lokasi target
+	if teleport_vfx_scene:
+		var arrive_vfx := teleport_vfx_scene.instantiate() as Node2D
+		if arrive_vfx:
+			arrive_vfx.global_position = target_pos
+			get_parent().add_child(arrive_vfx)
+
+	# Boss berpindah ke sisi lain map
 	global_position = target_pos
 	_clamp_to_arena()
+	velocity = Vector2.ZERO
 
-	# Rule 4: Boss memiliki jeda setelah teleportasi agar pemain dapat bereaksi
+	if player and is_instance_valid(player):
+		_update_facing(global_position.direction_to(player.global_position).x)
+
+	# Pastikan lampu menyala saat teleport, lalu padam 5 detik kemudian selama 5 detik
+	_is_lamp_extinguished = false
+	_light_off_timer = 0.0
+	_post_teleport_light_delay = light_off_delay_after_teleport
+	if lure_light:
+		lure_light.enabled = true
+
+	# Jeda singkat setelah teleportasi agar pemain dapat bereaksi
 	_is_teleport_recovering = true
 	_play_anim("idle", true)
 	await get_tree().create_timer(1.2).timeout
-	if is_instance_valid(self):
+	if is_instance_valid(self) and not _is_dying:
 		_is_teleport_recovering = false
 
 
-func _get_random_arena_point(min_distance_from_player: float = 240.0) -> Vector2:
-	var candidate := Vector2.ZERO
-	for attempt in range(12):
-		candidate = Vector2(
-			randf_range(ARENA_MIN_X, ARENA_MAX_X),
-			randf_range(ARENA_MIN_Y, ARENA_MAX_Y)
-		)
-		if player and is_instance_valid(player):
-			if candidate.distance_to(player.global_position) >= min_distance_from_player:
-				return candidate
-		else:
-			return candidate
-	return candidate
+func _get_opposite_side_arena_point() -> Vector2:
+	var center_x := (ARENA_MIN_X + ARENA_MAX_X) * 0.5
+	var center_y := (ARENA_MIN_Y + ARENA_MAX_Y) * 0.5
+	var ref_pos := player.global_position if (player and is_instance_valid(player)) else global_position
+
+	# Pilih sisi horizontal yang berlawanan di map
+	var target_x_min: float
+	var target_x_max: float
+	if ref_pos.x <= center_x:
+		target_x_min = lerpf(center_x, ARENA_MAX_X, 0.45)
+		target_x_max = ARENA_MAX_X
+	else:
+		target_x_min = ARENA_MIN_X
+		target_x_max = lerpf(center_x, ARENA_MIN_X, 0.45)
+
+	# Pilih sisi vertikal yang berlawanan agar posisi benar-benar di seberang map
+	var target_y_min: float = ARENA_MIN_Y
+	var target_y_max: float = ARENA_MAX_Y
+	if ref_pos.y <= center_y:
+		target_y_min = center_y
+	else:
+		target_y_max = center_y
+
+	return Vector2(
+		randf_range(target_x_min, target_x_max),
+		randf_range(target_y_min, target_y_max)
+	)
 
 
 func _trigger_phase_banner(phase_name: String) -> void:
@@ -466,7 +503,10 @@ func _trigger_phase_banner(phase_name: String) -> void:
 
 func _execute_lunge_attack() -> void:
 	_is_attacking = true
-	_lunge_cd = lunge_cooldown
+	_action_token += 1
+	var token := _action_token
+	var is_p2 := current_phase == BossPhase.PHASE_2_ABYSS
+	_lunge_cd = lunge_cooldown * (0.75 if is_p2 else 1.0)
 	_lunge_dir = global_position.direction_to(player.global_position)
 	_update_facing(_lunge_dir.x)
 	velocity = Vector2.ZERO
@@ -477,8 +517,8 @@ func _execute_lunge_attack() -> void:
 		lure_light.energy = 2.2
 		lure_light.color = Color(1.0, 0.85, 0.3)
 
-	await get_tree().create_timer(0.6).timeout
-	if not is_instance_valid(self) or _is_dying:
+	await get_tree().create_timer(0.48 if is_p2 else 0.6).timeout
+	if not is_instance_valid(self) or _is_dying or token != _action_token:
 		return
 
 	# Lunge forward — animasi attack saat melesat
@@ -490,8 +530,8 @@ func _execute_lunge_attack() -> void:
 		lure_light.energy = 1.3
 		lure_light.color = Color(0.78, 0.45, 1.0)
 
-	await get_tree().create_timer(0.38).timeout
-	if not is_instance_valid(self):
+	await get_tree().create_timer(0.42 if is_p2 else 0.38).timeout
+	if not is_instance_valid(self) or token != _action_token:
 		return
 
 	_is_lunging = false
@@ -499,7 +539,10 @@ func _execute_lunge_attack() -> void:
 
 func _execute_bite_attack() -> void:
 	_is_attacking = true
-	_bite_cd = bite_cooldown
+	_action_token += 1
+	var token := _action_token
+	var is_p2 := current_phase == BossPhase.PHASE_2_ABYSS
+	_bite_cd = bite_cooldown * (0.8 if is_p2 else 1.0)
 	var dir := global_position.direction_to(player.global_position)
 	_update_facing(dir.x)
 	velocity = Vector2.ZERO
@@ -507,8 +550,8 @@ func _execute_bite_attack() -> void:
 	_play_anim("attack", true)
 
 	# Jeda windup rahang terbuka
-	await get_tree().create_timer(0.25).timeout
-	if not is_instance_valid(self) or _is_dying:
+	await get_tree().create_timer(0.22 if is_p2 else 0.25).timeout
+	if not is_instance_valid(self) or _is_dying or token != _action_token:
 		return
 
 	# Cek gigitan: via BiteArea
@@ -526,8 +569,8 @@ func _execute_bite_attack() -> void:
 		if bite_pos.distance_to(player.global_position) <= 95.0 or global_position.distance_to(player.global_position) <= 105.0:
 			_damage_player(contact_damage + 2, 0.6)
 
-	await get_tree().create_timer(0.35).timeout
-	if is_instance_valid(self):
+	await get_tree().create_timer(0.3 if is_p2 else 0.35).timeout
+	if is_instance_valid(self) and token == _action_token:
 		_is_attacking = false
 
 
@@ -542,6 +585,9 @@ func _clamp_to_arena() -> void:
 
 func take_damage(amount: int) -> void:
 	if _is_dying or health <= 0:
+		return
+	if _is_invulnerable or _is_phase_transitioning:
+		_deflect_effect()
 		return
 
 	# Rule 1: Serangan normal pemain tidak dapat mengenai boss di luar jarak pandang (kecuali God Mode aktif)
@@ -606,8 +652,11 @@ func die() -> void:
 	_is_dying = true
 	_is_attacking = false
 	_is_lunging = false
-	_is_skill_active = false
+	_is_teleport_recovering = false
 	_is_hit = false
+	_post_teleport_light_delay = 0.0
+	_light_off_timer = 0.0
+	_is_lamp_extinguished = false
 
 	velocity = Vector2.ZERO
 

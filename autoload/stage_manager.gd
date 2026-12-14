@@ -74,6 +74,14 @@ const LEVEL_NAMES: Dictionary = {
 	5: "Level 5: Hadal Trench",
 }
 
+const LEVEL_DEPTHS: Dictionary = {
+	1: 200,
+	2: 450,
+	3: 800,
+	4: 1250,
+	5: 2000,
+}
+
 
 # ============================================================
 # PROGRESSION VARIABLES
@@ -84,6 +92,7 @@ var current_level_id: int = 1
 
 var max_unlocked_stage: int = 1
 var current_stage_id: int = 0
+var run_elapsed_seconds: float = 0.0
 
 
 # ============================================================
@@ -200,6 +209,7 @@ func is_in_gameplay() -> bool:
 
 func open_main_menu() -> void:
 	current_stage_id = 0
+	run_elapsed_seconds = 0.0
 
 	if is_instance_valid(GameState):
 		GameState.player_current_health = -1
@@ -213,6 +223,7 @@ func open_main_menu() -> void:
 
 func open_elevator_loading() -> void:
 	current_stage_id = 0
+	run_elapsed_seconds = 0.0
 
 	get_tree().paused = false
 	get_tree().call_deferred(
@@ -223,6 +234,7 @@ func open_elevator_loading() -> void:
 
 func open_stage_selector() -> void:
 	current_stage_id = 0
+	run_elapsed_seconds = 0.0
 
 	get_tree().paused = false
 	get_tree().call_deferred(
@@ -248,6 +260,7 @@ func start_level(level_id: int) -> void:
 
 	current_level_id = clamped_lvl
 	current_stage_id = 1
+	run_elapsed_seconds = 0.0
 
 	# Stage pertama menjadi titik awal level baru.
 	max_unlocked_stage = 1
@@ -338,6 +351,7 @@ func change_stage(stage_path: String) -> void:
 
 func return_to_lobby() -> void:
 	current_stage_id = 0
+	run_elapsed_seconds = 0.0
 
 	if is_instance_valid(GameState):
 		GameState.player_current_health = -1
@@ -366,6 +380,10 @@ func get_level_title(level_id: int) -> String:
 		level_id,
 		"Level %d" % level_id
 	)
+
+
+func get_level_depth(level_id: int) -> int:
+	return int(LEVEL_DEPTHS.get(level_id, 200))
 
 
 # ============================================================
@@ -494,6 +512,7 @@ func reset_progress() -> void:
 	max_unlocked_level = 1
 	current_level_id = 1
 	current_stage_id = 0
+	run_elapsed_seconds = 0.0
 
 	if is_instance_valid(GameState):
 		GameState.reset_state()

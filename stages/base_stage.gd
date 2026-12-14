@@ -47,6 +47,7 @@ const VIEWBOX_BOTTOM: int = 614
 @onready var spawn_point: Marker2D = get_node_or_null("SpawnPoint")
 @onready var exit_portal: Area2D = get_node_or_null("ExitPortal")
 @onready var player: CharacterBody2D = get_node_or_null("Player")
+@onready var stage_hud: CanvasLayer = get_node_or_null("StageHUD")
 @onready var stage_label: Label = get_node_or_null("StageHUD/StageTitleLabel")
 @onready var health_label: Label = get_node_or_null("StageHUD/HealthLabel")
 @onready var objective_label: Label = get_node_or_null("StageHUD/ObjectiveLabel")
@@ -58,7 +59,7 @@ const STAGE_CLEAR_UI_PATH: String = "res://ui/stage_clear/stage_clear.tscn"
 const BOSS_1_PATH: String = "res://bosses/crab_boss/crab_boss.tscn"
 const BOSS_2_PATH: String = "res://bosses/jellyfish_boss/jellyfish_boss.tscn"
 const BOSS_3_PATH: String = "res://bosses/anglerfish_boss/anglerfish_boss.tscn"
-const BOSS_4_PATH: String = "res://bosses/boss_4/boss_4.tscn"
+const BOSS_4_PATH: String = "res://bosses/walking_shark_boss/walking_shark_boss.tscn"
 const BOSS_5_PATH: String = "res://bosses/boss_5/boss_5.tscn"
 
 var boss_spawned: bool = false
@@ -68,6 +69,8 @@ var _trigger_neck_x: float = 96.0
 var _trigger_line_node: Line2D = null
 var _active_pause_menu: Node = null
 var _active_options_menu: Node = null
+var _local_elapsed_seconds: float = 0.0
+var _last_displayed_second: int = -1
 
 
 func _ready() -> void:
@@ -134,8 +137,7 @@ func _ready() -> void:
 		else:
 			exit_portal._update_visuals()
 
-	if objective_label:
-		objective_label.text = "Defeat all enemies in the area!"
+	_set_objective_text("Defeat all enemies in the area!", "default")
 
 	if player:
 		if spawn_point:
@@ -173,15 +175,17 @@ func _ready() -> void:
 		if not GameState.god_mode_changed.is_connected(_on_god_mode_changed):
 			GameState.god_mode_changed.connect(_on_god_mode_changed)
 
-	# Sinkronisasi HP
+	# Sinkronisasi HP, Pearls, Depth & Timer
 	_on_player_health_changed(player.health)
+	_on_currency_changed(GameState.currency if is_instance_valid(GameState) else 0)
+	_update_depth_timer_hud(true)
 
 	_update_stage_header(active_level)
 
 	var spawner := get_node_or_null("EnemySpawner")
 	if spawner:
-		# Jika spawner menggunakan enemy_entries (sistem baru), skip scaling lama
-		var uses_new_system: bool = "enemy_entries" in spawner and not spawner.enemy_entries.is_empty()
+		# Jika spawner menggunakan enemy_scene_list (sistem baru), skip scaling lama
+		var uses_new_system: bool = "enemy_scene_list" in spawner and not spawner.enemy_scene_list.is_empty()
 		if not uses_new_system:
 			if active_level > 1 and "enemy_count" in spawner:
 				spawner.enemy_count += (active_level - 1) * 3
@@ -194,6 +198,16 @@ func _ready() -> void:
 		_on_waves_cleared()
 
 	_setup_trigger_line()
+
+
+func _process(delta: float) -> void:
+	if player_dead:
+		return
+	if is_instance_valid(StageManager):
+		StageManager.run_elapsed_seconds += delta
+	else:
+		_local_elapsed_seconds += delta
+	_update_depth_timer_hud(false)
 
 
 func _physics_process(_delta: float) -> void:
@@ -221,13 +235,42 @@ func _get_active_level() -> int:
 
 
 func _update_stage_header(active_level: int = -1) -> void:
-	if not stage_label:
-		return
 	var lvl := active_level if active_level > 0 else _get_active_level()
 	var lvl_title := StageManager.get_level_title(lvl) if is_instance_valid(StageManager) else ("Level %d" % lvl)
 	var diff_name: String = GameState.get_difficulty_name() if is_instance_valid(GameState) else "NORMAL"
 	var god_tag := "  [GOD MODE]" if (is_instance_valid(GameState) and GameState.god_mode) else ""
-	stage_label.text = "%s  —  Stage %d / %d  [%s]%s" % [lvl_title, stage_id, StageManager.TOTAL_STAGES, diff_name, god_tag]
+	var header_text := "%s  —  Stage %d / %d  [%s]%s" % [lvl_title, stage_id, StageManager.TOTAL_STAGES, diff_name, god_tag]
+	if stage_hud and stage_hud.has_method("set_stage_info"):
+		stage_hud.set_stage_info(header_text)
+	elif stage_label:
+		stage_label.text = header_text
+
+
+func _update_depth_timer_hud(force: bool = false) -> void:
+	if stage_hud == null or not stage_hud.has_method("set_depth_timer"):
+		return
+	var elapsed: float = StageManager.run_elapsed_seconds if is_instance_valid(StageManager) else _local_elapsed_seconds
+	var whole_sec := int(floorf(elapsed))
+	if not force and whole_sec == _last_displayed_second:
+		return
+	_last_displayed_second = whole_sec
+	var lvl := _get_active_level()
+	var depth := StageManager.get_level_depth(lvl) if is_instance_valid(StageManager) else 200
+	stage_hud.set_depth_timer(elapsed, depth)
+
+
+func _set_objective_text(text: String, state: String = "default") -> void:
+	if stage_hud and stage_hud.has_method("set_objective"):
+		stage_hud.set_objective(text, state)
+	elif objective_label:
+		objective_label.text = text
+		match state:
+			"alert":
+				objective_label.modulate = Color(1.0, 0.55, 0.45)
+			"selected":
+				objective_label.modulate = Color(0.55, 1.0, 0.8)
+			_:
+				objective_label.modulate = Color.WHITE
 
 
 func _on_difficulty_changed(_new_diff: int) -> void:
@@ -238,7 +281,9 @@ func _on_god_mode_changed(_enabled: bool) -> void:
 	_update_stage_header()
 
 
-func _on_currency_changed(_new_currency: int) -> void:
+func _on_currency_changed(new_currency: int) -> void:
+	if stage_hud and stage_hud.has_method("set_pearls"):
+		stage_hud.set_pearls(new_currency)
 	if player:
 		_on_player_health_changed(player.health)
 
@@ -380,9 +425,7 @@ func _spawn_boss() -> void:
 
 	boss_spawned = true
 
-	if objective_label:
-		objective_label.text = "WARNING: Stage 3 Boss Approaching! Defeat the Boss!"
-		objective_label.modulate = Color(1.0, 0.55, 0.45)
+	_set_objective_text("WARNING: Stage 3 Boss Approaching! Defeat the Boss!", "alert")
 
 	var boss := boss_scene.instantiate()
 	add_child(boss)
@@ -407,12 +450,12 @@ func _unlock_exit_portal() -> void:
 	if exit_portal and exit_portal.has_method("set_exit_unlocked"):
 		exit_portal.set_exit_unlocked(true)
 
-	if objective_label:
-		if stage_id < StageManager.TOTAL_STAGES:
-			objective_label.text = "Stage Cleared! Approach North Exit Door (2-5m) & Press [E] to Stage %d" % (stage_id + 1)
-		else:
-			objective_label.text = "Level Complete! Approach North Exit Door (2-5m) & Press [E] to Return to Lobby"
-		objective_label.modulate = Color(0.55, 1.0, 0.8)
+	var clear_msg := ""
+	if stage_id < StageManager.TOTAL_STAGES:
+		clear_msg = "Stage Cleared! Approach North Exit Door (2-5m) & Press [E] to Stage %d" % (stage_id + 1)
+	else:
+		clear_msg = "Level Complete! Approach North Exit Door (2-5m) & Press [E] to Return to Lobby"
+	_set_objective_text(clear_msg, "selected")
 
 	if ResourceLoader.exists(STAGE_CLEAR_UI_PATH):
 		var clear_scene := load(STAGE_CLEAR_UI_PATH) as PackedScene
@@ -428,14 +471,19 @@ func _on_player_health_changed(new_health: int) -> void:
 		GameState.player_current_health = maxi(new_health, 0)
 
 	# Update HUD
-	if health_label and player:
+	if player:
+		var clamped_hp := maxi(new_health, 0)
 		var coins := GameState.currency if is_instance_valid(GameState) else 0
-
-		health_label.text = "HP: %d / %d   |   Pearls: %d" % [
-			maxi(new_health, 0),
-			player.max_health,
-			coins
-		]
+		if stage_hud and stage_hud.has_method("set_health"):
+			stage_hud.set_health(clamped_hp, player.max_health)
+		if stage_hud and stage_hud.has_method("set_pearls"):
+			stage_hud.set_pearls(coins)
+		if health_label:
+			health_label.text = "HP: %d / %d   |   Pearls: %d" % [
+				clamped_hp,
+				player.max_health,
+				coins
+			]
 
 
 func _on_player_died() -> void:

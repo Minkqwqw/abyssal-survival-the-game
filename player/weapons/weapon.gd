@@ -33,7 +33,14 @@ func shoot() -> void:
 	if shoot_sound and shoot_sound.stream:
 		shoot_sound.play()
 
-	# Cooldown menembak.
-	await get_tree().create_timer(fire_rate).timeout
+	# Cooldown menembak (dipengaruhi Rapid Trigger Mod & Turbo Fin Stim).
+	var effective_rate := fire_rate
+	if is_instance_valid(GameState) and GameState.has_method("get_fire_rate_multiplier"):
+		effective_rate *= GameState.get_fire_rate_multiplier()
+	var owner_player := get_parent().get_parent() if get_parent() else null
+	if owner_player and owner_player.has_method("get_fire_rate_stim_multiplier"):
+		effective_rate *= owner_player.get_fire_rate_stim_multiplier()
+
+	await get_tree().create_timer(maxf(0.08, effective_rate)).timeout
 
 	can_shoot = true

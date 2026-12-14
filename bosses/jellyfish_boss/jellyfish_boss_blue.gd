@@ -153,6 +153,7 @@ var _shoot_cd_timer: float = 1.0
 var _skill_cd_timer: float = 4.0
 
 var _is_casting: bool = false
+var _cast_token: int = 0
 
 
 # ============================================================
@@ -233,41 +234,54 @@ func _process_kiting(_delta: float) -> void:
 		return
 
 
+func _on_phase_two_transition_start() -> void:
+	_cast_token += 1
+	_is_casting = false
+	current_state = State.FLOAT_KITE
+
+
+func _on_phase_two_started() -> void:
+	_shoot_cd_timer = 0.5
+	_skill_cd_timer = 1.2
+
+
 # ============================================================
-# TRIPLE ELECTRIC ORB SHOT
+# TRIPLE ELECTRIC ORB SHOT (PHASE 2: PENTA SHOT + DOUBLE BURST)
 # ============================================================
 
 func _start_triple_shot() -> void:
-	if _is_casting:
+	if _is_casting or _is_phase_transitioning:
 		return
 
 	_is_casting = true
+	_cast_token += 1
+	var token := _cast_token
 	current_state = State.TRIPLE_SHOT
 
-	_shoot_cd_timer = shoot_cooldown
+	_shoot_cd_timer = shoot_cooldown * (0.75 if phase == 2 else 1.0)
 	velocity = Vector2.ZERO
 
 	_play_anim(&"attack")
 
 	await get_tree().create_timer(0.25).timeout
 
-	if not is_instance_valid(self) or _is_dying:
+	if not is_instance_valid(self) or _is_dying or token != _cast_token:
 		return
 
 	_fire_triple_projectiles()
 
-	# Combo burst ketika HP di bawah 50%.
-	if float(health) <= float(max_health) * 0.5:
-		await get_tree().create_timer(0.3).timeout
+	# Combo burst di Phase 2 (2 volley beruntun dengan 5 proyektil per volley)
+	if phase == 2:
+		await get_tree().create_timer(0.26).timeout
 
-		if not is_instance_valid(self) or _is_dying:
+		if not is_instance_valid(self) or _is_dying or token != _cast_token:
 			return
 
 		_fire_triple_projectiles()
 
-	await get_tree().create_timer(0.35).timeout
+	await get_tree().create_timer(0.32 if phase == 2 else 0.35).timeout
 
-	if not is_instance_valid(self) or _is_dying:
+	if not is_instance_valid(self) or _is_dying or token != _cast_token:
 		return
 
 	_is_casting = false
@@ -289,11 +303,16 @@ func _fire_triple_projectiles() -> void:
 		player.global_position
 	)
 
-	var angles: Array[float] = [
-		0.0,
-		deg_to_rad(-spread_angle_deg),
-		deg_to_rad(spread_angle_deg)
-	]
+	var angles: Array[float]
+	if phase == 2:
+		var s := deg_to_rad(spread_angle_deg * 0.85)
+		angles = [-2.0 * s, -s, 0.0, s, 2.0 * s]
+	else:
+		angles = [
+			0.0,
+			deg_to_rad(-spread_angle_deg),
+			deg_to_rad(spread_angle_deg)
+		]
 
 	var scaled_dmg: int = projectile_damage
 
@@ -322,13 +341,15 @@ func _fire_triple_projectiles() -> void:
 # ============================================================
 
 func _start_summon_electric_zones() -> void:
-	if _is_casting:
+	if _is_casting or _is_phase_transitioning:
 		return
 
 	_is_casting = true
+	_cast_token += 1
+	var token := _cast_token
 	current_state = State.SUMMON_ZONES
 
-	_skill_cd_timer = skill_cooldown
+	_skill_cd_timer = skill_cooldown * (0.75 if phase == 2 else 1.0)
 	velocity = Vector2.ZERO
 
 	# Efek visual ketika boss merapal skill.
@@ -336,23 +357,23 @@ func _start_summon_electric_zones() -> void:
 		anim.play(&"attack")
 		anim.modulate = Color(0.4, 1.2, 1.5, 1.0)
 
-	await get_tree().create_timer(0.5).timeout
+	await get_tree().create_timer(0.4 if phase == 2 else 0.5).timeout
 
-	if not is_instance_valid(self) or _is_dying:
+	if not is_instance_valid(self) or _is_dying or token != _cast_token:
 		return
 
 	# Panggil zona listrik dengan telegraph.
-	await _spawn_random_electric_zones()
+	await _spawn_random_electric_zones(token)
 
-	if not is_instance_valid(self) or _is_dying:
+	if not is_instance_valid(self) or _is_dying or token != _cast_token:
 		return
 
-	await get_tree().create_timer(0.6).timeout
+	await get_tree().create_timer(0.5 if phase == 2 else 0.6).timeout
 
 	if anim:
 		anim.modulate = _base_visual_modulate
 
-	if not is_instance_valid(self) or _is_dying:
+	if not is_instance_valid(self) or _is_dying or token != _cast_token:
 		return
 
 	_is_casting = false
@@ -365,9 +386,14 @@ func _start_summon_electric_zones() -> void:
 # RANDOM ELECTRIC ZONES + RED WARNING TIMER
 # ============================================================
 
-func _spawn_random_electric_zones() -> void:
+func _spawn_random_electric_zones(token: int) -> void:
 	if hazard_scene == null:
 		return
+
+	var active_zone_count := zone_count + (4 if phase == 2 else 0)
+	var active_zone_radius := zone_radius * (1.3 if phase == 2 else 1.0)
+	var active_telegraph_time := zone_telegraph_time * (0.8 if phase == 2 else 1.0)
+	var active_zone_duration := zone_duration * (1.25 if phase == 2 else 1.0)
 
 	var positions: Array[Vector2] = []
 
@@ -375,7 +401,7 @@ func _spawn_random_electric_zones() -> void:
 	# 1. TENTUKAN LOKASI ZONA
 	# --------------------------------------------------------
 
-	for i in range(zone_count):
+	for i in range(active_zone_count):
 		var rand_pos: Vector2 = _get_random_arena_point()
 
 		# Zona pertama: dekat player.
@@ -422,9 +448,9 @@ func _spawn_random_electric_zones() -> void:
 	for pos in positions:
 		var warning := ElectricTelegraph.new()
 
-		warning.warning_radius = zone_radius + 10.0
-		warning.remaining_time = zone_telegraph_time
-		warning.total_time = zone_telegraph_time
+		warning.warning_radius = active_zone_radius + 10.0
+		warning.remaining_time = active_telegraph_time
+		warning.total_time = active_telegraph_time
 
 		scene_root.add_child(warning)
 		warning.global_position = pos
@@ -436,10 +462,10 @@ func _spawn_random_electric_zones() -> void:
 	# 3. TUNGGU COUNTDOWN SELESAI
 	# --------------------------------------------------------
 
-	await get_tree().create_timer(zone_telegraph_time).timeout
+	await get_tree().create_timer(active_telegraph_time).timeout
 
-	# Boss mati ketika sedang merapal skill.
-	if not is_instance_valid(self) or _is_dying:
+	# Boss mati atau masuk transisi fase ketika sedang merapal skill.
+	if not is_instance_valid(self) or _is_dying or token != _cast_token:
 		for warning in telegraphs:
 			if is_instance_valid(warning):
 				warning.queue_free()
@@ -477,9 +503,9 @@ func _spawn_random_electric_zones() -> void:
 
 		if hazard.has_method("setup"):
 			hazard.setup(
-				zone_radius,
+				active_zone_radius,
 				scaled_dmg,
-				zone_duration,
+				active_zone_duration,
 				zone_color,
 				0.0
 			)

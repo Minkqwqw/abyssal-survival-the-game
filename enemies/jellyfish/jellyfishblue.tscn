@@ -188,7 +188,7 @@ motion_mode = 1
 script = ExtResource("1_d7nkt")
 attack_range = 500.0
 projectile_scene = ExtResource("2_ofkks")
-speed = 55.0
+speed = 70.0
 damage_cooldown = 2.0
 knockback_strength = 150.0
 

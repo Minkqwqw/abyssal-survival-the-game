@@ -2,24 +2,24 @@
 
 [ext_resource type="Script" path="res://stages/floors/floor_5/thermal_flame_vent.gd" id="1_flame"]
 
-[sub_resource type="CircleShape2D" id="CircleShape2D_vent"]
-radius = 52.0
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_vent"]
+size = Vector2(460, 62)
 
 [sub_resource type="Curve" id="Curve_flame"]
-_data = [Vector2(0, 0.4), 0.0, 0.0, 0, 0, Vector2(0.3, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+_data = [Vector2(0, 0.45), 0.0, 0.0, 0, 0, Vector2(0.35, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
 point_count = 3
 
 [sub_resource type="Gradient" id="Gradient_flame"]
 offsets = PackedFloat32Array(0, 0.25, 0.65, 1)
-colors = PackedColorArray(1, 1, 0.7, 1, 1, 0.7, 0.1, 0.95, 0.9, 0.2, 0.05, 0.8, 0.4, 0.05, 0.02, 0)
+colors = PackedColorArray(1, 1, 0.75, 1, 1, 0.72, 0.12, 0.95, 0.95, 0.24, 0.05, 0.82, 0.4, 0.05, 0.02, 0)
 
 [sub_resource type="Curve" id="Curve_smoke"]
-_data = [Vector2(0, 0.3), 0.0, 0.0, 0, 0, Vector2(0.5, 0.9), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+_data = [Vector2(0, 0.35), 0.0, 0.0, 0, 0, Vector2(0.5, 0.95), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
 point_count = 3
 
 [sub_resource type="Gradient" id="Gradient_smoke"]
 offsets = PackedFloat32Array(0, 0.5, 1)
-colors = PackedColorArray(0.3, 0.2, 0.15, 0.6, 0.2, 0.15, 0.15, 0.4, 0.1, 0.08, 0.08, 0)
+colors = PackedColorArray(0.35, 0.22, 0.16, 0.65, 0.22, 0.16, 0.15, 0.45, 0.1, 0.08, 0.08, 0)
 
 [sub_resource type="Gradient" id="Gradient_light"]
 offsets = PackedFloat32Array(0, 0.65, 1)
@@ -41,42 +41,46 @@ monitorable = false
 script = ExtResource("1_flame")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-shape = SubResource("CircleShape2D_vent")
+position = Vector2(230, 0)
+shape = SubResource("RectangleShape2D_vent")
 
 [node name="SmokeParticles" type="CPUParticles2D" parent="."]
+position = Vector2(12, 0)
 emitting = false
-amount = 16
-lifetime = 1.0
-emission_shape = 1
-emission_sphere_radius = 30.0
-direction = Vector2(0, -1)
-spread = 35.0
-gravity = Vector2(0, -40)
-initial_velocity_min = 25.0
-initial_velocity_max = 50.0
-scale_amount_min = 3.0
-scale_amount_max = 6.0
+amount = 20
+lifetime = 1.1
+emission_shape = 3
+emission_rect_extents = Vector2(6, 18)
+direction = Vector2(1, 0)
+spread = 16.0
+gravity = Vector2(0, 0)
+initial_velocity_min = 130.0
+initial_velocity_max = 240.0
+scale_amount_min = 3.5
+scale_amount_max = 7.0
 scale_amount_curve = SubResource("Curve_smoke")
 color_ramp = SubResource("Gradient_smoke")
 
 [node name="FlameParticles" type="CPUParticles2D" parent="."]
+position = Vector2(14, 0)
 emitting = false
-amount = 40
-lifetime = 0.6
-emission_shape = 1
-emission_sphere_radius = 35.0
-direction = Vector2(0, -1)
-spread = 25.0
-gravity = Vector2(0, -70)
-initial_velocity_min = 90.0
-initial_velocity_max = 160.0
-scale_amount_min = 4.0
-scale_amount_max = 9.0
+amount = 56
+lifetime = 0.65
+emission_shape = 3
+emission_rect_extents = Vector2(6, 20)
+direction = Vector2(1, 0)
+spread = 9.0
+gravity = Vector2(0, 0)
+initial_velocity_min = 580.0
+initial_velocity_max = 780.0
+scale_amount_min = 4.5
+scale_amount_max = 10.0
 scale_amount_curve = SubResource("Curve_flame")
 color_ramp = SubResource("Gradient_flame")
 
 [node name="VentLight" type="PointLight2D" parent="."]
+position = Vector2(210, 0)
 texture = SubResource("GradientTexture2D_light")
-scale = Vector2(2.5, 2.5)
+scale = Vector2(4.2, 1.9)
 energy = 0.3
 color = Color(1, 0.45, 0.1, 1)

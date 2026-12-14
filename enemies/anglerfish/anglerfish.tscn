@@ -195,12 +195,12 @@ fill_to = Vector2(0.5, 0)
 radius = 65.0
 
 [node name="Anglerfish" type="CharacterBody2D" unique_id=640518887]
-scale = Vector2(0.5, 0.5)
+scale = Vector2(0.38, 0.38)
 collision_layer = 4
 collision_mask = 3
 motion_mode = 1
 script = ExtResource("1_script")
-speed = 105.0
+speed = 130.0
 knockback_strength = 180.0
 currency_reward = 3
 detection_range = 420.0

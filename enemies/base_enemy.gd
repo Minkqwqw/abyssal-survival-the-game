@@ -5,7 +5,7 @@ extends CharacterBody2D
 @export var max_health: int = 3
 @export var contact_damage: int = 1
 @export var damage_cooldown: float = 0.8
-@export var knockback_strength: float = 200.0
+@export var knockback_strength: float = 100.0
 @export var currency_reward: int = 2
 @export var detection_range: float = 350.0
 

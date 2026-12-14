@@ -3,7 +3,9 @@ extends CanvasLayer
 signal menu_closed
 
 @export var options_menu_scene: PackedScene = preload("res://ui/options_menu/options_menu.tscn")
+@export var in_lobby: bool = false
 
+@onready var header_label: Label = $CenterRoot/PanelFrame/HeaderLabel
 @onready var close_btn: TextureButton = $CenterRoot/PanelFrame/CloseButton
 @onready var status_label: Label = $CenterRoot/PanelFrame/StatusLabel
 @onready var resume_btn: TextureButton = $CenterRoot/PanelFrame/ButtonColumn/ResumeButton
@@ -18,6 +20,11 @@ var _active_options_menu: Node = null
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	get_tree().paused = true
+
+	if header_label and in_lobby:
+		header_label.text = "LOBBY MENU"
+	if lobby_btn and in_lobby:
+		lobby_btn.visible = false
 
 	if close_btn:
 		close_btn.pressed.connect(_on_resume_pressed)
@@ -56,11 +63,14 @@ func _on_state_updated(_val: int) -> void:
 func _refresh_status() -> void:
 	if not status_label:
 		return
+	var diff_name := GameState.get_difficulty_name() if is_instance_valid(GameState) else "NORMAL"
+	var pearls := GameState.currency if is_instance_valid(GameState) else 0
+	if in_lobby:
+		status_label.text = "LOBBY (SAFE ZONE)  |  %s  |  Pearls: %d" % [diff_name, pearls]
+		return
 	var lvl := StageManager.current_level_id if is_instance_valid(StageManager) else 1
 	var stg := maxi(1, StageManager.current_stage_id) if is_instance_valid(StageManager) else 1
 	var total_stg := StageManager.TOTAL_STAGES if is_instance_valid(StageManager) else 3
-	var diff_name := GameState.get_difficulty_name() if is_instance_valid(GameState) else "NORMAL"
-	var pearls := GameState.currency if is_instance_valid(GameState) else 0
 	status_label.text = "Level %d  |  Stage %d / %d  |  %s  |  Pearls: %d" % [lvl, stg, total_stg, diff_name, pearls]
 
 

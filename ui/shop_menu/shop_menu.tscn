@@ -1,0 +1,145 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/shop_menu/shop_menu.gd" id="1_shop_script"]
+[ext_resource type="Texture2D" path="res://ui/main_menu/assets/main_panel.png" id="2_panel_tex"]
+[ext_resource type="Texture2D" path="res://ui/main_menu/assets/btn_close.png" id="3_close_tex"]
+[ext_resource type="Texture2D" path="res://ui/main_menu/assets/pearl_orb.png" id="4_pearl_tex"]
+
+[node name="ShopMenu" type="CanvasLayer"]
+layer = 15
+script = ExtResource("1_shop_script")
+
+[node name="DimOverlay" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.01, 0.03, 0.07, 0.74)
+
+[node name="CenterRoot" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -410.0
+offset_top = -380.0
+offset_right = 410.0
+offset_bottom = 380.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PanelFrame" type="TextureRect" parent="CenterRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2_panel_tex")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="HeaderLabel" type="Label" parent="CenterRoot/PanelFrame"]
+layout_mode = 0
+offset_left = 220.0
+offset_top = 22.0
+offset_right = 600.0
+offset_bottom = 86.0
+theme_override_colors/font_color = Color(0.85, 0.98, 1, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.16, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 26
+text = "BATTLE SHOP"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CloseButton" type="TextureButton" parent="CenterRoot/PanelFrame"]
+layout_mode = 0
+offset_left = 716.0
+offset_top = 22.0
+offset_right = 786.0
+offset_bottom = 96.0
+texture_normal = ExtResource("3_close_tex")
+texture_pressed = ExtResource("3_close_tex")
+texture_hover = ExtResource("3_close_tex")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="PearlBar" type="HBoxContainer" parent="CenterRoot/PanelFrame"]
+layout_mode = 0
+offset_left = 70.0
+offset_top = 104.0
+offset_right = 750.0
+offset_bottom = 138.0
+theme_override_constants/separation = 8
+alignment = 1
+
+[node name="PearlIcon" type="TextureRect" parent="CenterRoot/PanelFrame/PearlBar"]
+custom_minimum_size = Vector2(28, 28)
+layout_mode = 2
+texture = ExtResource("4_pearl_tex")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="PearlsLabel" type="Label" parent="CenterRoot/PanelFrame/PearlBar"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.92, 0.45, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.16, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 18
+text = "Abyssal Pearls: 0"
+vertical_alignment = 1
+
+[node name="ScrollContainer" type="ScrollContainer" parent="CenterRoot/PanelFrame"]
+layout_mode = 0
+offset_left = 74.0
+offset_top = 146.0
+offset_right = 746.0
+offset_bottom = 668.0
+horizontal_scroll_mode = 0
+
+[node name="ContentVBox" type="VBoxContainer" parent="CenterRoot/PanelFrame/ScrollContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="ItemsHeader" type="Label" parent="CenterRoot/PanelFrame/ScrollContainer/ContentVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.98, 0.85, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.16, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 14
+text = "BATTLE ITEMS (Consumable — Tekan [1] [2] [3] saat battle)"
+
+[node name="ItemsList" type="VBoxContainer" parent="CenterRoot/PanelFrame/ScrollContainer/ContentVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="GearHeader" type="Label" parent="CenterRoot/PanelFrame/ScrollContainer/ContentVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.58, 0.88, 1, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.16, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 14
+text = "BATTLE GEAR (Alat Permanen untuk Battle)"
+
+[node name="GearList" type="VBoxContainer" parent="CenterRoot/PanelFrame/ScrollContainer/ContentVBox"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="FeedbackLabel" type="Label" parent="CenterRoot/PanelFrame"]
+layout_mode = 0
+offset_left = 74.0
+offset_top = 678.0
+offset_right = 746.0
+offset_bottom = 708.0
+theme_override_colors/font_color = Color(0.7, 0.92, 1, 0.95)
+theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.16, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 14
+text = "Beli item sekali pakai atau alat battle permanen menggunakan Pearls."
+horizontal_alignment = 1
+vertical_alignment = 1
