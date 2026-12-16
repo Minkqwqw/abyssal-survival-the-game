@@ -1,11 +1,13 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" uid="uid://0b6slkbhdayj" path="res://stages/base_stage.tscn" id="1_base"]
-[ext_resource type="Texture2D" uid="uid://bwxdlxt8ton6g" path="res://Assets/environments/maps/level_3_stage_3.png" id="2_maptex"]
+[ext_resource type="Texture2D" uid="uid://bxcn7lk77sbpb" path="res://stages/floors/floor_3/stage 3(1).jpg" id="2_maptex"]
 [ext_resource type="PackedScene" uid="uid://sqjadr2pt7ky" path="res://enemies/jellyfish/jellyfishblue.tscn" id="3_jelly"]
 [ext_resource type="PackedScene" path="res://bosses/anglerfish_boss/anglerfish_boss.tscn" id="4_boss"]
 [ext_resource type="PackedScene" uid="uid://c8d2darkn3ss0" path="res://stages/floors/floor_3/floor_darkness.tscn" id="5_dark"]
 [ext_resource type="PackedScene" uid="uid://bugimt0k2a80r" path="res://enemies/anglerfish/anglerfish.tscn" id="6_angler"]
+[ext_resource type="PackedScene" uid="uid://u4ihw5astl2w" path="res://enemies/crab/crab.tscn" id="7_crab"]
+[ext_resource type="PackedScene" uid="uid://bdr0s2pd10c5p" path="res://enemies/jellyfish/jellyfishred.tscn" id="8_jellyred"]
 
 [node name="Level3_Stage3" node_paths=PackedStringArray("boss_spawn_point") instance=ExtResource("1_base")]
 level_id_override = 3
@@ -19,38 +21,36 @@ boss_scene = ExtResource("4_boss")
 boss_spawn_point = NodePath("BossSpawnPoint")
 
 [node name="MapSprite" parent="MapEnvironment" index="0"]
+scale = Vector2(0.8, 0.8)
 texture = ExtResource("2_maptex")
 
 [node name="WallColliderRight" parent="MapBounds" index="4"]
-polygon = PackedVector2Array(0.0, -425.6, 86.4, -425.6, 86.4, -398.4, 427.2, -366.4, 731.2, -126.4, 731.2, 177.6, 427.2, 433.6, 96.0, 433.6, 96.0, 540.8, 0.0, 540.8, 0.0, 680.0, 1180.0, 680.0, 1180.0, -680.0, 0.0, -680.0)
+polygon = PackedVector2Array(0, -425, 90, -425, 90, -405, 480, -395, 735, -180, 735, 195, 465, 475, 105, 475, 105, 560, 0, 560, 0, 680, 1180, 680, 1180, -680, 0, -680)
 
 [node name="WallColliderLeft" parent="MapBounds" index="5"]
-polygon = PackedVector2Array(0.0, 540.8, -96.0, 540.8, -96.0, 433.6, -427.2, 433.6, -731.2, 177.6, -731.2, -126.4, -427.2, -366.4, -86.4, -398.4, -86.4, -425.6, 0.0, -425.6, 0.0, -680.0, -1180.0, -680.0, -1180.0, 680.0, 0.0, 680.0)
+polygon = PackedVector2Array(0, 560, -105, 560, -105, 475, -465, 475, -735, 195, -735, -180, -480, -395, -90, -405, -90, -425, 0, -425, 0, -680, -1180, -680, -1180, 680, 0, 680)
 
 [node name="BoundsOutline" parent="MapBounds" index="6"]
-points = PackedVector2Array(0.0, -425.6, 86.4, -425.6, 86.4, -398.4, 427.2, -366.4, 731.2, -126.4, 731.2, 177.6, 427.2, 433.6, 96.0, 433.6, 96.0, 540.8, 0.0, 540.8, -96.0, 540.8, -96.0, 433.6, -427.2, 433.6, -731.2, 177.6, -731.2, -126.4, -427.2, -366.4, -86.4, -398.4, -86.4, -425.6)
+points = PackedVector2Array(0, -425, 90, -425, 90, -405, 480, -395, 735, -180, 735, 195, 465, 475, 105, 475, 105, 560, 0, 560, -105, 560, -105, 475, -465, 475, -735, 195, -735, -180, -480, -395, -90, -405, -90, -425)
 default_color = Color(0.65, 0.35, 0.95, 1)
 
 [node name="BossSpawnPoint" type="Marker2D" parent="." index="4"]
-position = Vector2(0, -140)
+position = Vector2(0, -120)
 
 [node name="SpawnPoint" parent="." index="5"]
-position = Vector2(0.0, 488.8)
+position = Vector2(0, 515)
 
 [node name="ExitPortal" parent="." index="6"]
-position = Vector2(0.0, -397.6)
+position = Vector2(0, -398)
 target_stage_id = 3
 custom_title = "COMPLETE LEVEL (LOBBY)"
 
 [node name="Player" parent="." index="7"]
-position = Vector2(0.0, 488.8)
+position = Vector2(0, 515)
 
 [node name="EnemySpawner" parent="." index="8"]
-enemy_scene = ExtResource("6_angler")
-secondary_enemy_scene = ExtResource("3_jelly")
-secondary_spawn_chance = 0.56
-enemy_count = 20
-max_enemies = 20
-default_area_rect = Rect2(-320.0, -270.59200000000004, 640.0, 541.1840000000001)
+enemy_scene_list = Array[PackedScene]([ExtResource("6_angler"), ExtResource("7_crab"), ExtResource("3_jelly"), ExtResource("8_jellyred")])
+enemy_count_list = Array[int]([8, 6, 7, 7])
+default_area_rect = Rect2(-460, -280, 920, 600)
 
 [node name="FloorDarkness" parent="." index="9" instance=ExtResource("5_dark")]

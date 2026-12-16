@@ -3,7 +3,7 @@ extends CharacterBody2D
 signal boss_died
 signal health_changed(current: int, maximum: int)
 
-enum State { IDLE, SCUTTLE, MELEE_SLASH, WINDUP, CHARGE, SHOOT, RADIAL_SKILL, STUNNED, DEAD }
+enum State { IDLE, SCUTTLE, MELEE_SLASH, WINDUP, CHARGE, SHOOT, RADIAL_SKILL, STUNNED, PHASE_TRANSITION, DEAD }
 
 const FACING_HYSTERESIS: float = 0.15
 
@@ -50,8 +50,12 @@ const ARENA_MAX_Y: float = 435.0
 @export_group("Ocean Sovereign Radial Skill")
 @export var radial_blade_count: int = 8            # jumlah sabit energi (8 arah sesuai referensi)
 @export var radial_waves_phase_1: int = 1
-@export var radial_waves_phase_2: int = 2
+@export var radial_waves_phase_2: int = 3
 @export var radial_blade_speed: float = 310.0
+
+@export_group("Phase 2 Transition")
+@export var phase_transition_duration: float = 2.5
+@export var phase_move_to_center_time: float = 0.9
 
 @onready var sprite: Sprite2D = get_node_or_null("Sprite2D")
 @onready var anim: AnimatedSprite2D = get_node_or_null("AnimatedSprite2D")
@@ -83,6 +87,8 @@ var _melee_cd: float = 0.0
 var _damage_lock: float = 0.0        # jeda antar damage ke player (menggantikan can_damage)
 var _charge_hit_done: bool = false   # dash hanya melukai sekali per serbuan
 var _is_dying: bool = false
+var _is_invulnerable: bool = false
+var _is_phase_transitioning: bool = false
 
 
 func _ready() -> void:
@@ -117,13 +123,13 @@ func _ready() -> void:
 		slash_area.collision_mask = 2
 		slash_area.monitoring = false
 
-	# Sinkronisasi skala & warna dari node Sprite2D (kompatibel penuh dengan Boss3, Boss4, Boss5)
+	# Sinkronisasi skala & warna dari node AnimatedSprite2D / Sprite2D (kompatibel dengan Boss5)
 	if anim:
+		_base_visual_scale = anim.scale
 		if sprite:
 			_base_self_modulate = sprite.self_modulate
-			# Jika scene turunan (Boss3/4/5) mengubah scale Sprite2D dari default (3.0), proporsikan ke AnimatedSprite2D
 			var scale_ratio := sprite.scale / 3.0
-			_base_visual_scale = Vector2(1.35, 1.35) * scale_ratio
+			_base_visual_scale = anim.scale * scale_ratio
 			sprite.visible = false
 		anim.scale = _base_visual_scale
 		anim.self_modulate = _base_self_modulate
@@ -148,10 +154,10 @@ func _configure_animation_loops() -> void:
 	if anim == null or anim.sprite_frames == null:
 		return
 	var frames := anim.sprite_frames
-	for one_shot_anim in ["attack_left", "attack_right", "skill", "hit", "dead"]:
+	for one_shot_anim in ["attack", "attack_left", "attack_right", "skill", "hit", "death", "dead"]:
 		if frames.has_animation(one_shot_anim):
 			frames.set_animation_loop(one_shot_anim, false)
-	for loop_anim in ["idle", "move", "down", "left", "right", "up", "charge_left", "charge_right"]:
+	for loop_anim in ["idle", "walk", "move", "down", "left", "right", "up", "charge_left", "charge_right"]:
 		if frames.has_animation(loop_anim):
 			frames.set_animation_loop(loop_anim, true)
 
@@ -172,6 +178,11 @@ func _physics_process(delta: float) -> void:
 			_update_directional_animation()
 			return
 
+	if _is_phase_transitioning or state == State.PHASE_TRANSITION:
+		velocity = Vector2.ZERO
+		knockback = Vector2.ZERO
+		return
+
 	_update_facing_to_player()
 
 	match state:
@@ -182,7 +193,8 @@ func _physics_process(delta: float) -> void:
 				_attack_melee_slash()
 				return
 		State.CHARGE:
-			velocity = charge_dir * charge_speed
+			var active_charge_speed := charge_speed * (1.25 if phase == 2 else 1.0)
+			velocity = charge_dir * active_charge_speed
 		_:
 			# Diam total (pusing, windup, menembak). Tidak boleh akumulasi dengan knockback di bawah.
 			velocity = Vector2.ZERO
@@ -252,7 +264,12 @@ func _update_directional_animation() -> void:
 		_play_anim("idle")
 		return
 
-	# Saat bergerak (SCUTTLE), gunakan animasi 4 arah (down, left, right, up) atau move menyamping
+	if anim and _has_anim("walk"):
+		anim.flip_h = face_left
+		_play_anim("walk")
+		return
+
+	# Fallback animasi 4 arah (down, left, right, up) atau move menyamping
 	match facing_dir:
 		Vector2.UP:
 			_play_anim("up" if _has_anim("up") else "move")
@@ -261,7 +278,6 @@ func _update_directional_animation() -> void:
 		Vector2.RIGHT:
 			_play_anim("right" if _has_anim("right") else "move")
 		_:
-			# Saat menghadap ke bawah namun berjalan menyamping cepat, variasikan dengan animasi scuttle "move"
 			if absf(velocity.x) > absf(velocity.y) * 1.15 and _has_anim("move"):
 				_play_anim("move")
 			else:
@@ -339,6 +355,10 @@ func _attack_melee_slash() -> void:
 	_update_facing_to_player()
 
 	var slash_anim := "attack_left" if face_left else "attack_right"
+	if not _has_anim(slash_anim):
+		slash_anim = "attack"
+		if anim:
+			anim.flip_h = face_left
 	_play_anim(slash_anim, true)
 
 	# Frame windup singkat sebelum capit mengayun (0.28 detik)
@@ -348,9 +368,14 @@ func _attack_melee_slash() -> void:
 
 	# Aktifkan hitbox sabetan sabit di depan boss (ke arah player)
 	_trigger_slash_hitbox()
-	# Tembakkan juga 1 gelombang sabit energi ke arah player saat capit mengayun!
+	# Tembakkan gelombang sabit energi ke arah player (Phase 2: 3-way fan sabit!)
 	if player and is_instance_valid(player):
-		_spawn_projectile((player.global_position - global_position).angle(), 380.0, "crescent")
+		var base_ang := (player.global_position - global_position).angle()
+		if phase == 2:
+			for offset_deg in [-18.0, 0.0, 18.0]:
+				_spawn_projectile(base_ang + deg_to_rad(offset_deg), 440.0, "crescent")
+		else:
+			_spawn_projectile(base_ang, 380.0, "crescent")
 
 	await get_tree().create_timer(0.38).timeout
 	if not _is_token_valid(token):
@@ -394,6 +419,10 @@ func _attack_charge() -> void:
 	_update_facing_to_player()
 
 	var prep_anim: String = "attack_left" if face_left else "attack_right"
+	if not _has_anim(prep_anim):
+		prep_anim = "attack"
+		if anim:
+			anim.flip_h = face_left
 	_play_anim(prep_anim, true)
 
 	# Peringatan: berkedip kuning keemasan sebelum menyerbu
@@ -428,7 +457,12 @@ func _attack_charge() -> void:
 
 	_charge_hit_done = false
 	state = State.CHARGE
-	_play_anim("charge_left" if face_left else "charge_right", true)
+	var charge_anim := "charge_left" if face_left else "charge_right"
+	if not _has_anim(charge_anim):
+		charge_anim = "attack" if _has_anim("attack") else "walk"
+		if anim:
+			anim.flip_h = face_left
+	_play_anim(charge_anim, true)
 
 	var dash_time := 0.62 if phase == 1 else 0.72
 	await get_tree().create_timer(dash_time).timeout
@@ -436,7 +470,15 @@ func _attack_charge() -> void:
 		return
 
 	if state == State.CHARGE:
-		_stun(0.55)
+		if phase == 2:
+			_spawn_charge_burst_ring()
+		_stun(0.45 if phase == 2 else 0.55)
+
+
+func _spawn_charge_burst_ring() -> void:
+	for i in 4:
+		var ang := (TAU * float(i) / 4.0) + PI * 0.25
+		_spawn_projectile(ang, bubble_speed_max * 0.9, "crescent")
 
 
 ## Dipanggil tiap frame saat CHARGE. Melukai player sekali per serbuan, lalu boss terpental.
@@ -547,10 +589,13 @@ func _fire_random_bubble() -> void:
 		var to_player := (player.global_position - origin).angle()
 		angle = to_player + deg_to_rad(randf_range(-aim_jitter_deg, aim_jitter_deg))
 
-	var spd := randf_range(bubble_speed_min, bubble_speed_max)
-	# Di Fase 2, selingi gelembung dengan sabit energi merah muda
-	var mode := "crescent" if (phase == 2 and randf() < 0.35) else "bubble"
+	var spd := randf_range(bubble_speed_min, bubble_speed_max) * (1.15 if phase == 2 else 1.0)
+	# Di Fase 2, tembakkan 2 proyektil sekaligus dan tingkatkan peluang sabit energi
+	var mode := "crescent" if (phase == 2 and randf() < 0.45) else "bubble"
 	_spawn_projectile(angle, spd, mode)
+	if phase == 2:
+		var extra_angle := angle + deg_to_rad(randf_range(-16.0, 16.0))
+		_spawn_projectile(extra_angle, spd * 0.95, "bubble")
 
 
 # ---------- Serangan 4: Ocean Sovereign Radial Skill (8-Way Crescent Ring) ----------
@@ -585,6 +630,7 @@ func _attack_radial_skill() -> void:
 		return
 
 	var waves := radial_waves_phase_2 if phase == 2 else radial_waves_phase_1
+	var blade_count := radial_blade_count + (4 if phase == 2 else 0)
 	var base_angle := 0.0
 	if player and is_instance_valid(player):
 		base_angle = (player.global_position - global_position).angle()
@@ -592,11 +638,11 @@ func _attack_radial_skill() -> void:
 	for w in waves:
 		if not _is_token_valid(token):
 			return
-		var offset_angle := base_angle + (w * (PI / float(radial_blade_count)))
-		for i in radial_blade_count:
-			var ang := offset_angle + (TAU * float(i) / float(radial_blade_count))
-			_spawn_projectile(ang, radial_blade_speed * (1.15 if phase == 2 else 1.0), "crescent")
-		await get_tree().create_timer(0.42).timeout
+		var offset_angle := base_angle + (w * (PI / float(blade_count)))
+		for i in blade_count:
+			var ang := offset_angle + (TAU * float(i) / float(blade_count))
+			_spawn_projectile(ang, radial_blade_speed * (1.25 if phase == 2 else 1.0), "crescent")
+		await get_tree().create_timer(0.34 if phase == 2 else 0.42).timeout
 
 	if not _is_token_valid(token):
 		return
@@ -675,6 +721,9 @@ func _check_contact_damage() -> void:
 func take_damage(amount: int) -> void:
 	if _is_dying or health <= 0:
 		return
+	if _is_invulnerable or _is_phase_transitioning:
+		_flash_invulnerable()
+		return
 
 	health = maxi(health - amount, 0)
 	if health_bar:
@@ -694,6 +743,16 @@ func take_damage(amount: int) -> void:
 		die()
 
 
+func _flash_invulnerable() -> void:
+	var target_node: Node2D = _get_visual_node()
+	if target_node == null:
+		return
+	target_node.modulate = Color(1.0, 0.95, 0.45)
+	await get_tree().create_timer(0.08).timeout
+	if is_instance_valid(self) and target_node and not _is_dying:
+		target_node.modulate = Color(1.0, 0.9, 0.55) if _is_phase_transitioning else Color.WHITE
+
+
 func _play_hit_reaction() -> void:
 	# Jangan memutus animasi serangan/skill utama, hanya mainkan animasi hurt saat sedang scuttle/idle
 	if _is_dying or state not in [State.IDLE, State.SCUTTLE] or not _has_anim("hit"):
@@ -711,20 +770,54 @@ func _play_hit_reaction() -> void:
 
 func _enter_phase_two() -> void:
 	phase = 2
+	_is_phase_transitioning = true
+	_is_invulnerable = true
+	_action_token += 1
+	var token := _action_token
+
+	state = State.PHASE_TRANSITION
+	velocity = Vector2.ZERO
+	knockback = Vector2.ZERO
+	if slash_area:
+		slash_area.monitoring = false
+
 	_phase_tint = Color(
 		clampf(_base_self_modulate.r * 1.08, 0.0, 1.0),
 		clampf(_base_self_modulate.g * 0.72, 0.0, 1.0),
 		clampf(_base_self_modulate.b * 0.78, 0.0, 1.0),
 		1.0
 	)
-	var target_node: Node2D = _get_visual_node()
-	if target_node:
-		target_node.self_modulate = _phase_tint
-		var tween := create_tween()
-		tween.tween_property(target_node, "scale", _get_phase_scale(), 0.25)
+
 	if boss_title_label:
 		boss_title_label.text = "CRAB PRINCESS  -  OCEAN SOVEREIGN (PHASE 2)"
 		boss_title_label.modulate = Color(1.0, 0.55, 0.68)
+
+	_play_anim("skill" if _has_anim("skill") else "idle", true)
+
+	# Bergerak ke tengah stage selama proses transisi fase 2 (kebal)
+	var stage_center := Vector2((ARENA_MIN_X + ARENA_MAX_X) * 0.5, (ARENA_MIN_Y + ARENA_MAX_Y) * 0.5)
+	var move_time := minf(phase_move_to_center_time, phase_transition_duration * 0.5)
+	var move_tween := create_tween()
+	move_tween.tween_property(self, "global_position", stage_center, move_time).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+	var target_node: Node2D = _get_visual_node()
+	if target_node:
+		target_node.self_modulate = _phase_tint
+		var visual_tween := create_tween()
+		visual_tween.set_parallel(true)
+		visual_tween.tween_property(target_node, "scale", _get_phase_scale(), 0.4)
+		visual_tween.tween_property(target_node, "modulate", Color(1.0, 0.9, 0.45), 0.3)
+
+	await get_tree().create_timer(phase_transition_duration).timeout
+	if not _is_token_valid(token):
+		return
+
+	if target_node:
+		target_node.modulate = Color.WHITE
+
+	_is_phase_transitioning = false
+	_is_invulnerable = false
+	_choose_next_action()
 
 
 func _get_phase_scale() -> Vector2:
@@ -737,7 +830,7 @@ func _flash() -> void:
 		return
 	target_node.modulate = Color(1.0, 0.35, 0.45)
 	await get_tree().create_timer(0.08).timeout
-	if is_instance_valid(self) and target_node and state != State.WINDUP:
+	if is_instance_valid(self) and target_node and state != State.WINDUP and not _is_phase_transitioning:
 		target_node.modulate = Color.WHITE
 
 
@@ -767,9 +860,10 @@ func die() -> void:
 		target_node.modulate = Color.WHITE
 		target_node.self_modulate = _base_self_modulate
 
-	if anim and _has_anim("dead"):
-		_play_anim("dead", true)
-		await get_tree().create_timer(_anim_length("dead") + 0.35).timeout
+	var death_anim := "death" if _has_anim("death") else "dead"
+	if anim and _has_anim(death_anim):
+		_play_anim(death_anim, true)
+		await get_tree().create_timer(_anim_length(death_anim) + 0.35).timeout
 
 	if not is_instance_valid(self):
 		return

@@ -26,6 +26,10 @@ const ARENA_MAX_Y: float = 435.0
 @export var damage_cooldown: float = 0.8
 @export var currency_reward: int = 35
 
+@export_group("Phase 2 Transition")
+@export var phase_transition_duration: float = 2.5
+@export var phase_move_to_center_time: float = 0.9
+
 @onready var anim: AnimatedSprite2D = get_node_or_null("AnimatedSprite2D")
 @onready var hit_area: Area2D = get_node_or_null("HitArea")
 @onready var health_bar: ProgressBar = get_node_or_null("CanvasLayer/HealthBar")
@@ -33,7 +37,10 @@ const ARENA_MAX_Y: float = 435.0
 
 var health: int
 var player: Node2D = null
+var phase: int = 1
 var _is_dying: bool = false
+var _is_invulnerable: bool = false
+var _is_phase_transitioning: bool = false
 var _damage_lock_timer: float = 0.0
 var _base_visual_modulate: Color = Color.WHITE
 
@@ -92,7 +99,7 @@ func _setup_animations() -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if _is_dying:
+	if _is_dying or _is_phase_transitioning:
 		velocity = Vector2.ZERO
 		return
 
@@ -132,7 +139,7 @@ func _check_contact_damage() -> void:
 
 
 func _on_hit_area_body_entered(body: Node2D) -> void:
-	if _damage_lock_timer > 0.0 or _is_dying:
+	if _damage_lock_timer > 0.0 or _is_dying or _is_phase_transitioning:
 		return
 	if body.is_in_group("player") and body.has_method("take_damage"):
 		body.take_damage(contact_damage)
@@ -146,6 +153,9 @@ func _on_hit_area_body_entered(body: Node2D) -> void:
 func take_damage(amount: int) -> void:
 	if _is_dying or health <= 0 or amount <= 0:
 		return
+	if _is_invulnerable or _is_phase_transitioning:
+		_flash_invulnerable()
+		return
 
 	health = maxi(0, health - amount)
 	health_changed.emit(health, max_health)
@@ -153,16 +163,73 @@ func take_damage(amount: int) -> void:
 	if health_bar:
 		health_bar.value = health
 
-	_flash_hit()
-
 	if health <= 0:
 		die()
 	else:
 		_on_health_damaged()
+		if phase == 1 and health <= int(max_health * 0.5):
+			_enter_phase_two()
+		else:
+			_flash_hit()
 
 
 func _on_health_damaged() -> void:
 	pass
+
+
+func _enter_phase_two() -> void:
+	phase = 2
+	_is_phase_transitioning = true
+	_is_invulnerable = true
+	velocity = Vector2.ZERO
+
+	_on_phase_two_transition_start()
+
+	if boss_title_label:
+		boss_title_label.text = "%s (PHASE 2)" % boss_title
+		boss_title_label.modulate = Color(1.0, 0.85, 0.35, 1.0)
+
+	_play_anim(&"idle")
+
+	# Bergerak ke tengah stage saat proses masuk fase 2 (kebal)
+	var stage_center := Vector2((ARENA_MIN_X + ARENA_MAX_X) * 0.5, (ARENA_MIN_Y + ARENA_MAX_Y) * 0.5)
+	var move_time := minf(phase_move_to_center_time, phase_transition_duration * 0.5)
+	var move_tween := create_tween()
+	move_tween.tween_property(self, "global_position", stage_center, move_time).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+	if anim:
+		var glow_tween := create_tween()
+		glow_tween.tween_property(anim, "modulate", Color(1.35, 1.15, 0.55, 1.0), 0.3)
+
+	await get_tree().create_timer(phase_transition_duration).timeout
+	if not is_instance_valid(self) or _is_dying:
+		return
+
+	if anim:
+		anim.modulate = _base_visual_modulate
+
+	_is_phase_transitioning = false
+	_is_invulnerable = false
+	_on_phase_two_started()
+
+
+## Virtual hook saat boss mulai masuk transisi fase 2 (untuk membatalkan skill aktif)
+func _on_phase_two_transition_start() -> void:
+	pass
+
+
+## Virtual hook setelah transisi fase 2 selesai dan boss kembali bertarung
+func _on_phase_two_started() -> void:
+	pass
+
+
+func _flash_invulnerable() -> void:
+	if anim == null:
+		return
+	anim.modulate = Color(1.0, 0.95, 0.45, 1.0)
+	var tween := create_tween()
+	var target_col := Color(1.35, 1.15, 0.55, 1.0) if _is_phase_transitioning else _base_visual_modulate
+	tween.tween_property(anim, "modulate", target_col, 0.12)
 
 
 func _flash_hit() -> void:

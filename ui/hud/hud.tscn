@@ -1,99 +1,226 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://c7k5p1y8hud01"]
 
-[ext_resource type="Texture2D" path="res://ui/main_menu/assets/btn_normal.png" id="1_btn_norm"]
-[ext_resource type="Texture2D" path="res://ui/main_menu/assets/btn_hover.png" id="2_btn_hov"]
-[ext_resource type="Texture2D" path="res://ui/main_menu/assets/btn_pressed.png" id="3_btn_prs"]
+[ext_resource type="Script" path="res://ui/hud/hud.gd" id="1_hud_script"]
+[ext_resource type="Texture2D" path="res://ui/hud/assets/hp_bar_frame.png" id="2_hp_frame"]
+[ext_resource type="Texture2D" path="res://ui/hud/assets/pearl_panel.png" id="3_pearl_panel"]
+[ext_resource type="Texture2D" path="res://ui/hud/assets/depth_timer_panel.png" id="4_depth_panel"]
+[ext_resource type="Texture2D" path="res://ui/hud/assets/pill_default.png" id="5_pill_def"]
+[ext_resource type="Texture2D" uid="uid://b7t18p53ug23e" path="res://ui/main_menu/assets/btn_normal.png" id="6_btn_norm"]
+[ext_resource type="Texture2D" uid="uid://b1askn3me6lt" path="res://ui/main_menu/assets/btn_hover.png" id="7_btn_hov"]
+[ext_resource type="Texture2D" uid="uid://dxidodilblbok" path="res://ui/main_menu/assets/btn_pressed.png" id="8_btn_prs"]
 
 [node name="StageHUD" type="CanvasLayer"]
+script = ExtResource("1_hud_script")
 
-[node name="TopPanel" type="ColorRect" parent="."]
-offset_left = 16.0
-offset_top = 16.0
-offset_right = 520.0
-offset_bottom = 112.0
-color = Color(0.04, 0.06, 0.09, 0.85)
+[node name="TopLeftHUD" type="VBoxContainer" parent="."]
+offset_left = 14.0
+offset_top = 12.0
+offset_right = 620.0
+offset_bottom = 148.0
+mouse_filter = 2
+theme_override_constants/separation = 5
 
-[node name="StageTitleLabel" type="Label" parent="."]
-offset_left = 28.0
-offset_top = 24.0
-offset_right = 508.0
-offset_bottom = 50.0
-text = "Stage 1: Toxic Shallows"
+[node name="Row1" type="HBoxContainer" parent="TopLeftHUD"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
 
-[node name="HealthLabel" type="Label" parent="."]
-offset_left = 28.0
-offset_top = 52.0
-offset_right = 508.0
-offset_bottom = 78.0
-text = "HP: 5 / 5   |   Pearls: 0"
+[node name="HealthBarWidget" type="Control" parent="TopLeftHUD/Row1"]
+custom_minimum_size = Vector2(142, 34)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
 
-[node name="ObjectiveLabel" type="Label" parent="."]
-offset_left = 28.0
-offset_top = 80.0
-offset_right = 508.0
-offset_bottom = 104.0
-text = "Defeat all enemies in the area!"
+[node name="Frame" type="NinePatchRect" parent="TopLeftHUD/Row1/HealthBarWidget"]
+texture_filter = 1
+layout_mode = 0
+offset_right = 101.0
+offset_bottom = 24.0
+scale = Vector2(1.4, 1.4)
+mouse_filter = 2
+texture = ExtResource("2_hp_frame")
+patch_margin_left = 5
+patch_margin_top = 4
+patch_margin_right = 5
+patch_margin_bottom = 4
 
-[node name="OptionsButton" type="TextureButton" parent="."]
-offset_left = 1276.0
-offset_top = 14.0
-offset_right = 1480.0
-offset_bottom = 98.0
-texture_normal = ExtResource("1_btn_norm")
-texture_pressed = ExtResource("3_btn_prs")
-texture_hover = ExtResource("2_btn_hov")
-ignore_texture_size = true
-stretch_mode = 5
+[node name="Segments" type="HBoxContainer" parent="TopLeftHUD/Row1/HealthBarWidget"]
+layout_mode = 0
+offset_left = 10.0
+offset_top = 6.0
+offset_right = 132.0
+offset_bottom = 28.0
+mouse_filter = 2
+theme_override_constants/separation = 3
 
-[node name="BtnLabel" type="Label" parent="OptionsButton"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_colors/font_color = Color(0.9, 0.98, 1, 1)
-theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.16, 1)
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 17
-text = "OPTIONS"
+[node name="PearlWidget" type="Control" parent="TopLeftHUD/Row1"]
+custom_minimum_size = Vector2(122, 40)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="Background" type="NinePatchRect" parent="TopLeftHUD/Row1/PearlWidget"]
+texture_filter = 1
+layout_mode = 0
+offset_right = 87.0
+offset_bottom = 29.0
+scale = Vector2(1.4, 1.4)
+mouse_filter = 2
+texture = ExtResource("3_pearl_panel")
+patch_margin_left = 28
+patch_margin_top = 7
+patch_margin_right = 7
+patch_margin_bottom = 7
+
+[node name="PearlLabel" type="Label" parent="TopLeftHUD/Row1/PearlWidget"]
+layout_mode = 0
+offset_left = 44.0
+offset_right = 108.0
+offset_bottom = 40.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.96, 0.98, 1, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.06, 0.11, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 16
+text = "0"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="LobbyButton" type="TextureButton" parent="."]
-offset_left = 1488.0
-offset_top = 14.0
-offset_right = 1692.0
-offset_bottom = 98.0
-texture_normal = ExtResource("1_btn_norm")
-texture_pressed = ExtResource("3_btn_prs")
-texture_hover = ExtResource("2_btn_hov")
-ignore_texture_size = true
-stretch_mode = 5
+[node name="Row2" type="HBoxContainer" parent="TopLeftHUD"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 8
 
-[node name="BtnLabel" type="Label" parent="LobbyButton"]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_colors/font_color = Color(0.9, 0.98, 1, 1)
-theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.16, 1)
-theme_override_constants/outline_size = 4
+[node name="DepthTimerWidget" type="Control" parent="TopLeftHUD/Row2"]
+custom_minimum_size = Vector2(210, 48)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="Background" type="NinePatchRect" parent="TopLeftHUD/Row2/DepthTimerWidget"]
+texture_filter = 1
+layout_mode = 0
+offset_right = 150.0
+offset_bottom = 34.0
+scale = Vector2(1.4, 1.4)
+mouse_filter = 2
+texture = ExtResource("4_depth_panel")
+patch_margin_left = 36
+patch_margin_top = 8
+patch_margin_right = 8
+patch_margin_bottom = 8
+
+[node name="TextRow" type="HBoxContainer" parent="TopLeftHUD/Row2/DepthTimerWidget"]
+layout_mode = 0
+offset_left = 54.0
+offset_right = 196.0
+offset_bottom = 48.0
+mouse_filter = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="TimerLabel" type="Label" parent="TopLeftHUD/Row2/DepthTimerWidget/TextRow"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.95, 0.98, 1, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.06, 0.11, 1)
+theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 17
-text = "LOBBY"
-horizontal_alignment = 1
+text = "00:00"
+vertical_alignment = 1
+
+[node name="DividerLabel" type="Label" parent="TopLeftHUD/Row2/DepthTimerWidget/TextRow"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.45, 0.72, 0.82, 0.85)
+theme_override_colors/font_outline_color = Color(0.03, 0.06, 0.11, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 17
+text = "|"
+vertical_alignment = 1
+
+[node name="DepthLabel" type="Label" parent="TopLeftHUD/Row2/DepthTimerWidget/TextRow"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.48, 0.88, 0.98, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.06, 0.11, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 17
+text = "200m"
+vertical_alignment = 1
+
+[node name="StagePill" type="Control" parent="TopLeftHUD/Row2"]
+custom_minimum_size = Vector2(210, 36)
+layout_mode = 2
+size_flags_vertical = 4
+mouse_filter = 2
+
+[node name="Background" type="NinePatchRect" parent="TopLeftHUD/Row2/StagePill"]
+texture_filter = 1
+layout_mode = 0
+offset_right = 150.0
+offset_bottom = 26.0
+scale = Vector2(1.4, 1.4)
+mouse_filter = 2
+texture = ExtResource("5_pill_def")
+patch_margin_left = 10
+patch_margin_top = 8
+patch_margin_right = 10
+patch_margin_bottom = 8
+
+[node name="StageTitleLabel" type="Label" parent="TopLeftHUD/Row2/StagePill"]
+layout_mode = 0
+offset_left = 16.0
+offset_right = 194.0
+offset_bottom = 36.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.06, 0.11, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 13
+text = "Level 1: Toxic Shallows — Stage 1 / 3 [NORMAL]"
+vertical_alignment = 1
+
+[node name="ObjectivePill" type="Control" parent="TopLeftHUD"]
+custom_minimum_size = Vector2(200, 34)
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+
+[node name="Background" type="NinePatchRect" parent="TopLeftHUD/ObjectivePill"]
+texture_filter = 1
+layout_mode = 0
+offset_right = 143.0
+offset_bottom = 24.0
+scale = Vector2(1.4, 1.4)
+mouse_filter = 2
+texture = ExtResource("5_pill_def")
+patch_margin_left = 10
+patch_margin_top = 8
+patch_margin_right = 10
+patch_margin_bottom = 8
+
+[node name="ObjectiveLabel" type="Label" parent="TopLeftHUD/ObjectivePill"]
+layout_mode = 0
+offset_left = 16.0
+offset_right = 184.0
+offset_bottom = 34.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.06, 0.11, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 12
+text = "Defeat all enemies in the area!"
 vertical_alignment = 1
 
 [node name="MenuButton" type="TextureButton" parent="."]
-offset_left = 1700.0
-offset_top = 14.0
-offset_right = 1904.0
-offset_bottom = 98.0
-texture_normal = ExtResource("1_btn_norm")
-texture_pressed = ExtResource("3_btn_prs")
-texture_hover = ExtResource("2_btn_hov")
+offset_left = 1722.0
+offset_top = 10.0
+offset_right = 1906.0
+offset_bottom = 92.0
+texture_normal = ExtResource("6_btn_norm")
+texture_pressed = ExtResource("8_btn_prs")
+texture_hover = ExtResource("7_btn_hov")
 ignore_texture_size = true
 stretch_mode = 5
 
@@ -106,8 +233,8 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_colors/font_color = Color(0.9, 0.98, 1, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.16, 1)
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 17
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 14
 text = "MENU [ESC]"
 horizontal_alignment = 1
 vertical_alignment = 1

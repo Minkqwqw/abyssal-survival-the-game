@@ -1,0 +1,309 @@
+[gd_scene format=3 uid="uid://2wj0u72q6u0"]
+
+[ext_resource type="Texture2D" uid="uid://b5qqijbm34hut" path="res://bosses/walking_shark_boss/Boss_Walking_Shark_Spritesheet.png" id="1_sa8uu"]
+[ext_resource type="Script" path="res://bosses/walking_shark_boss/walking_shark_boss.gd" id="2_script"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_rfnv8"]
+atlas = ExtResource("1_sa8uu")
+region = Rect2(0, 0, 540, 540)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_v4fan"]
+atlas = ExtResource("1_sa8uu")
+region = Rect2(540, 0, 540, 540)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_gtl6h"]
+atlas = ExtResource("1_sa8uu")
+region = Rect2(1080, 0, 540, 540)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ppb8m"]
+atlas = ExtResource("1_sa8uu")
+region = Rect2(1620, 0, 540, 540)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_t01b2"]
+atlas = ExtResource("1_sa8uu")
+region = Rect2(0, 2160, 540, 540)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_oxuxq"]
+atlas = ExtResource("1_sa8uu")
+region = Rect2(540, 2160, 540, 540)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_1bhum"]
+atlas = ExtResource("1_sa8uu")
+region = Rect2(1080, 2160, 540, 540)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_23b0l"]
+atlas = ExtResource("1_sa8uu")
+region = Rect2(1620, 2160, 540, 540)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_7mu3r"]
+atlas = ExtResource("1_sa8uu")
+region = Rect2(0, 1080, 540, 540)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_ux5ku"]
+atlas = ExtResource("1_sa8uu")
+region = Rect2(540, 1080, 540, 540)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_7wmf8"]
+atlas = ExtResource("1_sa8uu")
+region = Rect2(1080, 1080, 540, 540)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_dj7he"]
+atlas = ExtResource("1_sa8uu")
+region = Rect2(1620, 1080, 540, 540)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_h66mu"]
+atlas = ExtResource("1_sa8uu")
+region = Rect2(0, 1620, 540, 540)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_0wp5d"]
+atlas = ExtResource("1_sa8uu")
+region = Rect2(540, 1620, 540, 540)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_1siga"]
+atlas = ExtResource("1_sa8uu")
+region = Rect2(1080, 1620, 540, 540)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_iawn0"]
+atlas = ExtResource("1_sa8uu")
+region = Rect2(1620, 1620, 540, 540)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_fw5na"]
+atlas = ExtResource("1_sa8uu")
+region = Rect2(0, 3240, 540, 540)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_s1aec"]
+atlas = ExtResource("1_sa8uu")
+region = Rect2(540, 3240, 540, 540)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_4cxrr"]
+atlas = ExtResource("1_sa8uu")
+region = Rect2(1080, 3240, 540, 540)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_heqts"]
+atlas = ExtResource("1_sa8uu")
+region = Rect2(1620, 3240, 540, 540)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_yh6tq"]
+atlas = ExtResource("1_sa8uu")
+region = Rect2(0, 2700, 540, 540)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_dkd4f"]
+atlas = ExtResource("1_sa8uu")
+region = Rect2(540, 2700, 540, 540)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_lbur8"]
+atlas = ExtResource("1_sa8uu")
+region = Rect2(1080, 2700, 540, 540)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_j03ff"]
+atlas = ExtResource("1_sa8uu")
+region = Rect2(1620, 2700, 540, 540)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_lsu7w"]
+atlas = ExtResource("1_sa8uu")
+region = Rect2(0, 540, 540, 540)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_svtob"]
+atlas = ExtResource("1_sa8uu")
+region = Rect2(540, 540, 540, 540)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_32cp6"]
+atlas = ExtResource("1_sa8uu")
+region = Rect2(1080, 540, 540, 540)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_36q0m"]
+atlas = ExtResource("1_sa8uu")
+region = Rect2(1620, 540, 540, 540)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_w85yv"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_rfnv8")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_v4fan")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_gtl6h")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ppb8m")
+}],
+"loop": 1,
+"name": &"attack",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_t01b2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_oxuxq")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_1bhum")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_23b0l")
+}],
+"loop": 1,
+"name": &"death",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_7mu3r")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_ux5ku")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_7wmf8")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_dj7he")
+}],
+"loop": 1,
+"name": &"hit",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_h66mu")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_0wp5d")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_1siga")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_iawn0")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_fw5na")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_s1aec")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_4cxrr")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_heqts")
+}],
+"loop": 1,
+"name": &"ready",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_yh6tq")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_dkd4f")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_lbur8")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_j03ff")
+}],
+"loop": 1,
+"name": &"skill",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_lsu7w")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_svtob")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_32cp6")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_36q0m")
+}],
+"loop": 1,
+"name": &"walk",
+"speed": 5.0
+}]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_body"]
+radius = 52.0
+height = 210.0
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_hit"]
+radius = 62.0
+height = 228.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_attack"]
+radius = 74.0
+
+[node name="WalkingSharkBoss" type="CharacterBody2D" unique_id=1545950384]
+collision_layer = 4
+collision_mask = 3
+motion_mode = 1
+script = ExtResource("2_script")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=802916648]
+scale = Vector2(0.82, 0.82)
+sprite_frames = SubResource("SpriteFrames_w85yv")
+animation = &"idle"
+autoplay = "idle"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1954622101]
+position = Vector2(0, 14)
+rotation = 1.5707964
+shape = SubResource("CapsuleShape2D_body")
+
+[node name="HitArea" type="Area2D" parent="." unique_id=1954622102]
+collision_layer = 0
+collision_mask = 2
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="HitArea" unique_id=1954622103]
+position = Vector2(0, 14)
+rotation = 1.5707964
+shape = SubResource("CapsuleShape2D_hit")
+
+[node name="AttackArea" type="Area2D" parent="." unique_id=1954622104]
+collision_layer = 0
+collision_mask = 2
+monitoring = false
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="AttackArea" unique_id=1954622105]
+shape = SubResource("CircleShape2D_attack")
+
+[node name="CanvasLayer" type="CanvasLayer" parent="." unique_id=1954622106]
+
+[node name="BossTitleLabel" type="Label" parent="CanvasLayer" unique_id=1954622107]
+modulate = Color(1, 0.45, 0.35, 1)
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -250.0
+offset_top = 22.0
+offset_right = 250.0
+offset_bottom = 48.0
+grow_horizontal = 2
+text = "ABYSSAL JAWS - WALKING SHARK"
+horizontal_alignment = 1
+
+[node name="HealthBar" type="ProgressBar" parent="CanvasLayer" unique_id=1954622108]
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -250.0
+offset_top = 50.0
+offset_right = 250.0
+offset_bottom = 77.0
+grow_horizontal = 2
+show_percentage = false

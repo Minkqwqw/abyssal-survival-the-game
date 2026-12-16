@@ -17,6 +17,13 @@ var _is_destroyed: bool = false
 
 
 func _ready() -> void:
+	# Terapkan upgrade damage & kecepatan peluru dari GameState.
+	if is_instance_valid(GameState):
+		if GameState.has_method("get_attack_damage_bonus"):
+			damage += GameState.get_attack_damage_bonus()
+		if GameState.has_method("get_bullet_speed_bonus"):
+			speed += GameState.get_bullet_speed_bonus()
+
 	# Cari AnimatedSprite2D.
 	bullet_sprite = _find_animated_sprite()
 

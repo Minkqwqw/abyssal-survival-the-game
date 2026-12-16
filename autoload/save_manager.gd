@@ -117,6 +117,8 @@ func save_game() -> void:
 		config.set_value("progression", "difficulty", GameState.default_difficulty)
 		config.set_value("economy", "currency", GameState.currency)
 		config.set_value("upgrades", "levels", GameState.upgrade_levels)
+		config.set_value("shop", "items", GameState.shop_items)
+		config.set_value("shop", "gear", GameState.shop_gear)
 
 	config.set_value("settings", "master_volume", master_volume)
 	config.set_value("settings", "music_volume", music_volume)
@@ -145,6 +147,14 @@ func load_game() -> void:
 		if saved_upgrades is Dictionary:
 			for key in saved_upgrades.keys():
 				GameState.upgrade_levels[key] = int(saved_upgrades[key])
+		var saved_items = config.get_value("shop", "items", {})
+		if saved_items is Dictionary:
+			for key in saved_items.keys():
+				GameState.shop_items[key] = int(saved_items[key])
+		var saved_gear = config.get_value("shop", "gear", {})
+		if saved_gear is Dictionary:
+			for key in saved_gear.keys():
+				GameState.shop_gear[key] = int(saved_gear[key])
 
 	master_volume = clampf(float(config.get_value("settings", "master_volume", 0.85)), 0.0, 1.0)
 	music_volume = clampf(float(config.get_value("settings", "music_volume", 0.80)), 0.0, 1.0)

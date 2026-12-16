@@ -1,10 +1,12 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" uid="uid://0b6slkbhdayj" path="res://stages/base_stage.tscn" id="1_base"]
-[ext_resource type="Texture2D" uid="uid://4ollmv8bfoxv" path="res://Assets/environments/maps/level_3_stage_1.png" id="2_maptex"]
+[ext_resource type="Texture2D" uid="uid://bxe2rfythge6l" path="res://stages/floors/floor_3/stage 1(1).jpg" id="2_maptex"]
 [ext_resource type="PackedScene" uid="uid://sqjadr2pt7ky" path="res://enemies/jellyfish/jellyfishblue.tscn" id="3_jelly"]
 [ext_resource type="PackedScene" uid="uid://c8d2darkn3ss0" path="res://stages/floors/floor_3/floor_darkness.tscn" id="4_dark"]
 [ext_resource type="PackedScene" path="res://enemies/anglerfish/anglerfish.tscn" id="5_angler"]
+[ext_resource type="PackedScene" uid="uid://u4ihw5astl2w" path="res://enemies/crab/crab.tscn" id="6_crab"]
+[ext_resource type="PackedScene" uid="uid://bdr0s2pd10c5p" path="res://enemies/jellyfish/jellyfishred.tscn" id="7_jellyred"]
 
 [node name="Level3_Stage1" instance=ExtResource("1_base")]
 level_id_override = 3
@@ -15,37 +17,34 @@ arena_floor_color = Color(0.08, 0.06, 0.14, 1)
 border_color = Color(0.65, 0.35, 0.95, 1)
 map_texture = ExtResource("2_maptex")
 
-
 [node name="MapSprite" parent="MapEnvironment" index="0"]
+scale = Vector2(0.8, 0.8)
 texture = ExtResource("2_maptex")
 
 [node name="WallColliderRight" parent="MapBounds" index="4"]
-polygon = PackedVector2Array(0.0, -428.8, 76.8, -428.8, 76.8, -377.6, 475.2, -377.6, 763.2, -142.4, 763.2, 177.6, 475.2, 417.6, 80.0, 417.6, 80.0, 534.4, 0.0, 534.4, 0.0, 680.0, 1180.0, 680.0, 1180.0, -680.0, 0.0, -680.0)
+polygon = PackedVector2Array(0, -415, 95, -415, 95, -370, 485, -370, 740, -140, 740, 145, 485, 405, 95, 405, 95, 515, 0, 515, 0, 680, 1180, 680, 1180, -680, 0, -680)
 
 [node name="WallColliderLeft" parent="MapBounds" index="5"]
-polygon = PackedVector2Array(0.0, 534.4, -80.0, 534.4, -80.0, 417.6, -475.2, 417.6, -763.2, 177.6, -763.2, -142.4, -475.2, -377.6, -76.8, -377.6, -76.8, -428.8, 0.0, -428.8, 0.0, -680.0, -1180.0, -680.0, -1180.0, 680.0, 0.0, 680.0)
+polygon = PackedVector2Array(0, 515, -95, 515, -95, 405, -485, 405, -740, 145, -740, -140, -485, -370, -95, -370, -95, -415, 0, -415, 0, -680, -1180, -680, -1180, 680, 0, 680)
 
 [node name="BoundsOutline" parent="MapBounds" index="6"]
-points = PackedVector2Array(0.0, -428.8, 76.8, -428.8, 76.8, -377.6, 475.2, -377.6, 763.2, -142.4, 763.2, 177.6, 475.2, 417.6, 80.0, 417.6, 80.0, 534.4, 0.0, 534.4, -80.0, 534.4, -80.0, 417.6, -475.2, 417.6, -763.2, 177.6, -763.2, -142.4, -475.2, -377.6, -76.8, -377.6, -76.8, -428.8)
+points = PackedVector2Array(0, -415, 95, -415, 95, -370, 485, -370, 740, -140, 740, 145, 485, 405, 95, 405, 95, 515, 0, 515, -95, 515, -95, 405, -485, 405, -740, 145, -740, -140, -485, -370, -95, -370, -95, -415)
 default_color = Color(0.65, 0.35, 0.95, 1)
 
 [node name="SpawnPoint" parent="." index="4"]
-position = Vector2(0.0, 482.4)
+position = Vector2(0, 465)
 
 [node name="ExitPortal" parent="." index="5"]
-position = Vector2(0.0, -400.8)
+position = Vector2(0, -388)
 target_stage_id = 1
 custom_title = "EXIT TO STAGE 2"
 
 [node name="Player" parent="." index="6"]
-position = Vector2(0.0, 482.4)
+position = Vector2(0, 465)
 
 [node name="EnemySpawner" parent="." index="7"]
-enemy_scene = ExtResource("5_angler")
-secondary_enemy_scene = ExtResource("3_jelly")
-secondary_spawn_chance = 0.36
-enemy_count = 14
-max_enemies = 14
-default_area_rect = Rect2(-335.2, -269.696, 670.4, 539.392)
+enemy_scene_list = Array[PackedScene]([ExtResource("5_angler"), ExtResource("6_crab"), ExtResource("3_jelly"), ExtResource("7_jellyred")])
+enemy_count_list = Array[int]([8, 6, 7, 7])
+default_area_rect = Rect2(-460, -270, 920, 560)
 
 [node name="FloorDarkness" parent="." index="8" instance=ExtResource("4_dark")]
