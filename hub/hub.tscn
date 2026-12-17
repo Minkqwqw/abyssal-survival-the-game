@@ -1,10 +1,10 @@
 [gd_scene format=3 uid="uid://ce5ulj8lwsmvy"]
 
 [ext_resource type="Script" uid="uid://c3v88s8hgst3w" path="res://hub/hub.gd" id="1_lobby"]
-[ext_resource type="Texture2D" uid="uid://ry7ess3jbvk8" path="res://Assets/environments/lobby_map_bg.png" id="2_map_tex"]
+[ext_resource type="Texture2D" uid="uid://c42jkhrk8nwou" path="res://assets/environments/lobby_map_bg.png" id="2_map_tex"]
 [ext_resource type="PackedScene" uid="uid://dj0yny2jftfsa" path="res://player/player.tscn" id="3_player"]
 [ext_resource type="PackedScene" uid="uid://bq426fjoi3ony" path="res://hub/upgrade_station.tscn" id="4_upgrade"]
-[ext_resource type="AudioStream" uid="uid://des70mm8tlo8s" path="res://hub/Lobby.wav" id="5_21dlm"]
+[ext_resource type="AudioStream" uid="uid://des70mm8tlo8s" path="res://hub/bgm_lobby.wav" id="5_21dlm"]
 [ext_resource type="Texture2D" path="res://ui/main_menu/assets/btn_normal.png" id="6_btn_norm"]
 [ext_resource type="Texture2D" path="res://ui/main_menu/assets/btn_hover.png" id="7_btn_hov"]
 [ext_resource type="Texture2D" path="res://ui/main_menu/assets/btn_pressed.png" id="8_btn_prs"]
@@ -367,16 +367,42 @@ theme_override_font_sizes/font_size = 12
 text = "[WASD] Move   [E] Interact (Lab Door / Upgrade / Battle Shop)   [R] Reset"
 vertical_alignment = 1
 
-[node name="MenuButton" type="TextureButton" parent="HUD"]
-offset_left = 1722.0
-offset_top = 10.0
-offset_right = 1906.0
-offset_bottom = 92.0
+[node name="ProfileButton" type="TextureButton" parent="HUD"]
+offset_left = 1528.0
+offset_top = 12.0
+offset_right = 1712.0
+offset_bottom = 88.0
 texture_normal = ExtResource("6_btn_norm")
 texture_pressed = ExtResource("8_btn_prs")
 texture_hover = ExtResource("7_btn_hov")
 ignore_texture_size = true
-stretch_mode = 5
+stretch_mode = 0
+
+[node name="BtnLabel" type="Label" parent="HUD/ProfileButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.9, 0.98, 1, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.16, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 14
+text = "PROFILE [I]"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="MenuButton" type="TextureButton" parent="HUD"]
+offset_left = 1722.0
+offset_top = 12.0
+offset_right = 1906.0
+offset_bottom = 88.0
+texture_normal = ExtResource("6_btn_norm")
+texture_pressed = ExtResource("8_btn_prs")
+texture_hover = ExtResource("7_btn_hov")
+ignore_texture_size = true
+stretch_mode = 0
 
 [node name="BtnLabel" type="Label" parent="HUD/MenuButton"]
 layout_mode = 1

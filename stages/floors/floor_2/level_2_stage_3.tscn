@@ -1,18 +1,18 @@
 [gd_scene format=3 uid="uid://ck8lmj6glmi7s"]
 
 [ext_resource type="PackedScene" uid="uid://0b6slkbhdayj" path="res://stages/base_stage.tscn" id="1_base"]
-[ext_resource type="Texture2D" uid="uid://bwab3yc5thcjm" path="res://stages/floors/floor_2/stage 3.jpg" id="2_maptex"]
-[ext_resource type="PackedScene" uid="uid://bdr0s2pd10c5p" path="res://enemies/jellyfish/jellyfishred.tscn" id="3_jellyred"]
-[ext_resource type="PackedScene" uid="uid://sqjadr2pt7ky" path="res://enemies/jellyfish/jellyfishblue.tscn" id="4_jellyblue"]
+[ext_resource type="Texture2D" uid="uid://bwab3yc5thcjm" path="res://stages/floors/floor_2/floor_2_stage_3_map.jpg" id="2_maptex"]
+[ext_resource type="PackedScene" uid="uid://bdr0s2pd10c5p" path="res://enemies/jellyfish/jellyfish_red.tscn" id="3_jellyred"]
+[ext_resource type="PackedScene" uid="uid://sqjadr2pt7ky" path="res://enemies/jellyfish/jellyfish_blue.tscn" id="4_jellyblue"]
 [ext_resource type="PackedScene" path="res://bosses/jellyfish_boss/jellyfish_boss.tscn" id="5_boss"]
-[ext_resource type="AudioStream" uid="uid://de5bloltam2bh" path="res://stages/floors/floor_2/Beneath_the_Red_Tides.wav" id="6_qq5p4"]
+[ext_resource type="AudioStream" uid="uid://de5bloltam2bh" path="res://stages/floors/floor_2/bgm_floor_2.wav" id="6_qq5p4"]
 [ext_resource type="PackedScene" uid="uid://bwh1rlp00l202" path="res://stages/floors/floor_2/whirlpool.tscn" id="7_whirl"]
 [ext_resource type="PackedScene" uid="uid://u4ihw5astl2w" path="res://enemies/crab/crab.tscn" id="8_crab"]
 
 [node name="Level2_Stage3" unique_id=1898561226 node_paths=PackedStringArray("boss_spawn_point") instance=ExtResource("1_base")]
 level_id_override = 2
 stage_id = 3
-stage_title = "Level 2 - Stage 3: Royal Crimson Amphitheater"
+stage_title = "Level 2 - Stage 3: Crimson Reef Colosseum"
 background_color = Color(0.03, 0.06, 0.11, 1)
 arena_floor_color = Color(0.07, 0.13, 0.2, 1)
 border_color = Color(0.95, 0.45, 0.45, 1)

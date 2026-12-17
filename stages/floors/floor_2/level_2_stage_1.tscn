@@ -1,16 +1,16 @@
 [gd_scene format=3 uid="uid://cnxw3em7loxm1"]
 
 [ext_resource type="PackedScene" uid="uid://0b6slkbhdayj" path="res://stages/base_stage.tscn" id="1_base"]
-[ext_resource type="Texture2D" uid="uid://jx5o4n6gjxx0" path="res://stages/floors/floor_2/stage 1.jpg" id="2_maptex"]
+[ext_resource type="Texture2D" uid="uid://jx5o4n6gjxx0" path="res://stages/floors/floor_2/floor_2_stage_1_map.jpg" id="2_maptex"]
 [ext_resource type="PackedScene" uid="uid://u4ihw5astl2w" path="res://enemies/crab/crab.tscn" id="3_crab"]
-[ext_resource type="PackedScene" uid="uid://sqjadr2pt7ky" path="res://enemies/jellyfish/jellyfishblue.tscn" id="4_jellyblue"]
-[ext_resource type="AudioStream" uid="uid://de5bloltam2bh" path="res://stages/floors/floor_2/Beneath_the_Red_Tides.wav" id="5_wl141"]
+[ext_resource type="PackedScene" uid="uid://sqjadr2pt7ky" path="res://enemies/jellyfish/jellyfish_blue.tscn" id="4_jellyblue"]
+[ext_resource type="AudioStream" uid="uid://de5bloltam2bh" path="res://stages/floors/floor_2/bgm_floor_2.wav" id="5_wl141"]
 [ext_resource type="PackedScene" uid="uid://bwh1rlp00l202" path="res://stages/floors/floor_2/whirlpool.tscn" id="6_whirl"]
-[ext_resource type="PackedScene" uid="uid://bdr0s2pd10c5p" path="res://enemies/jellyfish/jellyfishred.tscn" id="7_jellyred"]
+[ext_resource type="PackedScene" uid="uid://bdr0s2pd10c5p" path="res://enemies/jellyfish/jellyfish_red.tscn" id="7_jellyred"]
 
 [node name="Level2_Stage1" unique_id=1887479445 instance=ExtResource("1_base")]
 level_id_override = 2
-stage_title = "Level 2 - Stage 1: Elliptical Reef Sanctuary"
+stage_title = "Level 2 - Stage 1: Overgrown Coral Basin"
 background_color = Color(0.03, 0.06, 0.11, 1)
 arena_floor_color = Color(0.07, 0.13, 0.2, 1)
 border_color = Color(0.95, 0.45, 0.45, 1)

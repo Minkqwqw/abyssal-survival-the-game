@@ -1,8 +1,8 @@
-[gd_scene format=3 uid="uid://sqjadr2pt7ky"]
+[gd_scene format=3 uid="uid://bt2ub6nij4ikb"]
 
-[ext_resource type="Script" uid="uid://dvf2d1pr1kpof" path="res://enemies/jellyfish/jellyfishblue.gd" id="1_d7nkt"]
+[ext_resource type="Script" path="res://enemies/jellyfish/jellyfishblue.gd" id="1_d7nkt"]
 [ext_resource type="PackedScene" uid="uid://bjo6spt6f0umm" path="res://enemies/jellyfish/electric_projectile.tscn" id="2_ofkks"]
-[ext_resource type="Texture2D" uid="uid://ub1gxoi545vc" path="res://enemies/jellyfish/Blue_Jellyfish_Spritesheet.png" id="3_ckr5e"]
+[ext_resource type="Texture2D" path="res://enemies/jellyfish/Blue_Jellyfish_Spritesheet.png" id="3_ckr5e"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_elvmv"]
 atlas = ExtResource("3_ckr5e")

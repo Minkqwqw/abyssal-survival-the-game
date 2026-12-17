@@ -118,6 +118,9 @@ func _adjust_duo_hud(red: JellyfishBossBase, blue: JellyfishBossBase) -> void:
 		blue_bar.offset_top = 90.0
 		blue_bar.offset_bottom = 110.0
 
+	red.set_meta("immune_banner_y", 118.0)
+	blue.set_meta("immune_banner_y", 158.0)
+
 
 func _on_boss_child_died() -> void:
 	_defeated_bosses += 1

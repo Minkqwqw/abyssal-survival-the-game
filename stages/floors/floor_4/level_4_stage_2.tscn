@@ -1,17 +1,17 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" uid="uid://0b6slkbhdayj" path="res://stages/base_stage.tscn" id="1_base"]
-[ext_resource type="Texture2D" uid="uid://cwj3ny6xdrdyo" path="res://stages/floors/floor_4/Level 4 - Stage 2.jpg" id="2_maptex"]
-[ext_resource type="PackedScene" uid="uid://sqjadr2pt7ky" path="res://enemies/jellyfish/jellyfishblue.tscn" id="3_jelly"]
+[ext_resource type="Texture2D" uid="uid://cwj3ny6xdrdyo" path="res://stages/floors/floor_4/floor_4_stage_2_map.jpg" id="2_maptex"]
+[ext_resource type="PackedScene" uid="uid://sqjadr2pt7ky" path="res://enemies/jellyfish/jellyfish_blue.tscn" id="3_jelly"]
 [ext_resource type="PackedScene" uid="uid://b8acidp00l404" path="res://stages/floors/floor_4/acid_pool.tscn" id="4_acid"]
 [ext_resource type="PackedScene" uid="uid://ykxwytc68ge6" path="res://enemies/walking_shark/walking_shark.tscn" id="5_shark"]
 [ext_resource type="PackedScene" uid="uid://u4ihw5astl2w" path="res://enemies/crab/crab.tscn" id="6_crab"]
-[ext_resource type="PackedScene" uid="uid://bdr0s2pd10c5p" path="res://enemies/jellyfish/jellyfishred.tscn" id="7_jellyred"]
+[ext_resource type="PackedScene" uid="uid://bdr0s2pd10c5p" path="res://enemies/jellyfish/jellyfish_red.tscn" id="7_jellyred"]
 
 [node name="Level4_Stage2" instance=ExtResource("1_base")]
 level_id_override = 4
 stage_id = 2
-stage_title = "Level 4 - Stage 2: Winged Boiler Concourse"
+stage_title = "Level 4 - Stage 2: Corrosive Spillway"
 background_color = Color(0.02, 0.08, 0.04, 1)
 arena_floor_color = Color(0.05, 0.14, 0.08, 1)
 border_color = Color(0.35, 0.95, 0.3, 1)

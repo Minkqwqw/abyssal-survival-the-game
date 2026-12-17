@@ -13,6 +13,7 @@ const ARENA_MAX_X: float = 820.0
 const ARENA_MIN_Y: float = -395.0
 const ARENA_MAX_Y: float = 435.0
 
+@export var boss_title: String = "ARMORED CRAB SOVEREIGN"
 @export var max_health: int = 40
 @export var scuttle_speed: float = 95.0
 @export var charge_speed: float = 600.0
@@ -145,7 +146,9 @@ func _ready() -> void:
 		health_bar.max_value = max_health
 		health_bar.value = health
 	if boss_title_label:
-		boss_title_label.text = "CRAB PRINCESS  -  OCEAN SOVEREIGN"
+		boss_title_label.text = boss_title
+	BossHudHelper.style_boss_hud(self, health_bar, boss_title_label, Color(0.94, 0.22, 0.42, 1.0))
+	BossHudHelper.update_health(health_bar, health, max_health, false)
 
 	_choose_next_action()
 
@@ -726,8 +729,7 @@ func take_damage(amount: int) -> void:
 		return
 
 	health = maxi(health - amount, 0)
-	if health_bar:
-		health_bar.value = health
+	BossHudHelper.update_health(health_bar, health, max_health, _is_invulnerable)
 	health_changed.emit(health, max_health)
 
 	if player and is_instance_valid(player) and state == State.SCUTTLE:
@@ -744,6 +746,7 @@ func take_damage(amount: int) -> void:
 
 
 func _flash_invulnerable() -> void:
+	BossHudHelper.spawn_immune_popup(self, "IMMUNE!")
 	var target_node: Node2D = _get_visual_node()
 	if target_node == null:
 		return
@@ -789,8 +792,9 @@ func _enter_phase_two() -> void:
 	)
 
 	if boss_title_label:
-		boss_title_label.text = "CRAB PRINCESS  -  OCEAN SOVEREIGN (PHASE 2)"
+		boss_title_label.text = "%s (PHASE 2)" % boss_title
 		boss_title_label.modulate = Color(1.0, 0.55, 0.68)
+	BossHudHelper.set_phase2_immune(self, health_bar, true, 120.0, health, max_health)
 
 	_play_anim("skill" if _has_anim("skill") else "idle", true)
 
@@ -817,6 +821,7 @@ func _enter_phase_two() -> void:
 
 	_is_phase_transitioning = false
 	_is_invulnerable = false
+	BossHudHelper.set_phase2_immune(self, health_bar, false, 120.0, health, max_health)
 	_choose_next_action()
 
 

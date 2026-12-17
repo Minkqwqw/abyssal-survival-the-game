@@ -39,7 +39,9 @@ signal stage_cleared
 # --- Staggered Spawn Settings ---
 @export var initial_spawn_count: int = 6
 @export var batch_spawn_count: int = 4
-@export var spawn_interval: float = 4.0
+@export var spawn_interval: float = 7.0
+@export var spawn_interval_min: float = 6.0
+@export var spawn_interval_max: float = 8.0
 ## Jeda singkat (detik) sebelum musuh reinforcement bisa menyerang setelah muncul
 @export var reinforce_grace_period: float = 0.8
 
@@ -49,6 +51,7 @@ signal stage_cleared
 var _spawn_queue: Array[PackedScene] = []
 var _alive_enemies: int = 0
 var _spawn_timer: float = 0.0
+var _current_spawn_delay: float = 7.0
 var _stage_done: bool = false
 var _combat_started: bool = false
 var _shutting_down: bool = false
@@ -76,10 +79,26 @@ func _process(delta: float) -> void:
 	if not _combat_started or _stage_done or _shutting_down or _spawn_queue.is_empty():
 		return
 
-	_spawn_timer += delta
-	if _spawn_timer >= spawn_interval:
+	# Jika tidak ada musuh tersisa di map, langsung spawn batch berikutnya tanpa menunggu timer
+	if _alive_enemies <= 0:
 		_spawn_timer = 0.0
+		_roll_next_spawn_delay()
 		_spawn_batch(batch_spawn_count, reinforce_grace_period, min_distance_from_player)
+		return
+
+	# Jika masih ada musuh di map, spawn sesuai durasi waktu (6-8 detik)
+	_spawn_timer += delta
+	if _spawn_timer >= _current_spawn_delay:
+		_spawn_timer = 0.0
+		_roll_next_spawn_delay()
+		_spawn_batch(batch_spawn_count, reinforce_grace_period, min_distance_from_player)
+
+
+func _roll_next_spawn_delay() -> void:
+	if spawn_interval_max > spawn_interval_min and spawn_interval_min > 0.0:
+		_current_spawn_delay = randf_range(spawn_interval_min, spawn_interval_max)
+	else:
+		_current_spawn_delay = maxf(6.0, spawn_interval)
 
 
 func _on_arena_entered() -> void:
@@ -87,6 +106,7 @@ func _on_arena_entered() -> void:
 		return
 	_combat_started = true
 	_spawn_timer = 0.0
+	_roll_next_spawn_delay()
 	_build_spawn_queue()
 
 	if _spawn_queue.is_empty():
@@ -268,10 +288,23 @@ func _on_enemy_removed(enemy: Node) -> void:
 	if is_instance_valid(enemy) and not enemy.is_queued_for_deletion():
 		return
 
-	_alive_enemies -= 1
+	_alive_enemies = maxi(0, _alive_enemies - 1)
 
-	if _alive_enemies <= 0 and _spawn_queue.is_empty():
-		_finish_stage()
+	if _alive_enemies <= 0:
+		if _spawn_queue.is_empty():
+			_finish_stage()
+		else:
+			# Langsung spawn gelombang berikutnya ketika map kosong dari musuh
+			call_deferred("_spawn_immediately_if_empty")
+
+
+func _spawn_immediately_if_empty() -> void:
+	if not _combat_started or _stage_done or _shutting_down:
+		return
+	if _alive_enemies <= 0 and not _spawn_queue.is_empty():
+		_spawn_timer = 0.0
+		_roll_next_spawn_delay()
+		_spawn_batch(batch_spawn_count, reinforce_grace_period, min_distance_from_player)
 
 
 # ============================================================

@@ -1,9 +1,22 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/upgrade_menu/upgrade_menu.gd" id="1_upg_script"]
-[ext_resource type="Texture2D" path="res://ui/main_menu/assets/main_panel.png" id="2_panel_tex"]
-[ext_resource type="Texture2D" path="res://ui/main_menu/assets/btn_close.png" id="3_close_tex"]
-[ext_resource type="Texture2D" path="res://ui/main_menu/assets/pearl_orb.png" id="4_pearl_tex"]
+[ext_resource type="Texture2D" path="res://ui/main_menu/assets/btn_close.png" id="2_close_tex"]
+[ext_resource type="Texture2D" path="res://ui/main_menu/assets/pearl_orb.png" id="3_pearl_tex"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_upg_panel"]
+bg_color = Color(0.03, 0.055, 0.115, 0.97)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.62, 0.48, 1, 0.9)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+shadow_color = Color(0, 0, 0, 0.72)
+shadow_size = 12
 
 [node name="UpgradeMenu" type="CanvasLayer"]
 layer = 15
@@ -15,7 +28,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.01, 0.03, 0.07, 0.74)
+color = Color(0.01, 0.03, 0.07, 0.76)
 
 [node name="CenterRoot" type="Control" parent="."]
 layout_mode = 3
@@ -24,63 +37,48 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -410.0
-offset_top = -380.0
-offset_right = 410.0
-offset_bottom = 380.0
+offset_left = -530.0
+offset_top = -385.0
+offset_right = 530.0
+offset_bottom = 385.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="PanelFrame" type="TextureRect" parent="CenterRoot"]
+[node name="PanelFrame" type="Panel" parent="CenterRoot"]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-texture = ExtResource("2_panel_tex")
-expand_mode = 1
-stretch_mode = 5
+theme_override_styles/panel = SubResource("StyleBoxFlat_upg_panel")
 
 [node name="HeaderLabel" type="Label" parent="CenterRoot/PanelFrame"]
 layout_mode = 0
-offset_left = 220.0
-offset_top = 22.0
-offset_right = 600.0
-offset_bottom = 86.0
-theme_override_colors/font_color = Color(0.85, 0.98, 1, 1)
-theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.16, 1)
+offset_left = 34.0
+offset_top = 18.0
+offset_right = 580.0
+offset_bottom = 66.0
+theme_override_colors/font_color = Color(0.90, 0.86, 1, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.14, 1)
 theme_override_constants/outline_size = 5
 theme_override_font_sizes/font_size = 26
-text = "UPGRADE STATION"
-horizontal_alignment = 1
+text = "ABYSSAL UPGRADE STATION"
 vertical_alignment = 1
-
-[node name="CloseButton" type="TextureButton" parent="CenterRoot/PanelFrame"]
-layout_mode = 0
-offset_left = 716.0
-offset_top = 22.0
-offset_right = 786.0
-offset_bottom = 96.0
-texture_normal = ExtResource("3_close_tex")
-texture_pressed = ExtResource("3_close_tex")
-texture_hover = ExtResource("3_close_tex")
-ignore_texture_size = true
-stretch_mode = 5
 
 [node name="PearlBar" type="HBoxContainer" parent="CenterRoot/PanelFrame"]
 layout_mode = 0
-offset_left = 70.0
-offset_top = 104.0
-offset_right = 750.0
-offset_bottom = 138.0
+offset_left = 610.0
+offset_top = 24.0
+offset_right = 964.0
+offset_bottom = 60.0
 theme_override_constants/separation = 8
-alignment = 1
+alignment = 2
 
 [node name="PearlIcon" type="TextureRect" parent="CenterRoot/PanelFrame/PearlBar"]
 custom_minimum_size = Vector2(28, 28)
 layout_mode = 2
-texture = ExtResource("4_pearl_tex")
+texture = ExtResource("3_pearl_tex")
 expand_mode = 1
 stretch_mode = 5
 
@@ -93,12 +91,63 @@ theme_override_font_sizes/font_size = 18
 text = "Abyssal Pearls: 0"
 vertical_alignment = 1
 
+[node name="CloseButton" type="TextureButton" parent="CenterRoot/PanelFrame"]
+layout_mode = 0
+offset_left = 982.0
+offset_top = 14.0
+offset_right = 1044.0
+offset_bottom = 76.0
+texture_normal = ExtResource("2_close_tex")
+texture_pressed = ExtResource("2_close_tex")
+texture_hover = ExtResource("2_close_tex")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="SubNoteLabel" type="Label" parent="CenterRoot/PanelFrame"]
+layout_mode = 0
+offset_left = 34.0
+offset_top = 66.0
+offset_right = 1026.0
+offset_bottom = 92.0
+theme_override_colors/font_color = Color(0.76, 0.72, 1, 0.95)
+theme_override_font_sizes/font_size = 13
+text = "Tingkatkan level Senjata dan Battle Gear yang sudah dibeli di Battle Shop, serta upgrade status permanen karaktermu!"
+
+[node name="TabsRow" type="HBoxContainer" parent="CenterRoot/PanelFrame"]
+layout_mode = 0
+offset_left = 34.0
+offset_top = 100.0
+offset_right = 1026.0
+offset_bottom = 142.0
+theme_override_constants/separation = 10
+
+[node name="TabWeaponsBtn" type="Button" parent="CenterRoot/PanelFrame/TabsRow"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 15
+text = "UPGRADE SENJATA"
+
+[node name="TabGearItemsBtn" type="Button" parent="CenterRoot/PanelFrame/TabsRow"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 15
+text = "UPGRADE GEAR"
+
+[node name="TabDiverBtn" type="Button" parent="CenterRoot/PanelFrame/TabsRow"]
+custom_minimum_size = Vector2(0, 42)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 15
+text = "UPGRADE KARAKTER"
+
 [node name="ScrollContainer" type="ScrollContainer" parent="CenterRoot/PanelFrame"]
 layout_mode = 0
-offset_left = 74.0
-offset_top = 146.0
-offset_right = 746.0
-offset_bottom = 668.0
+offset_left = 34.0
+offset_top = 154.0
+offset_right = 1026.0
+offset_bottom = 710.0
 horizontal_scroll_mode = 0
 
 [node name="UpgradeList" type="VBoxContainer" parent="CenterRoot/PanelFrame/ScrollContainer"]
@@ -108,14 +157,14 @@ theme_override_constants/separation = 8
 
 [node name="FeedbackLabel" type="Label" parent="CenterRoot/PanelFrame"]
 layout_mode = 0
-offset_left = 74.0
-offset_top = 678.0
-offset_right = 746.0
-offset_bottom = 708.0
-theme_override_colors/font_color = Color(0.7, 0.92, 1, 0.95)
+offset_left = 34.0
+offset_top = 720.0
+offset_right = 1026.0
+offset_bottom = 756.0
+theme_override_colors/font_color = Color(0.76, 0.90, 1, 0.96)
 theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.16, 1)
 theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 14
-text = "Tingkatkan kemampuan permanen karaktermu dengan Abyssal Pearls."
+text = "Pilih senjata, gear, atau status karakter yang ingin di-upgrade."
 horizontal_alignment = 1
 vertical_alignment = 1

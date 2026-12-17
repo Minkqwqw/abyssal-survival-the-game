@@ -1,7 +1,7 @@
-[gd_scene format=3 uid="uid://bdr0s2pd10c5p"]
+[gd_scene format=3 uid="uid://dt62fbr5gb8gr"]
 
-[ext_resource type="Script" uid="uid://dw7c3q8r8otpg" path="res://enemies/jellyfish/jellyfishred.gd" id="1_m58bi"]
-[ext_resource type="Texture2D" uid="uid://7kyd7y1w5oke" path="res://enemies/jellyfish/Red_Jellyfish_Spritesheet.png" id="2_1w307"]
+[ext_resource type="Script" path="res://enemies/jellyfish/jellyfishred.gd" id="1_m58bi"]
+[ext_resource type="Texture2D" path="res://enemies/jellyfish/Red_Jellyfish_Spritesheet.png" id="2_1w307"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_prmus"]
 atlas = ExtResource("2_1w307")

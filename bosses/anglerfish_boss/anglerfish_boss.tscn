@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://bu6j1ttijierw"]
 
-[ext_resource type="Texture2D" uid="uid://byvl2ilol110a" path="res://bosses/anglerfish_boss/Boss_Angler_Fish_Spritesheet.png" id="1_bnrsf"]
+[ext_resource type="Texture2D" uid="uid://byvl2ilol110a" path="res://bosses/anglerfish_boss/anglerfish_boss_spritesheet.png" id="1_bnrsf"]
 [ext_resource type="Script" uid="uid://dpv31sn5212tq" path="res://bosses/anglerfish_boss/anglerfish_boss.gd" id="2_script"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_xlpgc"]

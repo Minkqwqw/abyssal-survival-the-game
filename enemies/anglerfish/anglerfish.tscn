@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://bugimt0k2a80r"]
 
 [ext_resource type="Script" uid="uid://bp380e774hdum" path="res://enemies/anglerfish/anglerfish.gd" id="1_script"]
-[ext_resource type="Texture2D" uid="uid://cpmou3usx7ent" path="res://enemies/anglerfish/Angler_Fish_Spritesheet.png" id="2_7qk01"]
+[ext_resource type="Texture2D" uid="uid://cpmou3usx7ent" path="res://enemies/anglerfish/anglerfish_spritesheet.png" id="2_7qk01"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_6lfbj"]
 atlas = ExtResource("2_7qk01")

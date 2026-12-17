@@ -1,7 +1,7 @@
 [gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://stages/exit_portal.gd" id="1_exit_portal"]
-[ext_resource type="Texture2D" path="res://Assets/environments/maps/stage_door_anim_sheet.png" id="2_door_sheet"]
+[ext_resource type="Texture2D" path="res://assets/environments/stage_door_anim_sheet.png" id="2_door_sheet"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_d0"]
 atlas = ExtResource("2_door_sheet")

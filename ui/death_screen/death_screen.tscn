@@ -1,0 +1,193 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/death_screen/death_screen.gd" id="1_death_script"]
+[ext_resource type="Texture2D" path="res://ui/main_menu/assets/btn_normal.png" id="2_btn_norm"]
+[ext_resource type="Texture2D" path="res://ui/main_menu/assets/btn_hover.png" id="3_btn_hov"]
+[ext_resource type="Texture2D" path="res://ui/main_menu/assets/btn_pressed.png" id="4_btn_prs"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_death_panel"]
+bg_color = Color(0.055, 0.02, 0.035, 0.96)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.95, 0.24, 0.28, 0.92)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+shadow_color = Color(0.35, 0.0, 0.04, 0.78)
+shadow_size = 18
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_summary_box"]
+bg_color = Color(0.03, 0.05, 0.09, 0.92)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.68, 0.22, 0.26, 0.65)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+content_margin_left = 18.0
+content_margin_top = 14.0
+content_margin_right = 18.0
+content_margin_bottom = 14.0
+
+[node name="DeathScreen" type="CanvasLayer"]
+process_mode = 3
+layer = 25
+script = ExtResource("1_death_script")
+
+[node name="Root" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="DimOverlay" type="ColorRect" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.06, 0.01, 0.02, 0.84)
+
+[node name="CenterContainer" type="CenterContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="CenterRoot" type="Control" parent="Root/CenterContainer"]
+custom_minimum_size = Vector2(820, 510)
+layout_mode = 2
+
+[node name="PanelBg" type="Panel" parent="Root/CenterContainer/CenterRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_death_panel")
+
+[node name="TitleLabel" type="Label" parent="Root/CenterContainer/CenterRoot/PanelBg"]
+layout_mode = 0
+offset_left = 40.0
+offset_top = 30.0
+offset_right = 780.0
+offset_bottom = 102.0
+theme_override_colors/font_color = Color(1, 0.28, 0.32, 1)
+theme_override_colors/font_outline_color = Color(0.12, 0.0, 0.02, 1)
+theme_override_constants/outline_size = 7
+theme_override_font_sizes/font_size = 48
+text = "YOU DIED"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="TaglineLabel" type="Label" parent="Root/CenterContainer/CenterRoot/PanelBg"]
+layout_mode = 0
+offset_left = 40.0
+offset_top = 102.0
+offset_right = 780.0
+offset_bottom = 132.0
+theme_override_colors/font_color = Color(1, 0.72, 0.74, 0.92)
+theme_override_font_sizes/font_size = 16
+text = "— SINYAL PENYELAM TERPUTUS DI KEDALAMAN ABISAL —"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SubtitleLabel" type="Label" parent="Root/CenterContainer/CenterRoot/PanelBg"]
+layout_mode = 0
+offset_left = 40.0
+offset_top = 148.0
+offset_right = 780.0
+offset_bottom = 182.0
+theme_override_colors/font_color = Color(1, 0.92, 0.58, 1)
+theme_override_colors/font_outline_color = Color(0.05, 0.02, 0.02, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 19
+text = "Gugur di Level 1: Sunken Bio-Lab — Stage 1 / 3"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SummaryBox" type="PanelContainer" parent="Root/CenterContainer/CenterRoot/PanelBg"]
+layout_mode = 0
+offset_left = 54.0
+offset_top = 198.0
+offset_right = 766.0
+offset_bottom = 336.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_summary_box")
+
+[node name="SummaryLabel" type="Label" parent="Root/CenterContainer/CenterRoot/PanelBg/SummaryBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.86, 0.94, 1, 0.96)
+theme_override_font_sizes/font_size = 16
+text = "Waktu Bertahan: 00:00  |  Difficulty: NORMAL"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="ButtonsRow" type="HBoxContainer" parent="Root/CenterContainer/CenterRoot/PanelBg"]
+layout_mode = 0
+offset_left = 54.0
+offset_top = 362.0
+offset_right = 766.0
+offset_bottom = 472.0
+theme_override_constants/separation = 28
+alignment = 1
+
+[node name="RetryButton" type="TextureButton" parent="Root/CenterContainer/CenterRoot/PanelBg/ButtonsRow"]
+custom_minimum_size = Vector2(310, 96)
+layout_mode = 2
+texture_normal = ExtResource("2_btn_norm")
+texture_pressed = ExtResource("4_btn_prs")
+texture_hover = ExtResource("3_btn_hov")
+ignore_texture_size = true
+stretch_mode = 0
+
+[node name="BtnLabel" type="Label" parent="Root/CenterContainer/CenterRoot/PanelBg/ButtonsRow/RetryButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.88, 1, 0.94, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.14, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 19
+text = "ULANG STAGE 1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="LobbyButton" type="TextureButton" parent="Root/CenterContainer/CenterRoot/PanelBg/ButtonsRow"]
+custom_minimum_size = Vector2(310, 96)
+layout_mode = 2
+texture_normal = ExtResource("2_btn_norm")
+texture_pressed = ExtResource("4_btn_prs")
+texture_hover = ExtResource("3_btn_hov")
+ignore_texture_size = true
+stretch_mode = 0
+
+[node name="BtnLabel" type="Label" parent="Root/CenterContainer/CenterRoot/PanelBg/ButtonsRow/LobbyButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 0.92, 0.88, 1)
+theme_override_colors/font_outline_color = Color(0.12, 0.02, 0.04, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 19
+text = "KEMBALI KE LOBBY"
+horizontal_alignment = 1
+vertical_alignment = 1

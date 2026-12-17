@@ -84,6 +84,9 @@ func _init_boss_hud() -> void:
 		health_bar.value = health
 	if boss_title_label:
 		boss_title_label.text = boss_title
+	var bar_col := Color(0.18, 0.72, 1.0, 1.0) if boss_title.to_lower().contains("storm") else Color(0.95, 0.24, 0.22, 1.0)
+	BossHudHelper.style_boss_hud(self, health_bar, boss_title_label, bar_col)
+	BossHudHelper.update_health(health_bar, health, max_health, false)
 
 
 func _setup_animations() -> void:
@@ -159,9 +162,7 @@ func take_damage(amount: int) -> void:
 
 	health = maxi(0, health - amount)
 	health_changed.emit(health, max_health)
-
-	if health_bar:
-		health_bar.value = health
+	BossHudHelper.update_health(health_bar, health, max_health, _is_invulnerable)
 
 	if health <= 0:
 		die()
@@ -188,6 +189,7 @@ func _enter_phase_two() -> void:
 	if boss_title_label:
 		boss_title_label.text = "%s (PHASE 2)" % boss_title
 		boss_title_label.modulate = Color(1.0, 0.85, 0.35, 1.0)
+	BossHudHelper.set_phase2_immune(self, health_bar, true, 130.0, health, max_health)
 
 	_play_anim(&"idle")
 
@@ -210,6 +212,7 @@ func _enter_phase_two() -> void:
 
 	_is_phase_transitioning = false
 	_is_invulnerable = false
+	BossHudHelper.set_phase2_immune(self, health_bar, false, 130.0, health, max_health)
 	_on_phase_two_started()
 
 
@@ -224,6 +227,7 @@ func _on_phase_two_started() -> void:
 
 
 func _flash_invulnerable() -> void:
+	BossHudHelper.spawn_immune_popup(self, "IMMUNE!")
 	if anim == null:
 		return
 	anim.modulate = Color(1.0, 0.95, 0.45, 1.0)

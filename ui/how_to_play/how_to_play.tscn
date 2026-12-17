@@ -1,0 +1,132 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/how_to_play/how_to_play.gd" id="1_htp_script"]
+[ext_resource type="Texture2D" path="res://ui/main_menu/assets/main_panel.png" id="2_panel_tex"]
+[ext_resource type="Texture2D" path="res://ui/main_menu/assets/btn_close.png" id="3_close_tex"]
+
+[node name="HowToPlayMenu" type="CanvasLayer"]
+process_mode = 3
+layer = 22
+script = ExtResource("1_htp_script")
+
+[node name="DimOverlay" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.01, 0.03, 0.07, 0.8)
+
+[node name="CenterRoot" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -390.0
+offset_top = -398.0
+offset_right = 390.0
+offset_bottom = 398.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PanelFrame" type="TextureRect" parent="CenterRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2_panel_tex")
+expand_mode = 1
+stretch_mode = 0
+
+[node name="HeaderLabel" type="Label" parent="CenterRoot/PanelFrame"]
+layout_mode = 0
+offset_left = 212.0
+offset_top = 14.0
+offset_right = 568.0
+offset_bottom = 86.0
+theme_override_colors/font_color = Color(0.85, 0.98, 1, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.16, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 26
+text = "HOW TO PLAY"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="CloseButton" type="TextureButton" parent="CenterRoot/PanelFrame"]
+layout_mode = 0
+offset_left = 694.0
+offset_top = 26.0
+offset_right = 758.0
+offset_bottom = 92.0
+texture_normal = ExtResource("3_close_tex")
+texture_pressed = ExtResource("3_close_tex")
+texture_hover = ExtResource("3_close_tex")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="TabsRow" type="HBoxContainer" parent="CenterRoot/PanelFrame"]
+layout_mode = 0
+offset_left = 64.0
+offset_top = 114.0
+offset_right = 716.0
+offset_bottom = 154.0
+theme_override_constants/separation = 8
+
+[node name="PageTitleLabel" type="Label" parent="CenterRoot/PanelFrame"]
+layout_mode = 0
+offset_left = 64.0
+offset_top = 162.0
+offset_right = 716.0
+offset_bottom = 194.0
+theme_override_colors/font_color = Color(1, 0.92, 0.45, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.16, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 18
+text = "KONTROL DASAR PENYELAM"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ScrollContainer" type="ScrollContainer" parent="CenterRoot/PanelFrame"]
+layout_mode = 0
+offset_left = 64.0
+offset_top = 200.0
+offset_right = 716.0
+offset_bottom = 674.0
+horizontal_scroll_mode = 0
+
+[node name="SectionsBox" type="VBoxContainer" parent="CenterRoot/PanelFrame/ScrollContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="FooterRow" type="HBoxContainer" parent="CenterRoot/PanelFrame"]
+layout_mode = 0
+offset_left = 64.0
+offset_top = 686.0
+offset_right = 716.0
+offset_bottom = 726.0
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="PrevButton" type="Button" parent="CenterRoot/PanelFrame/FooterRow"]
+custom_minimum_size = Vector2(150, 38)
+layout_mode = 2
+text = "< Sebelumnya"
+
+[node name="PageIndicatorLabel" type="Label" parent="CenterRoot/PanelFrame/FooterRow"]
+custom_minimum_size = Vector2(160, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.94, 1, 1)
+theme_override_font_sizes/font_size = 15
+text = "Halaman 1 / 4"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="NextButton" type="Button" parent="CenterRoot/PanelFrame/FooterRow"]
+custom_minimum_size = Vector2(150, 38)
+layout_mode = 2
+text = "Berikutnya >"

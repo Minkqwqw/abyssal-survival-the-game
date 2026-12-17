@@ -34,6 +34,7 @@ const DIFFICULTY_ORDER: Array[int] = [
 @onready var diff_prev_btn: TextureButton = $CenterRoot/PanelFrame/DifficultyRow/DiffPrevButton
 @onready var diff_value_label: Label = $CenterRoot/PanelFrame/DifficultyRow/DiffValueLabel
 @onready var diff_next_btn: TextureButton = $CenterRoot/PanelFrame/DifficultyRow/DiffNextButton
+@onready var diff_desc_label: Label = get_node_or_null("CenterRoot/PanelFrame/DiffDescLabel")
 
 @onready var reset_save_btn: TextureButton = $CenterRoot/PanelFrame/BottomRow/ResetSaveButton
 @onready var reset_btn_label: Label = $CenterRoot/PanelFrame/BottomRow/ResetSaveButton/BtnLabel
@@ -116,6 +117,12 @@ func _refresh_difficulty_controls() -> void:
 	if diff_next_btn:
 		diff_next_btn.disabled = in_gameplay
 		diff_next_btn.modulate = Color(0.4, 0.45, 0.5, 0.35) if in_gameplay else Color.WHITE
+
+	if diff_desc_label and is_instance_valid(GameState):
+		var stats_line := GameState.get_difficulty_stats_summary()
+		var desc_line := GameState.get_difficulty_description()
+		var lock_note := "  [Terkunci saat di dalam Stage]" if in_gameplay else ""
+		diff_desc_label.text = "%s%s\n%s" % [stats_line, lock_note, desc_line]
 
 
 func _on_difficulty_changed(_new_diff: int) -> void:

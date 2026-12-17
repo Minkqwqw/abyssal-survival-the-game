@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://sahmq2f8rjss"]
 
 [ext_resource type="Script" uid="uid://k2s8wqdn1bww" path="res://bosses/crab_boss/boss_bubble.gd" id="1_utwsg"]
-[ext_resource type="Texture2D" path="res://bosses/crab_boss/crab_princess_projectiles.png" id="2_proj"]
+[ext_resource type="Texture2D" path="res://bosses/crab_boss/crab_boss_projectiles.png" id="2_proj"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_c0"]
 atlas = ExtResource("2_proj")

@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" uid="uid://diuedu10h8cwm" path="res://bosses/crab_boss/crab_boss.gd" id="1_xfcoi"]
 [ext_resource type="PackedScene" uid="uid://sahmq2f8rjss" path="res://bosses/crab_boss/boss_bubble.tscn" id="2_j275j"]
-[ext_resource type="Texture2D" uid="uid://xfrw4xurgn1d" path="res://bosses/crab_boss/crab boss.png" id="3_b5owf"]
+[ext_resource type="Texture2D" uid="uid://xfrw4xurgn1d" path="res://bosses/crab_boss/crab_boss_spritesheet.png" id="3_b5owf"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_3pnkx"]
 atlas = ExtResource("3_b5owf")
@@ -279,7 +279,7 @@ offset_top = 22.0
 offset_right = 250.0
 offset_bottom = 48.0
 grow_horizontal = 2
-text = "CRAB PRINCESS  -  OCEAN SOVEREIGN"
+text = "ARMORED CRAB SOVEREIGN"
 horizontal_alignment = 1
 
 [node name="HealthBar" type="ProgressBar" parent="CanvasLayer" unique_id=961464294]

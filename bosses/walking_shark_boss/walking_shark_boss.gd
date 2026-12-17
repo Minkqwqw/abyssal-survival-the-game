@@ -118,6 +118,8 @@ func _init_boss_hud() -> void:
 		health_bar.value = health
 	if boss_title_label:
 		boss_title_label.text = boss_title
+	BossHudHelper.style_boss_hud(self, health_bar, boss_title_label, Color(0.95, 0.32, 0.16, 1.0))
+	BossHudHelper.update_health(health_bar, health, max_health, false)
 
 
 func _configure_animations() -> void:
@@ -385,9 +387,7 @@ func take_damage(amount: int) -> void:
 
 	health = maxi(0, health - amount)
 	health_changed.emit(health, max_health)
-
-	if health_bar:
-		health_bar.value = health
+	BossHudHelper.update_health(health_bar, health, max_health, _is_invulnerable)
 
 	if player and is_instance_valid(player) and current_state == State.CHASE:
 		knockback = player.global_position.direction_to(global_position) * (120.0 * knockback_resistance)
@@ -416,6 +416,7 @@ func _enter_phase_two() -> void:
 	if boss_title_label:
 		boss_title_label.text = "%s (PHASE 2)" % boss_title
 		boss_title_label.modulate = Color(1.0, 0.55, 0.35, 1.0)
+	BossHudHelper.set_phase2_immune(self, health_bar, true, 125.0, health, max_health)
 
 	_play_anim(&"ready", true)
 
@@ -439,11 +440,13 @@ func _enter_phase_two() -> void:
 
 	_is_phase_transitioning = false
 	_is_invulnerable = false
+	BossHudHelper.set_phase2_immune(self, health_bar, false, 125.0, health, max_health)
 	current_state = State.CHASE
 	_skill_cd_timer = 1.0
 
 
 func _flash_invulnerable() -> void:
+	BossHudHelper.spawn_immune_popup(self, "IMMUNE!")
 	if anim == null:
 		return
 	anim.modulate = Color(1.0, 0.95, 0.45, 1.0)

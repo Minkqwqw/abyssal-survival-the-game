@@ -67,11 +67,11 @@ const LEVEL_DATA_PATHS: Dictionary = {
 }
 
 const LEVEL_NAMES: Dictionary = {
-	1: "Level 1: Toxic Shallows",
+	1: "Level 1: Sunken Bio-Lab",
 	2: "Level 2: Crimson Reef",
-	3: "Level 3: The Deep Abyss",
-	4: "Level 4: Hydrothermal Vents",
-	5: "Level 5: Hadal Trench",
+	3: "Level 3: Amethyst Cavern",
+	4: "Level 4: Biohazard Dump",
+	5: "Level 5: Breached Abyssal Core",
 }
 
 const LEVEL_DEPTHS: Dictionary = {
@@ -267,7 +267,9 @@ func start_level(level_id: int) -> void:
 
 	if is_instance_valid(GameState):
 		GameState.current_floor = current_level_id
+		GameState.player_current_health = -1
 
+	get_tree().paused = false
 	save_progress()
 
 	get_tree().call_deferred(

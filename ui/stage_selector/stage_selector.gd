@@ -3,43 +3,43 @@ extends Control
 const LEVEL_INFO: Array[Dictionary] = [
 	{
 		"level": 1,
-		"name": "level 1",
-		"subtitle": "Toxic Shallows",
+		"name": "LEVEL 1",
+		"subtitle": "Sunken Bio-Lab",
 		"depth": "Depth: -200m",
-		"accent": Color(0.25, 0.78, 0.48, 1.0),
-		"desc": "Ruined lab outskirts contaminated by toxic chemical leaks."
+		"accent": Color(0.30, 0.88, 0.96, 1.0),
+		"desc": "Laboratorium penelitian bawah laut yang tenggelam dengan tabung spesimen & kubah radar."
 	},
 	{
 		"level": 2,
-		"name": "level 2",
+		"name": "LEVEL 2",
 		"subtitle": "Crimson Reef",
 		"depth": "Depth: -450m",
-		"accent": Color(0.95, 0.45, 0.45, 1.0),
-		"desc": "Strong underwater currents sweeping through overgrown red coral."
+		"accent": Color(0.95, 0.40, 0.42, 1.0),
+		"desc": "Sektor baja berkarat yang ditumbuhi terumbu karang merah menyala dan anemon raksasa."
 	},
 	{
 		"level": 3,
-		"name": "level 3",
-		"subtitle": "The Deep Abyss",
+		"name": "LEVEL 3",
+		"subtitle": "Amethyst Cavern",
 		"depth": "Depth: -800m",
-		"accent": Color(0.65, 0.35, 0.95, 1.0),
-		"desc": "Pitch-black abyssal trench patrolled by mutated deep-sea predators."
+		"accent": Color(0.72, 0.38, 1.0, 1.0),
+		"desc": "Gua batu gelap yang diterangi gugusan kristal ungu bioluminesen di kedalaman laut."
 	},
 	{
 		"level": 4,
-		"name": "level 4",
-		"subtitle": "Hydrothermal Vents",
+		"name": "LEVEL 4",
+		"subtitle": "Biohazard Dump",
 		"depth": "Depth: -1,250m",
-		"accent": Color(0.95, 0.55, 0.2, 1.0),
-		"desc": "Superheated volcanic fissures surrounding the lower reactor foundations."
+		"accent": Color(0.32, 0.96, 0.38, 1.0),
+		"desc": "Fasilitas limbah beracun penuh drum biohazard bocor, lumpur hijau neon, dan ventilasi asam."
 	},
 	{
 		"level": 5,
-		"name": "level 5",
-		"subtitle": "Hadal Trench",
+		"name": "LEVEL 5",
+		"subtitle": "Breached Abyssal Core",
 		"depth": "Depth: -2,000m",
-		"accent": Color(0.3, 0.85, 1.0, 1.0),
-		"desc": "The deepest crushed laboratory core at the bottom of the ocean."
+		"accent": Color(0.92, 0.24, 0.62, 1.0),
+		"desc": "Inti laboratorium terdalam yang jebol oleh tentakel raksasa, alarm merah, listrik liar, dan magma."
 	}
 ]
 
@@ -48,6 +48,7 @@ const LEVEL_INFO: Array[Dictionary] = [
 @onready var preview_desc_label: Label = $MainFrame/PreviewBox/PreviewDescLabel
 @onready var back_button: Button = $MainFrame/BackToLobbyButton
 @onready var cards_container: HBoxContainer = $MainFrame/CardsContainer
+@onready var difficulty_desc_label: Label = get_node_or_null("MainFrame/DifficultyDescLabel")
 @onready var difficulty_buttons: Dictionary = {
 	GameState.Difficulty.NORMAL: $MainFrame/DifficultyRow/NormalButton,
 	GameState.Difficulty.HARD: $MainFrame/DifficultyRow/HardButton,
@@ -58,11 +59,35 @@ var _card_buttons: Dictionary = {}
 
 
 func _ready() -> void:
+	_style_flat_button(back_button, Color(0.06, 0.14, 0.22, 0.95), Color(0.35, 0.82, 0.96, 0.85))
 	back_button.pressed.connect(_on_back_pressed)
 	_setup_level_cards()
 	_setup_difficulty_buttons()
 	_update_header()
 	_update_preview(StageManager.max_unlocked_level if is_instance_valid(StageManager) else 1)
+
+
+func _style_flat_button(btn: Button, bg: Color, border: Color, disabled_bg: Color = Color(0.05, 0.07, 0.11, 0.7)) -> void:
+	if btn == null:
+		return
+	var norm := StyleBoxFlat.new()
+	norm.bg_color = bg
+	norm.border_color = border
+	norm.set_border_width_all(2)
+	norm.set_corner_radius_all(7)
+
+	var hov := norm.duplicate() as StyleBoxFlat
+	hov.bg_color = bg.lightened(0.14)
+	hov.border_color = border.lightened(0.2)
+
+	var dis := norm.duplicate() as StyleBoxFlat
+	dis.bg_color = disabled_bg
+	dis.border_color = Color(0.28, 0.32, 0.38, 0.5)
+
+	btn.add_theme_stylebox_override("normal", norm)
+	btn.add_theme_stylebox_override("hover", hov)
+	btn.add_theme_stylebox_override("pressed", norm)
+	btn.add_theme_stylebox_override("disabled", dis)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -116,6 +141,7 @@ func _setup_level_cards() -> void:
 			if select_btn:
 				select_btn.disabled = false
 				select_btn.text = "DEPLOY"
+				_style_flat_button(select_btn, Color(accent.r * 0.22, accent.g * 0.24, accent.b * 0.28, 0.95), accent)
 		else:
 			if top_bar:
 				top_bar.color = Color(0.28, 0.3, 0.35, 0.8)
@@ -129,6 +155,7 @@ func _setup_level_cards() -> void:
 			if select_btn:
 				select_btn.disabled = true
 				select_btn.text = "LOCKED"
+				_style_flat_button(select_btn, Color(0.05, 0.07, 0.11, 0.7), Color(0.3, 0.34, 0.4, 0.5))
 
 		if select_btn:
 			select_btn.mouse_entered.connect(func(): _update_preview(lvl))
@@ -159,9 +186,29 @@ func _setup_difficulty_buttons() -> void:
 		var btn: Button = difficulty_buttons[diff]
 		if btn:
 			btn.pressed.connect(_on_difficulty_selected.bind(diff))
+			btn.mouse_entered.connect(_update_difficulty_desc.bind(diff))
+			btn.mouse_exited.connect(func(): _update_difficulty_desc(-1))
 	if is_instance_valid(GameState) and not GameState.difficulty_changed.is_connected(_on_difficulty_changed):
 		GameState.difficulty_changed.connect(_on_difficulty_changed)
 	_refresh_difficulty_buttons()
+	_update_difficulty_desc(-1)
+
+
+func _update_difficulty_desc(preview_diff: int = -1) -> void:
+	if difficulty_desc_label == null or not is_instance_valid(GameState):
+		return
+	var target := GameState.difficulty if preview_diff < 0 else preview_diff
+	var d_name := GameState.get_difficulty_name(target)
+	var d_stats := GameState.get_difficulty_stats_summary(target)
+	var d_desc := GameState.get_difficulty_description(target)
+	difficulty_desc_label.text = "[%s]  %s\n%s" % [d_name, d_stats, d_desc]
+	match target:
+		GameState.Difficulty.HARD:
+			difficulty_desc_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.48, 1.0))
+		GameState.Difficulty.NIGHTMARE:
+			difficulty_desc_label.add_theme_color_override("font_color", Color(1.0, 0.52, 0.52, 1.0))
+		_:
+			difficulty_desc_label.add_theme_color_override("font_color", Color(0.65, 0.96, 1.0, 1.0))
 
 
 func _refresh_difficulty_buttons() -> void:
@@ -171,7 +218,15 @@ func _refresh_difficulty_buttons() -> void:
 		var btn: Button = difficulty_buttons[diff]
 		if btn == null:
 			continue
-		btn.modulate = Color(0.55, 1.0, 0.85, 1.0) if GameState.difficulty == diff else Color.WHITE
+		var active: bool = GameState.difficulty == diff
+		var col := Color(0.32, 0.92, 0.82, 1.0) if diff == GameState.Difficulty.NORMAL else (Color(1.0, 0.78, 0.32, 1.0) if diff == GameState.Difficulty.HARD else Color(1.0, 0.38, 0.38, 1.0))
+		_style_flat_button(
+			btn,
+			Color(col.r * 0.24, col.g * 0.24, col.b * 0.28, 0.96) if active else Color(0.04, 0.08, 0.14, 0.88),
+			col if active else Color(0.24, 0.48, 0.65, 0.6)
+		)
+		btn.modulate = Color.WHITE if active else Color(0.78, 0.86, 0.92, 0.9)
+	_update_difficulty_desc(-1)
 
 
 func _on_difficulty_selected(diff: int) -> void:

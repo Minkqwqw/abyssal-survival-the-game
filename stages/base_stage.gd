@@ -10,7 +10,7 @@ const VIEWBOX_BOTTOM: int = 614
 
 @export_range(1, 5) var level_id_override: int = 0
 @export_range(1, 3) var stage_id: int = 1
-@export var stage_title: String = "Stage 1: Toxic Shallows"
+@export var stage_title: String = "Level 1 - Stage 1: Flooded Specimen Lab"
 @export var background_color: Color = Color(0.03, 0.07, 0.06, 1.0)
 @export var arena_floor_color: Color = Color(0.07, 0.15, 0.13, 1.0)
 @export var border_color: Color = Color(0.25, 0.78, 0.48, 1.0)
@@ -36,6 +36,7 @@ const VIEWBOX_BOTTOM: int = 614
 @export_group("UI Menus")
 @export var pause_menu_scene: PackedScene = preload("res://ui/pause_menu/pause_menu.tscn")
 @export var options_menu_scene: PackedScene = preload("res://ui/options_menu/options_menu.tscn")
+@export var death_screen_scene: PackedScene = preload("res://ui/death_screen/death_screen.tscn")
 
 @onready var stage_bgm: AudioStreamPlayer = get_node_or_null("StageBGM") as AudioStreamPlayer
 @onready var background: ColorRect = get_node_or_null("Background")
@@ -92,7 +93,7 @@ func _ready() -> void:
 
 	# Load map texture sesuai (Level, Stage) jika belum di-assign secara eksplisit
 	if map_texture == null:
-		var auto_tex_path := "res://Assets/environments/maps/level_%d_stage_%d.png" % [active_level, stage_id]
+		var auto_tex_path := "res://stages/floors/floor_%d/floor_%d_stage_%d_map.jpg" % [active_level, active_level, stage_id]
 		if ResourceLoader.exists(auto_tex_path):
 			map_texture = load(auto_tex_path)
 
@@ -490,7 +491,28 @@ func _on_player_died() -> void:
 	if player_dead:
 		return
 	player_dead = true
-	StageManager.return_to_lobby()
+
+	if _active_pause_menu and is_instance_valid(_active_pause_menu):
+		_active_pause_menu.queue_free()
+		_active_pause_menu = null
+	if _active_options_menu and is_instance_valid(_active_options_menu):
+		_active_options_menu.queue_free()
+		_active_options_menu = null
+
+	if stage_bgm and stage_bgm.playing:
+		var bgm_tween := create_tween()
+		bgm_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
+		bgm_tween.tween_property(stage_bgm, "volume_db", -28.0, 0.6)
+
+	if death_screen_scene:
+		var death_ui := death_screen_scene.instantiate()
+		var active_lvl := _get_active_level()
+		var elapsed: float = StageManager.run_elapsed_seconds if is_instance_valid(StageManager) else _local_elapsed_seconds
+		if death_ui.has_method("setup"):
+			death_ui.setup(active_lvl, stage_id, elapsed)
+		add_child(death_ui)
+	else:
+		StageManager.return_to_lobby()
 
 
 # ============================================================

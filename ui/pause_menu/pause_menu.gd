@@ -3,18 +3,21 @@ extends CanvasLayer
 signal menu_closed
 
 @export var options_menu_scene: PackedScene = preload("res://ui/options_menu/options_menu.tscn")
+@export var how_to_play_scene: PackedScene = preload("res://ui/how_to_play/how_to_play.tscn")
 @export var in_lobby: bool = false
 
 @onready var header_label: Label = $CenterRoot/PanelFrame/HeaderLabel
 @onready var close_btn: TextureButton = $CenterRoot/PanelFrame/CloseButton
 @onready var status_label: Label = $CenterRoot/PanelFrame/StatusLabel
 @onready var resume_btn: TextureButton = $CenterRoot/PanelFrame/ButtonColumn/ResumeButton
+@onready var how_to_play_btn: TextureButton = get_node_or_null("CenterRoot/PanelFrame/ButtonColumn/HowToPlayButton")
 @onready var settings_btn: TextureButton = $CenterRoot/PanelFrame/ButtonColumn/SettingsButton
 @onready var lobby_btn: TextureButton = $CenterRoot/PanelFrame/ButtonColumn/LobbyButton
 @onready var main_menu_btn: TextureButton = $CenterRoot/PanelFrame/ButtonColumn/MainMenuButton
 @onready var exit_btn: TextureButton = $CenterRoot/PanelFrame/ButtonColumn/ExitGameButton
 
 var _active_options_menu: Node = null
+var _active_how_to_play: Node = null
 
 
 func _ready() -> void:
@@ -30,6 +33,8 @@ func _ready() -> void:
 		close_btn.pressed.connect(_on_resume_pressed)
 	if resume_btn:
 		resume_btn.pressed.connect(_on_resume_pressed)
+	if how_to_play_btn:
+		how_to_play_btn.pressed.connect(_on_how_to_play_pressed)
 	if settings_btn:
 		settings_btn.pressed.connect(_on_settings_pressed)
 	if lobby_btn:
@@ -49,7 +54,7 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _active_options_menu and is_instance_valid(_active_options_menu):
+	if (_active_options_menu and is_instance_valid(_active_options_menu)) or (_active_how_to_play and is_instance_valid(_active_how_to_play)):
 		return
 	if visible and event.is_action_pressed("ui_cancel"):
 		_on_resume_pressed()
@@ -86,6 +91,14 @@ func _on_settings_pressed() -> void:
 	if options_menu_scene:
 		_active_options_menu = options_menu_scene.instantiate()
 		add_child(_active_options_menu)
+
+
+func _on_how_to_play_pressed() -> void:
+	if _active_how_to_play and is_instance_valid(_active_how_to_play):
+		return
+	if how_to_play_scene:
+		_active_how_to_play = how_to_play_scene.instantiate()
+		add_child(_active_how_to_play)
 
 
 func _on_lobby_pressed() -> void:

@@ -1,13 +1,13 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" uid="uid://0b6slkbhdayj" path="res://stages/base_stage.tscn" id="1_base"]
-[ext_resource type="Texture2D" uid="uid://cui0qh6okwq2p" path="res://stages/floors/floor_1/Level 1 - Stage 3.jpg" id="2_maptex"]
+[ext_resource type="Texture2D" uid="uid://cui0qh6okwq2p" path="res://stages/floors/floor_1/floor_1_stage_3_map.jpg" id="2_maptex"]
 [ext_resource type="PackedScene" uid="uid://bgowt8wofn0b3" path="res://bosses/crab_boss/crab_boss.tscn" id="4_boss"]
 
 [node name="Level1_Stage3" node_paths=PackedStringArray("boss_spawn_point") instance=ExtResource("1_base")]
 level_id_override = 1
 stage_id = 3
-stage_title = "Level 1 - Stage 3: Hexagonal Toxic Command Dome"
+stage_title = "Level 1 - Stage 3: Containment Dome Alpha"
 background_color = Color(0.03, 0.07, 0.06, 1)
 arena_floor_color = Color(0.07, 0.15, 0.13, 1)
 border_color = Color(0.25, 0.78, 0.48, 1)

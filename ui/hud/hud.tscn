@@ -215,14 +215,14 @@ vertical_alignment = 1
 
 [node name="MenuButton" type="TextureButton" parent="."]
 offset_left = 1722.0
-offset_top = 10.0
+offset_top = 12.0
 offset_right = 1906.0
-offset_bottom = 92.0
+offset_bottom = 88.0
 texture_normal = ExtResource("6_btn_norm")
 texture_pressed = ExtResource("8_btn_prs")
 texture_hover = ExtResource("7_btn_hov")
 ignore_texture_size = true
-stretch_mode = 5
+stretch_mode = 0
 
 [node name="BtnLabel" type="Label" parent="MenuButton"]
 layout_mode = 1

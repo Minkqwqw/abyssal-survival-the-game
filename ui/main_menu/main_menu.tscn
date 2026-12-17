@@ -11,7 +11,7 @@
 [ext_resource type="Texture2D" uid="uid://d0yow0fydnmfp" path="res://ui/main_menu/assets/arrow_right.png" id="9_arr_r"]
 [ext_resource type="Texture2D" uid="uid://b0h73r5qf8dc4" path="res://ui/main_menu/assets/main_panel.png" id="10_panel_tex"]
 [ext_resource type="Texture2D" uid="uid://3whbqlf3ptfq" path="res://ui/main_menu/assets/btn_close.png" id="11_close_tex"]
-[ext_resource type="AudioStream" uid="uid://dug7gjpt55v3k" path="res://ui/main_menu/Pressure_at_Zero.wav" id="12_xio0d"]
+[ext_resource type="AudioStream" uid="uid://dug7gjpt55v3k" path="res://ui/main_menu/bgm_main_menu.wav" id="12_xio0d"]
 [ext_resource type="Texture2D" uid="uid://o333557b2hyv" path="res://ui/main_menu/assets/checkbox_unchecked.png" id="13_chk_off"]
 
 [node name="MainMenu" type="Control" unique_id=354826525]
@@ -188,20 +188,20 @@ flat = true
 [node name="LeftMenuColumn" type="VBoxContainer" parent="." unique_id=1847598899]
 layout_mode = 0
 offset_left = 78.0
-offset_top = 250.0
+offset_top = 205.0
 offset_right = 398.0
-offset_bottom = 856.0
-theme_override_constants/separation = 16
+offset_bottom = 885.0
+theme_override_constants/separation = 14
 alignment = 1
 
 [node name="StartButton" type="TextureButton" parent="LeftMenuColumn" unique_id=617051419]
-custom_minimum_size = Vector2(320, 138)
+custom_minimum_size = Vector2(320, 114)
 layout_mode = 2
 texture_normal = ExtResource("5_btn_norm")
 texture_pressed = ExtResource("7_btn_prs")
 texture_hover = ExtResource("6_btn_hov")
 ignore_texture_size = true
-stretch_mode = 5
+stretch_mode = 0
 
 [node name="BtnLabel" type="Label" parent="LeftMenuColumn/StartButton" unique_id=952742510]
 layout_mode = 1
@@ -213,19 +213,43 @@ grow_vertical = 2
 theme_override_colors/font_color = Color(0.92, 0.99, 1, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.16, 1)
 theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 25
+theme_override_font_sizes/font_size = 24
 text = "START GAME"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="OptionsButton" type="TextureButton" parent="LeftMenuColumn" unique_id=1202352237]
-custom_minimum_size = Vector2(320, 138)
+[node name="HowToPlayButton" type="TextureButton" parent="LeftMenuColumn"]
+custom_minimum_size = Vector2(320, 114)
 layout_mode = 2
 texture_normal = ExtResource("5_btn_norm")
 texture_pressed = ExtResource("7_btn_prs")
 texture_hover = ExtResource("6_btn_hov")
 ignore_texture_size = true
-stretch_mode = 5
+stretch_mode = 0
+
+[node name="BtnLabel" type="Label" parent="LeftMenuColumn/HowToPlayButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.92, 0.99, 1, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.16, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 24
+text = "HOW TO PLAY"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="OptionsButton" type="TextureButton" parent="LeftMenuColumn" unique_id=1202352237]
+custom_minimum_size = Vector2(320, 114)
+layout_mode = 2
+texture_normal = ExtResource("5_btn_norm")
+texture_pressed = ExtResource("7_btn_prs")
+texture_hover = ExtResource("6_btn_hov")
+ignore_texture_size = true
+stretch_mode = 0
 
 [node name="BtnLabel" type="Label" parent="LeftMenuColumn/OptionsButton" unique_id=852724044]
 layout_mode = 1
@@ -237,19 +261,19 @@ grow_vertical = 2
 theme_override_colors/font_color = Color(0.92, 0.99, 1, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.16, 1)
 theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 25
+theme_override_font_sizes/font_size = 24
 text = "OPTIONS"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="CreditsButton" type="TextureButton" parent="LeftMenuColumn" unique_id=1080453027]
-custom_minimum_size = Vector2(320, 138)
+custom_minimum_size = Vector2(320, 114)
 layout_mode = 2
 texture_normal = ExtResource("5_btn_norm")
 texture_pressed = ExtResource("7_btn_prs")
 texture_hover = ExtResource("6_btn_hov")
 ignore_texture_size = true
-stretch_mode = 5
+stretch_mode = 0
 
 [node name="BtnLabel" type="Label" parent="LeftMenuColumn/CreditsButton" unique_id=34850613]
 layout_mode = 1
@@ -261,19 +285,19 @@ grow_vertical = 2
 theme_override_colors/font_color = Color(0.92, 0.99, 1, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.16, 1)
 theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 25
+theme_override_font_sizes/font_size = 24
 text = "CREDITS"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="QuitButton" type="TextureButton" parent="LeftMenuColumn" unique_id=84669838]
-custom_minimum_size = Vector2(320, 138)
+custom_minimum_size = Vector2(320, 114)
 layout_mode = 2
 texture_normal = ExtResource("5_btn_norm")
 texture_pressed = ExtResource("7_btn_prs")
 texture_hover = ExtResource("6_btn_hov")
 ignore_texture_size = true
-stretch_mode = 5
+stretch_mode = 0
 
 [node name="BtnLabel" type="Label" parent="LeftMenuColumn/QuitButton" unique_id=452864775]
 layout_mode = 1
@@ -285,7 +309,7 @@ grow_vertical = 2
 theme_override_colors/font_color = Color(0.92, 0.99, 1, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.16, 1)
 theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 25
+theme_override_font_sizes/font_size = 24
 text = "EXIT GAME"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -329,36 +353,36 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -360.0
-offset_top = -350.0
-offset_right = 360.0
-offset_bottom = 350.0
+offset_left = -350.0
+offset_top = -357.0
+offset_right = 350.0
+offset_bottom = 357.0
 grow_horizontal = 2
 grow_vertical = 2
 texture = ExtResource("10_panel_tex")
 expand_mode = 1
-stretch_mode = 5
+stretch_mode = 0
 
 [node name="HeaderLabel" type="Label" parent="CreditsModal/CenterPanel" unique_id=1050946050]
 layout_mode = 0
-offset_left = 200.0
-offset_top = 20.0
-offset_right = 520.0
-offset_bottom = 82.0
+offset_left = 192.0
+offset_top = 12.0
+offset_right = 508.0
+offset_bottom = 80.0
 theme_override_colors/font_color = Color(0.85, 0.98, 1, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.16, 1)
 theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 27
+theme_override_font_sizes/font_size = 26
 text = "CREDITS"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="CloseCreditsBtn" type="TextureButton" parent="CreditsModal/CenterPanel" unique_id=14490891]
 layout_mode = 0
-offset_left = 626.0
-offset_top = 20.0
-offset_right = 696.0
-offset_bottom = 92.0
+offset_left = 620.0
+offset_top = 24.0
+offset_right = 684.0
+offset_bottom = 90.0
 texture_normal = ExtResource("11_close_tex")
 texture_pressed = ExtResource("11_close_tex")
 texture_hover = ExtResource("11_close_tex")

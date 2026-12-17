@@ -7,6 +7,7 @@ const VIEWBOX_TOP: int = -614
 const VIEWBOX_BOTTOM: int = 614
 
 @export var shop_menu_scene: PackedScene = preload("res://ui/shop_menu/shop_menu.tscn")
+@export var profile_menu_scene: PackedScene = preload("res://ui/profile_menu/profile_menu.tscn")
 @export var pause_menu_scene: PackedScene = preload("res://ui/pause_menu/pause_menu.tscn")
 @export var options_menu_scene: PackedScene = preload("res://ui/options_menu/options_menu.tscn")
 
@@ -16,6 +17,7 @@ const VIEWBOX_BOTTOM: int = 614
 @onready var checkpoint_label: Label = get_node_or_null("HUD/CheckpointLabel")
 @onready var help_label: Label = get_node_or_null("HUD/HelpLabel")
 @onready var menu_btn: TextureButton = get_node_or_null("HUD/MenuButton")
+@onready var profile_btn: TextureButton = get_node_or_null("HUD/ProfileButton")
 @onready var lab_door_area: Area2D = get_node_or_null("LabElevatorDoor")
 @onready var lab_door_prompt: Label = get_node_or_null("LabElevatorDoor/PromptLabel")
 @onready var reactor_area: Area2D = get_node_or_null("ReactorZone")
@@ -27,6 +29,7 @@ var _player_at_reactor: bool = false
 var _entering_elevator: bool = false
 var _pulse_time: float = 0.0
 var _active_shop_menu: Node = null
+var _active_profile_menu: Node = null
 var _active_pause_menu: Node = null
 var _active_options_menu: Node = null
 
@@ -45,6 +48,8 @@ func _ready() -> void:
 
 	if menu_btn:
 		menu_btn.pressed.connect(_on_menu_pressed)
+	if profile_btn:
+		profile_btn.pressed.connect(_toggle_profile_menu)
 
 	if lab_door_area:
 		lab_door_area.body_entered.connect(_on_lab_door_body_entered)
@@ -93,6 +98,10 @@ func _configure_player_viewbox() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
+		if _active_profile_menu and is_instance_valid(_active_profile_menu):
+			_close_profile_menu()
+			get_viewport().set_input_as_handled()
+			return
 		if _active_shop_menu and is_instance_valid(_active_shop_menu):
 			_close_shop_menu()
 			get_viewport().set_input_as_handled()
@@ -102,6 +111,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		_open_lobby_menu()
 		get_viewport().set_input_as_handled()
 		return
+
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_I:
+		if not (_active_pause_menu and is_instance_valid(_active_pause_menu)):
+			_toggle_profile_menu()
+			get_viewport().set_input_as_handled()
+			return
 
 	if event.is_action_pressed("reset_checkpoint"):
 		StageManager.reset_progress()
@@ -124,6 +139,7 @@ func _open_lobby_menu() -> void:
 	if _active_pause_menu and is_instance_valid(_active_pause_menu):
 		return
 	_close_shop_menu()
+	_close_profile_menu()
 	if _active_options_menu and is_instance_valid(_active_options_menu):
 		_active_options_menu.queue_free()
 		_active_options_menu = null
@@ -186,6 +202,21 @@ func _close_shop_menu() -> void:
 	_active_shop_menu = null
 
 
+func _toggle_profile_menu() -> void:
+	if _active_profile_menu and is_instance_valid(_active_profile_menu):
+		_close_profile_menu()
+	elif profile_menu_scene:
+		_close_shop_menu()
+		_active_profile_menu = profile_menu_scene.instantiate()
+		add_child(_active_profile_menu)
+
+
+func _close_profile_menu() -> void:
+	if _active_profile_menu and is_instance_valid(_active_profile_menu):
+		_active_profile_menu.queue_free()
+	_active_profile_menu = null
+
+
 func _on_difficulty_changed(_new_difficulty: int) -> void:
 	if _player_at_reactor:
 		_update_reactor_prompt()
@@ -223,7 +254,7 @@ func _update_hud() -> void:
 	if hud and hud.has_method("set_stage_info"):
 		hud.set_stage_info("LOBBY (SAFE ZONE)  —  Unlocked: %d / %d  [%s]" % [max_lvl, total_lvl, diff_name])
 	if hud and hud.has_method("set_objective"):
-		hud.set_objective("[WASD] Move   [E] Interact (Lab Door / Upgrade / Battle Shop)   [R] Reset", "default")
+		hud.set_objective("[WASD] Move   [E] Interact (Lift / Upgrade / Battle Shop)   [I] Profile & Inventory   [R] Reset", "default")
 
 	if checkpoint_label:
 		checkpoint_label.text = "Progress: Level %d / %d Unlocked   |   Pearls: %d" % [

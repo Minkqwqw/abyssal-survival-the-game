@@ -142,6 +142,8 @@ func _init_boss_hud() -> void:
 		health_bar.value = health
 	if boss_title_label:
 		boss_title_label.text = boss_title
+	BossHudHelper.style_boss_hud(self, health_bar, boss_title_label, Color(0.66, 0.28, 0.98, 1.0))
+	BossHudHelper.update_health(health_bar, health, max_health, false)
 
 
 # ---------- Helper Animasi ----------
@@ -361,6 +363,7 @@ func _enter_phase_two() -> void:
 	velocity = Vector2.ZERO
 
 	_trigger_phase_banner("PHASE 2: THE ABYSS")
+	BossHudHelper.set_phase2_immune(self, health_bar, true, 145.0, health, max_health)
 	# Kurangi jarak pandang player
 	FloorDarkness.set_abyss_vision_active(true, 1.8)
 
@@ -387,6 +390,7 @@ func _enter_phase_two() -> void:
 
 	_is_phase_transitioning = false
 	_is_invulnerable = false
+	BossHudHelper.set_phase2_immune(self, health_bar, false, 145.0, health, max_health)
 	# Jeda singkat sebelum teleportasi pertama di Phase 2
 	_teleport_cd = 1.0
 
@@ -587,6 +591,7 @@ func take_damage(amount: int) -> void:
 	if _is_dying or health <= 0:
 		return
 	if _is_invulnerable or _is_phase_transitioning:
+		BossHudHelper.spawn_immune_popup(self, "IMMUNE!")
 		_deflect_effect()
 		return
 
@@ -598,9 +603,7 @@ func take_damage(amount: int) -> void:
 
 	health = maxi(health - amount, 0)
 	health_changed.emit(health, max_health)
-
-	if health_bar:
-		health_bar.value = health
+	BossHudHelper.update_health(health_bar, health, max_health, _is_invulnerable)
 
 	_flash()
 	_check_phase_transitions()

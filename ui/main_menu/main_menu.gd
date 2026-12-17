@@ -1,6 +1,7 @@
 extends Control
 
 @export var options_menu_scene: PackedScene = preload("res://ui/options_menu/options_menu.tscn")
+@export var how_to_play_scene: PackedScene = preload("res://ui/how_to_play/how_to_play.tscn")
 
 const TEX_CHECKBOX_OFF: Texture2D = preload("res://ui/main_menu/assets/checkbox_unchecked.png")
 const TEX_CHECKBOX_ON: Texture2D = preload("res://ui/main_menu/assets/checkbox_checked.png")
@@ -17,6 +18,7 @@ const TEX_CHECKBOX_ON: Texture2D = preload("res://ui/main_menu/assets/checkbox_c
 @onready var god_mode_toggle_btn: Button = $GodModeBar/GodModeToggleBtn
 
 @onready var start_btn: TextureButton = $LeftMenuColumn/StartButton
+@onready var how_to_play_btn: TextureButton = get_node_or_null("LeftMenuColumn/HowToPlayButton")
 @onready var options_btn: TextureButton = $LeftMenuColumn/OptionsButton
 @onready var credits_btn: TextureButton = $LeftMenuColumn/CreditsButton
 @onready var quit_btn: TextureButton = $LeftMenuColumn/QuitButton
@@ -26,11 +28,14 @@ const TEX_CHECKBOX_ON: Texture2D = preload("res://ui/main_menu/assets/checkbox_c
 @onready var fade_rect: ColorRect = $FadeRect
 
 var _active_options_menu: Node = null
+var _active_how_to_play: Node = null
 var _transitioning: bool = false
 
 
 func _ready() -> void:
 	start_btn.pressed.connect(_on_start_pressed)
+	if how_to_play_btn:
+		how_to_play_btn.pressed.connect(_on_how_to_play_pressed)
 	options_btn.pressed.connect(_on_options_pressed)
 	credits_btn.pressed.connect(_on_credits_pressed)
 	quit_btn.pressed.connect(_on_quit_pressed)
@@ -133,6 +138,16 @@ func _on_options_pressed() -> void:
 	if options_menu_scene:
 		_active_options_menu = options_menu_scene.instantiate()
 		add_child(_active_options_menu)
+
+
+func _on_how_to_play_pressed() -> void:
+	if _active_how_to_play and is_instance_valid(_active_how_to_play):
+		return
+	if credits_modal:
+		credits_modal.visible = false
+	if how_to_play_scene:
+		_active_how_to_play = how_to_play_scene.instantiate()
+		add_child(_active_how_to_play)
 
 
 func _on_credits_pressed() -> void:

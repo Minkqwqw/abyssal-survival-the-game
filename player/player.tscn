@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://ddjam7fv4in81" path="res://player/player.gd" id="1_v0iea"]
 [ext_resource type="PackedScene" uid="uid://457isggc8spn" path="res://player/weapons/weapon.tscn" id="2_6t5aa"]
 [ext_resource type="Texture2D" uid="uid://ccqu112acspkj" path="res://player/octopus_spritesheet.png" id="3_yw30f"]
-[ext_resource type="Texture2D" uid="uid://bgmxml6pjy74v" path="res://Assets/sprites/idle_sheet.png" id="4_vgqql"]
+[ext_resource type="Texture2D" uid="uid://bgmxml6pjy74v" path="res://assets/sprites/player_idle_sheet.png" id="4_vgqql"]
 [ext_resource type="AudioStream" uid="uid://b8j82b7jhmryr" path="res://player/sfx_opus_walk_step_b.wav" id="5_boad6"]
 [ext_resource type="AudioStream" uid="uid://u68plqj2kf8t" path="res://player/sfx_player_dash.wav" id="5_g6k8r"]
 [ext_resource type="AudioStream" uid="uid://dok5jbwso52a2" path="res://player/sfx_player_hit_v2.wav" id="6_boad6"]

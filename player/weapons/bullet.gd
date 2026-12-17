@@ -1,19 +1,56 @@
-
 extends Area2D
 
 @export_group("Bullet Settings")
 @export var speed: float = 800.0
 @export var lifetime: float = 2.0
 @export var damage: int = 1
+@export var pierce_remaining: int = 0
+@export var splash_radius: float = 0.0
+@export var bullet_tint: Color = Color.WHITE
 
 @export_group("Animation")
 @export var fly_animation: StringName = &"ink"
 @export var hit_animation: StringName = &"hit"
 
 var bullet_sprite: AnimatedSprite2D
-
+var _configured_externally: bool = false
+var _hit_bodies: Array[int] = []
 var _is_hit: bool = false
 var _is_destroyed: bool = false
+
+
+class SplashWaveVFX extends Node2D:
+	var max_radius: float = 100.0
+	var tint: Color = Color(0.4, 1.0, 0.7, 1.0)
+	var _elapsed: float = 0.0
+	var _duration: float = 0.28
+
+	func _process(delta: float) -> void:
+		_elapsed += delta
+		if _elapsed >= _duration:
+			queue_free()
+			return
+		queue_redraw()
+
+	func _draw() -> void:
+		var t := clampf(_elapsed / _duration, 0.0, 1.0)
+		var r := lerpf(16.0, max_radius, 1.0 - pow(1.0 - t, 2.0))
+		var alpha := (1.0 - t)
+		draw_circle(Vector2.ZERO, r, Color(tint.r, tint.g, tint.b, 0.24 * alpha))
+		draw_arc(Vector2.ZERO, r, 0.0, TAU, 36, Color(tint.r, tint.g, tint.b, 0.92 * alpha), 4.0 * (1.0 - t * 0.5), true)
+		draw_arc(Vector2.ZERO, r * 0.65, 0.0, TAU, 28, Color(1.0, 1.0, 1.0, 0.65 * alpha), 2.0, true)
+
+
+func configure(cfg: Dictionary) -> void:
+	_configured_externally = true
+	damage = int(cfg.get("damage", damage))
+	speed = float(cfg.get("speed", speed))
+	lifetime = float(cfg.get("lifetime", lifetime))
+	pierce_remaining = int(cfg.get("pierce", 0))
+	splash_radius = float(cfg.get("splash_radius", 0.0))
+	bullet_tint = cfg.get("color", Color.WHITE)
+	var sc := float(cfg.get("scale", 0.5))
+	scale = Vector2(sc, sc)
 
 
 func _ready() -> void:
@@ -31,9 +68,10 @@ func _ready() -> void:
 		push_warning("Bullet: AnimatedSprite2D tidak ditemukan!")
 		return
 
+	bullet_sprite.modulate = bullet_tint
+
 	# Animasi hit tidak boleh looping.
 	var frames := bullet_sprite.sprite_frames
-
 	if frames and frames.has_animation(hit_animation):
 		frames.set_animation_loop(hit_animation, false)
 
@@ -69,25 +107,63 @@ func _on_body_entered(body: Node2D) -> void:
 
 	# Hanya proses tabrakan dengan enemy.
 	if body.is_in_group("enemy"):
+		var bid := body.get_instance_id()
+		if _hit_bodies.has(bid):
+			return
+		_hit_bodies.append(bid)
+
+		_apply_damage_to_body(body, damage)
+
+		if splash_radius > 0.0:
+			_trigger_splash_explosion(body)
+
+		if pierce_remaining > 0:
+			pierce_remaining -= 1
+			return
+
 		_is_hit = true
-
-		# Berikan damage kepada musuh.
-		if body.has_method("take_damage"):
-			var hit_damage := damage
-			if is_instance_valid(GameState) and GameState.god_mode:
-				var enemy_hp := 0
-				if "health" in body:
-					enemy_hp = int(body.get("health"))
-				elif "current_health" in body:
-					enemy_hp = int(body.get("current_health"))
-				hit_damage = maxi(damage, maxi(enemy_hp, 999999))
-			body.take_damage(hit_damage)
-
 		_play_hit()
 		return
 
-	# Jika mengenai objek lain, hapus peluru.
+	# Jika mengenai dinding/objek lain dan punya splash, ledakkan dulu.
+	if splash_radius > 0.0:
+		_trigger_splash_explosion(null)
+
 	_destroy()
+
+
+func _apply_damage_to_body(body: Node2D, base_dmg: int) -> void:
+	if body == null or not is_instance_valid(body) or not body.has_method("take_damage"):
+		return
+	var hit_damage := base_dmg
+	if is_instance_valid(GameState) and GameState.god_mode:
+		var enemy_hp := 0
+		if "health" in body:
+			enemy_hp = int(body.get("health"))
+		elif "current_health" in body:
+			enemy_hp = int(body.get("current_health"))
+		hit_damage = maxi(base_dmg, maxi(enemy_hp, 999999))
+	body.take_damage(hit_damage)
+
+
+func _trigger_splash_explosion(direct_body: Node2D) -> void:
+	var scene_root := get_tree().current_scene
+	if scene_root:
+		var vfx := SplashWaveVFX.new()
+		vfx.max_radius = splash_radius
+		vfx.tint = bullet_tint
+		vfx.z_index = 12
+		scene_root.add_child(vfx)
+		vfx.global_position = global_position
+
+	var splash_dmg := maxi(1, roundi(float(damage) * 0.75))
+	for enemy in get_tree().get_nodes_in_group("enemy"):
+		if not is_instance_valid(enemy) or not (enemy is Node2D):
+			continue
+		if enemy == direct_body:
+			continue
+		if (enemy as Node2D).global_position.distance_to(global_position) <= splash_radius:
+			_apply_damage_to_body(enemy as Node2D, splash_dmg)
 
 
 # =========================================================

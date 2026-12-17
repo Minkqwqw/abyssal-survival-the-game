@@ -61,8 +61,6 @@ var _hit_lock: bool = false
 var _hit_token: int = 0
 var _damage_immune: bool = false
 var _immunity_token: int = 0
-var _shield_timer: float = 0.0
-var _stim_timer: float = 0.0
 var _is_dead: bool = false
 
 # Collision exception selama dash
@@ -82,6 +80,8 @@ func _ready() -> void:
 			GameState.upgrade_purchased.connect(_on_upgrade_purchased)
 		if GameState.has_signal("shop_inventory_changed") and not GameState.shop_inventory_changed.is_connected(_on_shop_inventory_changed):
 			GameState.shop_inventory_changed.connect(_on_shop_inventory_changed)
+		if GameState.has_signal("loadout_changed") and not GameState.loadout_changed.is_connected(_on_shop_inventory_changed):
+			GameState.loadout_changed.connect(_on_shop_inventory_changed)
 
 	dash_timer.wait_time = dash_duration
 	dash_timer.one_shot = true
@@ -129,6 +129,9 @@ func _on_shop_inventory_changed() -> void:
 	if max_health > prev_max:
 		health = mini(health + (max_health - prev_max), max_health)
 		health_changed.emit(health)
+	elif health > max_health:
+		health = max_health
+		health_changed.emit(health)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -136,57 +139,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if not is_instance_valid(GameState):
 		return
-	match event.keycode:
-		KEY_1:
-			_use_medkit()
-		KEY_2:
-			_use_shield_cell()
-		KEY_3:
-			_use_speed_stim()
-
-
-func _use_medkit() -> void:
-	if health >= max_health:
-		return
-	if GameState.consume_item("medkit"):
-		health = mini(max_health, health + 2)
-		health_changed.emit(health)
-		if anim:
-			anim.modulate = Color(0.55, 1.0, 0.65, 1.0)
-			get_tree().create_timer(0.28).timeout.connect(func():
-				if is_instance_valid(self) and anim:
-					_refresh_buff_tint()
-			)
-
-
-func _use_shield_cell() -> void:
-	if _shield_timer > 0.0:
-		return
-	if GameState.consume_item("shield_cell"):
-		_shield_timer = 3.5
-		_damage_immune = true
-		_refresh_buff_tint()
-
-
-func _use_speed_stim() -> void:
-	if GameState.consume_item("speed_stim"):
-		_stim_timer = 6.0
-		_refresh_buff_tint()
-
-
-func _refresh_buff_tint() -> void:
-	if anim == null:
-		return
-	if _shield_timer > 0.0:
-		anim.modulate = Color(0.55, 0.95, 1.0, 1.0)
-	elif _stim_timer > 0.0:
-		anim.modulate = Color(1.0, 0.92, 0.55, 1.0)
-	else:
-		anim.modulate = Color.WHITE
-
-
-func get_fire_rate_stim_multiplier() -> float:
-	return 0.7 if _stim_timer > 0.0 else 1.0
+	if event.keycode == KEY_Q:
+		GameState.swap_active_weapon()
 
 
 ## Animasi sekali jalan tidak boleh looping.
@@ -210,17 +164,6 @@ func _physics_process(delta: float) -> void:
 	if _is_dead:
 		velocity = Vector2.ZERO
 		return
-
-	if _shield_timer > 0.0:
-		_shield_timer = maxf(0.0, _shield_timer - delta)
-		if _shield_timer <= 0.0:
-			_damage_immune = false
-			_refresh_buff_tint()
-
-	if _stim_timer > 0.0:
-		_stim_timer = maxf(0.0, _stim_timer - delta)
-		if _stim_timer <= 0.0:
-			_refresh_buff_tint()
 
 	_update_aim()
 
@@ -295,8 +238,6 @@ func _handle_movement(delta: float) -> void:
 	var input_dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var speed_mult := god_mode_speed_multiplier if _is_god_mode() else 1.0
 	speed_mult *= lobby_speed_multiplier
-	if _stim_timer > 0.0:
-		speed_mult *= 1.35
 
 	if input_dir != Vector2.ZERO:
 		var target_speed := speed * speed_mult * _get_backpedal_factor(input_dir)

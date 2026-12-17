@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://ykxwytc68ge6"]
 
-[ext_resource type="Texture2D" uid="uid://bqgda7oca2vii" path="res://enemies/walking_shark/Walking_Shark_Spritesheet.png" id="1_mw5yw"]
+[ext_resource type="Texture2D" uid="uid://cci1bmy72sxxt" path="res://enemies/walking_shark/walking_shark_spritesheet.png" id="1_mw5yw"]
 [ext_resource type="Script" uid="uid://cb02b5djeatl7" path="res://enemies/walking_shark/walking_shark.gd" id="2_script"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_wccvc"]

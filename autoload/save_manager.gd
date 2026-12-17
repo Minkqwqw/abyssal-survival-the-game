@@ -117,8 +117,11 @@ func save_game() -> void:
 		config.set_value("progression", "difficulty", GameState.default_difficulty)
 		config.set_value("economy", "currency", GameState.currency)
 		config.set_value("upgrades", "levels", GameState.upgrade_levels)
-		config.set_value("shop", "items", GameState.shop_items)
 		config.set_value("shop", "gear", GameState.shop_gear)
+		config.set_value("armory", "owned_weapons", GameState.owned_weapons)
+		config.set_value("armory", "primary_weapon", GameState.equipped_primary_weapon)
+		config.set_value("armory", "secondary_weapon", GameState.equipped_secondary_weapon)
+		config.set_value("armory", "equipped_gear", GameState.equipped_gear)
 
 	config.set_value("settings", "master_volume", master_volume)
 	config.set_value("settings", "music_volume", music_volume)
@@ -147,14 +150,39 @@ func load_game() -> void:
 		if saved_upgrades is Dictionary:
 			for key in saved_upgrades.keys():
 				GameState.upgrade_levels[key] = int(saved_upgrades[key])
-		var saved_items = config.get_value("shop", "items", {})
-		if saved_items is Dictionary:
-			for key in saved_items.keys():
-				GameState.shop_items[key] = int(saved_items[key])
 		var saved_gear = config.get_value("shop", "gear", {})
 		if saved_gear is Dictionary:
 			for key in saved_gear.keys():
 				GameState.shop_gear[key] = int(saved_gear[key])
+
+		var saved_weapons = config.get_value("armory", "owned_weapons", {})
+		if saved_weapons is Dictionary:
+			for key in saved_weapons.keys():
+				var wlvl := int(saved_weapons[key])
+				if wlvl >= 1:
+					GameState.owned_weapons[key] = wlvl
+		if not GameState.owns_weapon("ink_carbine"):
+			GameState.owned_weapons["ink_carbine"] = 1
+
+		var prim := String(config.get_value("armory", "primary_weapon", "ink_carbine"))
+		GameState.equipped_primary_weapon = prim if GameState.owns_weapon(prim) else "ink_carbine"
+		var sec := String(config.get_value("armory", "secondary_weapon", ""))
+		GameState.equipped_secondary_weapon = sec if (not sec.is_empty() and GameState.owns_weapon(sec) and sec != GameState.equipped_primary_weapon) else ""
+
+		if config.has_section_key("armory", "equipped_gear"):
+			var saved_eq_gear = config.get_value("armory", "equipped_gear", [])
+			if saved_eq_gear is Array:
+				GameState.equipped_gear.clear()
+				for g in saved_eq_gear:
+					var gid := String(g)
+					if GameState.owns_gear(gid) and not GameState.equipped_gear.has(gid):
+						GameState.equipped_gear.append(gid)
+		else:
+			# Kompatibilitas save lama: gear yang sudah dimiliki otomatis terpasang
+			GameState.equipped_gear.clear()
+			for gid in GameState.shop_gear.keys():
+				if GameState.owns_gear(String(gid)):
+					GameState.equipped_gear.append(String(gid))
 
 	master_volume = clampf(float(config.get_value("settings", "master_volume", 0.85)), 0.0, 1.0)
 	music_volume = clampf(float(config.get_value("settings", "music_volume", 0.80)), 0.0, 1.0)
