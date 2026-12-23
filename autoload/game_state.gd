@@ -17,30 +17,24 @@ const DIFFICULTY_META: Dictionary = {
 		"hp": 1.0,
 		"damage": 1.0,
 		"speed": 1.0,
-		"count": 1.0,
-		"currency": 1.0,
-		"short_desc": "Seimbang • Hadiah Pearls 100%",
-		"desc": "Mode standar untuk menjelajahi palung abisal. Status musuh & boss normal dengan perolehan Abyssal Pearls penuh (100%). Cocok untuk pemula maupun eksplorasi santai.",
+		"short_desc": "Seimbang • Status Musuh Standar",
+		"desc": "Mode standar untuk menjelajahi palung abisal. Darah, damage, dan kecepatan musuh serta boss berada di tingkat normal. Cocok untuk pemula maupun eksplorasi santai.",
 	},
 	Difficulty.HARD: {
 		"name": "HARD",
 		"hp": 1.5,
 		"damage": 1.5,
 		"speed": 1.15,
-		"count": 1.25,
-		"currency": 0.5,
-		"short_desc": "Menantang • Musuh +50% HP/DMG • Pearls 50%",
-		"desc": "Tantangan lebih berat bagi penyelam berpengalaman. Musuh lebih tebal (1.5x HP), pukulan lebih sakit (1.5x DMG), lebih cepat & ramai, dengan Pearls lebih langka (50%).",
+		"short_desc": "Menantang • HP & DMG x1.5 • Speed x1.15",
+		"desc": "Tantangan lebih berat bagi penyelam berpengalaman. Musuh dan boss memiliki darah lebih tebal (1.5x), damage lebih sakit (1.5x), serta gerakan lebih cepat (1.15x).",
 	},
 	Difficulty.NIGHTMARE: {
 		"name": "NIGHTMARE",
 		"hp": 2.0,
 		"damage": 2.0,
 		"speed": 1.3,
-		"count": 1.5,
-		"currency": 0.25,
-		"short_desc": "Ekstrem • Musuh 2x HP/DMG • Pearls 25%",
-		"desc": "Mode bertahan hidup ekstrem di kedalaman hadal. Musuh sangat agresif dengan 2x HP & Damage, 1.5x jumlah pasukan, dan sumber daya Pearls sangat terbatas (25%).",
+		"short_desc": "Ekstrem • HP & DMG x2.0 • Speed x1.3",
+		"desc": "Mode bertahan hidup ekstrem di kedalaman hadal. Musuh dan boss sangat agresif dengan 2x darah, 2x damage, dan kecepatan gerak 1.3x lebih tinggi.",
 	},
 }
 
@@ -54,6 +48,7 @@ var unlocked_floors: int = 1
 var currency: int = 0
 var difficulty: int = Difficulty.NORMAL
 var default_difficulty: int = Difficulty.NORMAL
+var difficulty_locked: bool = false
 var god_mode: bool = false
 
 # Upgrade permanen karakter (Upgrade Station)
@@ -81,15 +76,112 @@ var shop_gear: Dictionary = {
 	"dive_suit": 0,
 	"sonar_magnet": 0,
 }
-# Gear yang sedang dipasang/aktif (diatur player di Profile & Inventory)
+# Gear yang sedang dipasang/aktif (maksimal 2 slot, diatur player di Profile & Inventory)
+const MAX_EQUIPPED_GEAR: int = 2
 var equipped_gear: Array[String] = []
 
 var _crosshair_texture: ImageTexture = null
+
+# Runtime combat state per senjata (persists across Q weapon swaps & stages within a level)
+var weapon_ammo: Dictionary = {}
+var weapon_reserve_ammo: Dictionary = {}
+var laser_heat: float = 0.0
+var laser_overheated: bool = false
+var laser_overheat_timer: float = 0.0
+var laser_overheat_duration: float = 12.0
+var laser_is_charging: bool = false
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_apply_crosshair_cursor()
+
+
+func _process(delta: float) -> void:
+	if get_tree() and get_tree().paused:
+		return
+	if laser_overheated:
+		laser_overheat_timer = maxf(0.0, laser_overheat_timer - delta)
+		laser_heat = (laser_overheat_timer / maxf(0.1, laser_overheat_duration)) * 100.0
+		if laser_overheat_timer <= 0.0:
+			laser_overheated = false
+			laser_heat = 0.0
+	elif not laser_is_charging and laser_heat > 0.0:
+		var cool_rate := float(WeaponCatalog.get_weapon("biolume_laser").get("laser_cool_rate", 16.0))
+		laser_heat = maxf(0.0, laser_heat - cool_rate * delta)
+
+
+func reset_weapon_combat_state() -> void:
+	weapon_ammo.clear()
+	weapon_reserve_ammo.clear()
+	laser_heat = 0.0
+	laser_overheated = false
+	laser_overheat_timer = 0.0
+	laser_is_charging = false
+
+
+func has_unlimited_reserve(weapon_id: String) -> bool:
+	var w := WeaponCatalog.get_weapon(weapon_id)
+	return int(w.get("max_ammo", -1)) < 0
+
+
+func get_weapon_max_reserve(weapon_id: String) -> int:
+	var w := WeaponCatalog.get_weapon(weapon_id)
+	var max_total := int(w.get("max_ammo", -1))
+	if max_total < 0:
+		return -1
+	var mag := int(w.get("mag_size", 0))
+	if mag <= 0:
+		return 0
+	return maxi(0, max_total - mag)
+
+
+func get_weapon_ammo(weapon_id: String) -> int:
+	var w := WeaponCatalog.get_weapon(weapon_id)
+	var mag := int(w.get("mag_size", 0))
+	if mag <= 0:
+		return 0
+	if not weapon_ammo.has(weapon_id):
+		var max_total := int(w.get("max_ammo", -1))
+		weapon_ammo[weapon_id] = mag if max_total < 0 else mini(mag, maxi(0, max_total))
+	return clampi(int(weapon_ammo[weapon_id]), 0, mag)
+
+
+func set_weapon_ammo(weapon_id: String, amount: int) -> void:
+	var w := WeaponCatalog.get_weapon(weapon_id)
+	var mag := int(w.get("mag_size", 0))
+	if mag <= 0:
+		return
+	weapon_ammo[weapon_id] = clampi(amount, 0, mag)
+
+
+func get_weapon_reserve_ammo(weapon_id: String) -> int:
+	var max_res := get_weapon_max_reserve(weapon_id)
+	if max_res < 0:
+		return -1
+	if not weapon_reserve_ammo.has(weapon_id):
+		weapon_reserve_ammo[weapon_id] = max_res
+	return clampi(int(weapon_reserve_ammo[weapon_id]), 0, max_res)
+
+
+func set_weapon_reserve_ammo(weapon_id: String, amount: int) -> void:
+	var max_res := get_weapon_max_reserve(weapon_id)
+	if max_res < 0:
+		return
+	weapon_reserve_ammo[weapon_id] = clampi(amount, 0, max_res)
+
+
+func add_laser_heat(amount: float, overheat_duration: float = 12.0) -> bool:
+	if laser_overheated or amount <= 0.0:
+		return laser_overheated
+	laser_heat = minf(100.0, laser_heat + amount)
+	if laser_heat >= 100.0:
+		laser_overheated = true
+		laser_overheat_duration = maxf(10.0, overheat_duration)
+		laser_overheat_timer = laser_overheat_duration
+		laser_is_charging = false
+		return true
+	return false
 
 
 func _apply_crosshair_cursor() -> void:
@@ -334,13 +426,17 @@ func get_active_gear_level(gear_id: String) -> int:
 	return get_gear_level(gear_id) if is_gear_equipped(gear_id) else 0
 
 
+func can_equip_more_gear() -> bool:
+	return equipped_gear.size() < MAX_EQUIPPED_GEAR
+
+
 func buy_gear(gear_id: String, cost: int, _max_level: int = 1) -> bool:
 	if owns_gear(gear_id):
 		return false
 	if not spend_currency(cost):
 		return false
 	shop_gear[gear_id] = 1
-	if not equipped_gear.has(gear_id):
+	if not equipped_gear.has(gear_id) and equipped_gear.size() < MAX_EQUIPPED_GEAR:
 		equipped_gear.append(gear_id)
 	shop_inventory_changed.emit()
 	loadout_changed.emit()
@@ -371,6 +467,8 @@ func toggle_gear_equipped(gear_id: String) -> bool:
 	if equipped_gear.has(gear_id):
 		equipped_gear.erase(gear_id)
 	else:
+		if equipped_gear.size() >= MAX_EQUIPPED_GEAR:
+			return false
 		equipped_gear.append(gear_id)
 	loadout_changed.emit()
 	shop_inventory_changed.emit()
@@ -407,8 +505,16 @@ func get_move_speed_bonus() -> float:
 	return float(get_upgrade_level("move_speed")) * 20.0 + float(get_active_gear_level("abyssal_flippers")) * 22.0
 
 
+func get_attack_damage_multiplier() -> float:
+	return 1.0 + float(get_upgrade_level("attack_damage")) * 0.12
+
+
+func apply_damage_upgrade(base_damage: int) -> int:
+	return maxi(1, roundi(float(base_damage) * get_attack_damage_multiplier()))
+
+
 func get_attack_damage_bonus() -> int:
-	return get_upgrade_level("attack_damage")
+	return roundi(float(get_upgrade_level("attack_damage")) * 12.0)
 
 
 func get_bullet_speed_bonus() -> float:
@@ -427,7 +533,18 @@ func get_hit_immunity_bonus() -> float:
 # DIFFICULTY & SCALING
 # ============================================================
 
-func set_difficulty(diff: int, persist: bool) -> void:
+func apply_slot_difficulty(diff: int) -> void:
+	var target_diff := clampi(diff, Difficulty.NORMAL, Difficulty.NIGHTMARE)
+	difficulty = target_diff
+	default_difficulty = target_diff
+	difficulty_locked = true
+	difficulty_changed.emit(difficulty)
+
+
+func set_difficulty(diff: int, persist: bool = false) -> void:
+	if difficulty_locked:
+		push_warning("Difficulty terkunci untuk save file ini! Buat save file baru untuk mengganti difficulty.")
+		return
 	var target_diff := clampi(diff, Difficulty.NORMAL, Difficulty.NIGHTMARE)
 	if is_instance_valid(StageManager) and StageManager.has_method("is_in_gameplay") and StageManager.is_in_gameplay():
 		push_warning("Tidak dapat mengubah difficulty saat sudah berada di dalam gameplay!")
@@ -458,8 +575,8 @@ func get_difficulty_short_description(diff: int = -1) -> String:
 func get_difficulty_stats_summary(diff: int = -1) -> String:
 	var target := difficulty if diff < 0 else clampi(diff, Difficulty.NORMAL, Difficulty.NIGHTMARE)
 	var m: Dictionary = DIFFICULTY_META[target]
-	return "Enemy HP x%s  |  DMG x%s  |  Speed x%s  |  Jumlah x%s  |  Pearls x%s" % [
-		str(m["hp"]), str(m["damage"]), str(m["speed"]), str(m["count"]), str(m["currency"])
+	return "Enemy HP x%s  |  DMG x%s  |  Speed x%s" % [
+		str(m["hp"]), str(m["damage"]), str(m["speed"])
 	]
 
 
@@ -494,13 +611,13 @@ func scale_enemy_speed(base: float) -> float:
 
 
 func scale_enemy_count(base: int) -> int:
-	return maxi(1, roundi(base * _mult("count")))
+	return maxi(1, base)
 
 
 func scale_currency(base: int) -> int:
 	if base <= 0:
 		return 0
-	return maxi(1, roundi(base * _mult("currency") * get_pearl_bonus_multiplier()))
+	return maxi(1, roundi(base * get_pearl_bonus_multiplier()))
 
 
 func unlock_floor(floor_num: int) -> void:
@@ -511,7 +628,8 @@ func unlock_floor(floor_num: int) -> void:
 			SaveManager.save_game()
 
 
-func reset_state() -> void:
+func reset_state(save_after: bool = true) -> void:
+	player_current_health = -1
 	current_floor = 1
 	unlocked_floors = 1
 	currency = 0
@@ -536,9 +654,10 @@ func reset_state() -> void:
 		"sonar_magnet": 0,
 	}
 	equipped_gear = []
+	reset_weapon_combat_state()
 	currency_changed.emit(currency)
 	shop_inventory_changed.emit()
 	loadout_changed.emit()
 	floor_unlocked.emit(unlocked_floors)
-	if is_instance_valid(SaveManager):
+	if save_after and is_instance_valid(SaveManager):
 		SaveManager.save_game()

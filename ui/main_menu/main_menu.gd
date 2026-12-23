@@ -53,6 +53,8 @@ func _ready() -> void:
 	if is_instance_valid(SaveManager):
 		if not SaveManager.settings_changed.is_connected(_on_settings_changed):
 			SaveManager.settings_changed.connect(_on_settings_changed)
+		if SaveManager.has_signal("save_slots_changed") and not SaveManager.save_slots_changed.is_connected(_refresh_status):
+			SaveManager.save_slots_changed.connect(_refresh_status)
 	if is_instance_valid(GameState):
 		if not GameState.currency_changed.is_connected(func(_c): _refresh_status()):
 			GameState.currency_changed.connect(func(_c): _refresh_status())
@@ -83,11 +85,16 @@ func _unhandled_input(event: InputEvent) -> void:
 func _refresh_status() -> void:
 	if not status_label:
 		return
-	var pearls := GameState.currency if is_instance_valid(GameState) else 0
-	var max_lvl := StageManager.max_unlocked_level if is_instance_valid(StageManager) else 1
-	var total_lvl := StageManager.TOTAL_LEVELS if is_instance_valid(StageManager) else 5
-	var diff_name := GameState.get_difficulty_name() if is_instance_valid(GameState) else "NORMAL"
-	status_label.text = "Pearls: %d   |   Floor: %d / %d   |   %s" % [pearls, max_lvl, total_lvl, diff_name]
+	if is_instance_valid(SaveManager) and SaveManager.active_slot >= 1 and SaveManager.slot_exists(SaveManager.active_slot):
+		var pearls := GameState.currency if is_instance_valid(GameState) else 0
+		var max_lvl := StageManager.max_unlocked_level if is_instance_valid(StageManager) else 1
+		var total_lvl := StageManager.TOTAL_LEVELS if is_instance_valid(StageManager) else 5
+		var diff_name := GameState.get_difficulty_name() if is_instance_valid(GameState) else "NORMAL"
+		status_label.text = "Slot %d  |  Pearls: %d  |  Floor: %d/%d  |  %s" % [SaveManager.active_slot, pearls, max_lvl, total_lvl, diff_name]
+	else:
+		var occupied := SaveManager.get_occupied_slot_count() if is_instance_valid(SaveManager) else 0
+		var max_slots := SaveManager.MAX_SLOTS if is_instance_valid(SaveManager) else 3
+		status_label.text = "Save Slots: %d / %d Terisi   |   Pilih Start Game" % [occupied, max_slots]
 
 
 func _cycle_bg_theme(step: int) -> void:
@@ -125,9 +132,9 @@ func _on_start_pressed() -> void:
 		tween.tween_property(fade_rect, "color:a", 1.0, 0.3)
 		await tween.finished
 	if is_instance_valid(StageManager):
-		StageManager.return_to_lobby()
+		StageManager.open_save_slot_menu()
 	else:
-		get_tree().change_scene_to_file("res://hub/hub.tscn")
+		get_tree().change_scene_to_file("res://ui/save_slot_menu/save_slot_menu.tscn")
 
 
 func _on_options_pressed() -> void:

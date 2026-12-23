@@ -50,6 +50,7 @@ var base_dash_cooldown: float
 var base_speed: float
 var base_hit_immunity_duration: float
 var weapon: Node2D = null
+var _equipped_weapon_id: String = ""
 
 var is_dashing: bool = false
 var dash_direction: Vector2 = Vector2.ZERO
@@ -95,7 +96,7 @@ func _ready() -> void:
 	if not _has_anim("immune"):
 		push_warning("Animasi 'immune' tidak ditemukan di AnimatedSprite2D > SpriteFrames.")
 
-	_equip_weapon(weapon_scene)
+	_sync_active_weapon_scene()
 
 
 func _apply_upgrades(reset_hp: bool = false) -> void:
@@ -132,6 +133,7 @@ func _on_shop_inventory_changed() -> void:
 	elif health > max_health:
 		health = max_health
 		health_changed.emit(health)
+	_sync_active_weapon_scene()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -140,7 +142,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not is_instance_valid(GameState):
 		return
 	if event.keycode == KEY_Q:
+		if weapon and weapon.has_method("cancel_charge"):
+			weapon.cancel_charge()
 		GameState.swap_active_weapon()
+	elif event.keycode == KEY_R and can_shoot:
+		if weapon and weapon.has_method("start_reload"):
+			weapon.start_reload()
 
 
 ## Animasi sekali jalan tidak boleh looping.
@@ -181,8 +188,12 @@ func _physics_process(delta: float) -> void:
 	_aim_weapon()
 	_update_animation()
 
-	if can_shoot and Input.is_action_pressed("shoot") and weapon and not is_dashing:
-		weapon.shoot()
+	if weapon:
+		var holding_fire := can_shoot and Input.is_action_pressed("shoot") and not is_dashing
+		if weapon.has_method("update_trigger"):
+			weapon.update_trigger(holding_fire, delta)
+		elif holding_fire:
+			weapon.shoot()
 
 
 # ---------- Bidikan ----------
@@ -215,6 +226,22 @@ func _aim_weapon() -> void:
 
 # ---------- Senjata ----------
 
+func _sync_active_weapon_scene() -> void:
+	var target_id := GameState.get_active_weapon_id() if (is_instance_valid(GameState) and GameState.has_method("get_active_weapon_id")) else "ink_carbine"
+	if target_id == _equipped_weapon_id and is_instance_valid(weapon):
+		return
+
+	var target_scene: PackedScene = weapon_scene
+	var scene_path := WeaponCatalog.get_weapon_scene_path(target_id)
+	if not scene_path.is_empty() and ResourceLoader.exists(scene_path):
+		var loaded := load(scene_path) as PackedScene
+		if loaded:
+			target_scene = loaded
+
+	_equipped_weapon_id = target_id
+	_equip_weapon(target_scene)
+
+
 func _equip_weapon(scene: PackedScene) -> void:
 	if weapon:
 		weapon.queue_free()
@@ -238,6 +265,8 @@ func _handle_movement(delta: float) -> void:
 	var input_dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
 	var speed_mult := god_mode_speed_multiplier if _is_god_mode() else 1.0
 	speed_mult *= lobby_speed_multiplier
+	if weapon and weapon.has_method("get_move_speed_multiplier"):
+		speed_mult *= weapon.get_move_speed_multiplier()
 
 	if input_dir != Vector2.ZERO:
 		var target_speed := speed * speed_mult * _get_backpedal_factor(input_dir)
@@ -306,6 +335,9 @@ func _start_dash() -> void:
 
 	# Abaikan collision fisik dengan musuh selama dash.
 	_enable_dash_collision_exceptions()
+
+	if weapon and weapon.has_method("cancel_charge"):
+		weapon.cancel_charge()
 
 	is_dashing = true
 	_stop_walk_sfx()
@@ -520,6 +552,9 @@ func _die() -> void:
 	_hit_lock = false
 	velocity = Vector2.ZERO
 	dash_timer.stop()
+
+	if weapon and weapon.has_method("cancel_charge"):
+		weapon.cancel_charge()
 
 	if weapon_pivot:
 		weapon_pivot.visible = false

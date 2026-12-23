@@ -14,7 +14,7 @@ const ARENA_MIN_Y: float = -395.0
 const ARENA_MAX_Y: float = 435.0
 
 @export var boss_title: String = "ARMORED CRAB SOVEREIGN"
-@export var max_health: int = 40
+@export var max_health: int = 800
 @export var scuttle_speed: float = 95.0
 @export var charge_speed: float = 600.0
 @export var contact_damage: int = 1

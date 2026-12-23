@@ -162,7 +162,7 @@ var _cast_token: int = 0
 
 func _ready() -> void:
 	boss_title = "ABYSSAL STORM JELLYFISH"
-	max_health = 65
+	max_health = 650
 	speed = 85.0
 	contact_damage = 1
 	currency_reward = 40

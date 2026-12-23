@@ -52,9 +52,9 @@ anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -390.0
-offset_top = -398.0
+offset_top = -340.0
 offset_right = 390.0
-offset_bottom = 398.0
+offset_bottom = 340.0
 grow_horizontal = 2
 grow_vertical = 2
 
@@ -78,7 +78,7 @@ offset_bottom = 86.0
 theme_override_colors/font_color = Color(0.85, 0.98, 1, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.16, 1)
 theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 27
+theme_override_font_sizes/font_size = 32
 text = "OPTIONS"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -108,7 +108,7 @@ offset_top = 8.0
 offset_right = 210.0
 offset_bottom = 50.0
 theme_override_colors/font_color = Color(0.78, 0.95, 1, 1)
-theme_override_font_sizes/font_size = 21
+theme_override_font_sizes/font_size = 24
 text = "Master Volume"
 vertical_alignment = 1
 
@@ -134,7 +134,7 @@ offset_top = 8.0
 offset_right = 632.0
 offset_bottom = 50.0
 theme_override_colors/font_color = Color(0.55, 0.98, 1, 1)
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 23
 text = "85%"
 horizontal_alignment = 2
 vertical_alignment = 1
@@ -152,7 +152,7 @@ offset_top = 8.0
 offset_right = 210.0
 offset_bottom = 50.0
 theme_override_colors/font_color = Color(0.78, 0.95, 1, 1)
-theme_override_font_sizes/font_size = 21
+theme_override_font_sizes/font_size = 24
 text = "Music Volume"
 vertical_alignment = 1
 
@@ -178,7 +178,7 @@ offset_top = 8.0
 offset_right = 632.0
 offset_bottom = 50.0
 theme_override_colors/font_color = Color(0.55, 0.98, 1, 1)
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 23
 text = "80%"
 horizontal_alignment = 2
 vertical_alignment = 1
@@ -196,7 +196,7 @@ offset_top = 8.0
 offset_right = 210.0
 offset_bottom = 50.0
 theme_override_colors/font_color = Color(0.78, 0.95, 1, 1)
-theme_override_font_sizes/font_size = 21
+theme_override_font_sizes/font_size = 24
 text = "SFX Volume"
 vertical_alignment = 1
 
@@ -222,7 +222,7 @@ offset_top = 8.0
 offset_right = 632.0
 offset_bottom = 50.0
 theme_override_colors/font_color = Color(0.55, 0.98, 1, 1)
-theme_override_font_sizes/font_size = 20
+theme_override_font_sizes/font_size = 23
 text = "90%"
 horizontal_alignment = 2
 vertical_alignment = 1
@@ -240,7 +240,7 @@ offset_top = 10.0
 offset_right = 210.0
 offset_bottom = 52.0
 theme_override_colors/font_color = Color(0.78, 0.95, 1, 1)
-theme_override_font_sizes/font_size = 21
+theme_override_font_sizes/font_size = 24
 text = "Fullscreen Mode"
 vertical_alignment = 1
 
@@ -263,7 +263,7 @@ offset_top = 10.0
 offset_right = 470.0
 offset_bottom = 52.0
 theme_override_colors/font_color = Color(0.78, 0.95, 1, 1)
-theme_override_font_sizes/font_size = 21
+theme_override_font_sizes/font_size = 24
 text = "VSync"
 vertical_alignment = 1
 
@@ -292,7 +292,7 @@ offset_top = 12.0
 offset_right = 210.0
 offset_bottom = 54.0
 theme_override_colors/font_color = Color(0.78, 0.95, 1, 1)
-theme_override_font_sizes/font_size = 21
+theme_override_font_sizes/font_size = 24
 text = "Menu Artwork"
 vertical_alignment = 1
 
@@ -315,7 +315,7 @@ offset_top = 12.0
 offset_right = 574.0
 offset_bottom = 54.0
 theme_override_colors/font_color = Color(0.55, 0.98, 1, 1)
-theme_override_font_sizes/font_size = 19
+theme_override_font_sizes/font_size = 22
 text = "Theme 1: Kraken Abyss"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -332,80 +332,12 @@ texture_hover = ExtResource("9_arr_r")
 ignore_texture_size = true
 stretch_mode = 5
 
-[node name="DifficultyRow" type="Control" parent="CenterRoot/PanelFrame"]
-anchors_preset = 0
-offset_left = 72.0
-offset_top = 496.0
-offset_right = 708.0
-offset_bottom = 564.0
-
-[node name="DiffLabel" type="Label" parent="CenterRoot/PanelFrame/DifficultyRow"]
-layout_mode = 0
-offset_top = 12.0
-offset_right = 210.0
-offset_bottom = 54.0
-theme_override_colors/font_color = Color(0.78, 0.95, 1, 1)
-theme_override_font_sizes/font_size = 21
-text = "Difficulty"
-vertical_alignment = 1
-
-[node name="DiffPrevButton" type="TextureButton" parent="CenterRoot/PanelFrame/DifficultyRow"]
-layout_mode = 0
-offset_left = 220.0
-offset_top = 2.0
-offset_right = 266.0
-offset_bottom = 66.0
-texture_normal = ExtResource("8_arr_l")
-texture_pressed = ExtResource("8_arr_l")
-texture_hover = ExtResource("8_arr_l")
-ignore_texture_size = true
-stretch_mode = 5
-
-[node name="DiffValueLabel" type="Label" parent="CenterRoot/PanelFrame/DifficultyRow"]
-layout_mode = 0
-offset_left = 272.0
-offset_top = 12.0
-offset_right = 574.0
-offset_bottom = 54.0
-theme_override_colors/font_color = Color(0.55, 1, 0.85, 1)
-theme_override_font_sizes/font_size = 21
-text = "NORMAL"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="DiffNextButton" type="TextureButton" parent="CenterRoot/PanelFrame/DifficultyRow"]
-layout_mode = 0
-offset_left = 580.0
-offset_top = 2.0
-offset_right = 626.0
-offset_bottom = 66.0
-texture_normal = ExtResource("9_arr_r")
-texture_pressed = ExtResource("9_arr_r")
-texture_hover = ExtResource("9_arr_r")
-ignore_texture_size = true
-stretch_mode = 5
-
-[node name="DiffDescLabel" type="Label" parent="CenterRoot/PanelFrame"]
-layout_mode = 0
-offset_left = 72.0
-offset_top = 568.0
-offset_right = 708.0
-offset_bottom = 640.0
-theme_override_colors/font_color = Color(0.76, 0.92, 1, 0.96)
-theme_override_colors/font_outline_color = Color(0.02, 0.06, 0.12, 1)
-theme_override_constants/outline_size = 2
-theme_override_font_sizes/font_size = 13
-text = "Mode standar untuk menjelajahi palung abisal."
-horizontal_alignment = 1
-vertical_alignment = 1
-autowrap_mode = 3
-
 [node name="BottomRow" type="Control" parent="CenterRoot/PanelFrame"]
 anchors_preset = 0
 offset_left = 72.0
-offset_top = 646.0
+offset_top = 528.0
 offset_right = 708.0
-offset_bottom = 730.0
+offset_bottom = 612.0
 
 [node name="ResetSaveButton" type="TextureButton" parent="CenterRoot/PanelFrame/BottomRow"]
 layout_mode = 0
@@ -429,7 +361,7 @@ grow_vertical = 2
 theme_override_colors/font_color = Color(0.9, 0.96, 1, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.15, 1)
 theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 21
 text = "RESET PROGRESS"
 horizontal_alignment = 1
 vertical_alignment = 1

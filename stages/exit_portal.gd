@@ -125,6 +125,15 @@ func is_portal_active() -> bool:
 	return StageManager.is_stage_unlocked(target_stage_id)
 
 
+func _is_final_stage_exit() -> bool:
+	return (
+		portal_mode == PortalMode.STAGE_EXIT
+		and is_instance_valid(StageManager)
+		and target_stage_id >= StageManager.TOTAL_STAGES
+		and StageManager.current_level_id >= StageManager.TOTAL_LEVELS
+	)
+
+
 func _animate_door(open_state: bool) -> void:
 	_door_anim_open = open_state
 
@@ -186,7 +195,12 @@ func _update_visuals() -> void:
 				border_line.default_color = exit_border_color
 			if status_label:
 				if _door_anim_open:
-					status_label.text = "OPEN — NEXT STAGE" if target_stage_id < StageManager.TOTAL_STAGES else "OPEN — LOBBY"
+					if target_stage_id < StageManager.TOTAL_STAGES:
+						status_label.text = "OPEN — NEXT STAGE"
+					elif _is_final_stage_exit():
+						status_label.text = "OPEN — ENDING"
+					else:
+						status_label.text = "OPEN — LOBBY"
 					status_label.modulate = Color(0.55, 1.0, 0.92)
 				else:
 					status_label.text = "UNLOCKED (APPROACH)"
@@ -231,7 +245,12 @@ func _update_prompt() -> void:
 
 	prompt_label.visible = true
 	if is_portal_active():
-		prompt_label.text = "[E] Enter Next Stage" if target_stage_id < StageManager.TOTAL_STAGES else "[E] Return to Lobby"
+		if target_stage_id < StageManager.TOTAL_STAGES:
+			prompt_label.text = "[E] Enter Next Stage"
+		elif _is_final_stage_exit():
+			prompt_label.text = "[E] Finish Expedition (Ending)"
+		else:
+			prompt_label.text = "[E] Return to Lobby"
 		prompt_label.modulate = Color(1.0, 1.0, 1.0)
 	elif portal_mode == PortalMode.STAGE_EXIT:
 		prompt_label.text = "Locked (Clear Stage First)"

@@ -6,7 +6,8 @@ const DIVER_UPGRADE_CATALOG: Array[Dictionary] = [
 	{
 		"id": "max_health",
 		"name": "Reinforced Exosuit",
-		"desc": "+1 Max HP permanen per level",
+		"icon_path": "res://ui/icons/upg_max_health.png",
+		"desc": "+1 Max HP / Lv",
 		"base_cost": 15,
 		"max_level": 5,
 		"accent": Color(0.42, 1.0, 0.65, 1.0),
@@ -14,7 +15,8 @@ const DIVER_UPGRADE_CATALOG: Array[Dictionary] = [
 	{
 		"id": "attack_damage",
 		"name": "Abyssal Ink Core",
-		"desc": "+1 Bonus Damage untuk semua senjata per level",
+		"icon_path": "res://ui/icons/upg_attack_damage.png",
+		"desc": "+12% Bonus Damage / Lv",
 		"base_cost": 25,
 		"max_level": 5,
 		"accent": Color(1.0, 0.52, 0.45, 1.0),
@@ -22,7 +24,8 @@ const DIVER_UPGRADE_CATALOG: Array[Dictionary] = [
 	{
 		"id": "dash_cooldown",
 		"name": "Hydro Thrusters",
-		"desc": "-12% cooldown Dash per level",
+		"icon_path": "res://ui/icons/upg_dash_cooldown.png",
+		"desc": "-12% Dash Cooldown / Lv",
 		"base_cost": 20,
 		"max_level": 5,
 		"accent": Color(0.35, 0.92, 1.0, 1.0),
@@ -30,7 +33,8 @@ const DIVER_UPGRADE_CATALOG: Array[Dictionary] = [
 	{
 		"id": "move_speed",
 		"name": "Streamlined Tentacles",
-		"desc": "+20 kecepatan gerak permanen per level",
+		"icon_path": "res://ui/icons/upg_move_speed.png",
+		"desc": "+20 Move Speed / Lv",
 		"base_cost": 18,
 		"max_level": 5,
 		"accent": Color(0.48, 0.96, 0.85, 1.0),
@@ -38,7 +42,8 @@ const DIVER_UPGRADE_CATALOG: Array[Dictionary] = [
 	{
 		"id": "bullet_speed",
 		"name": "High-Pressure Nozzle",
-		"desc": "+120 kecepatan peluru semua senjata per level",
+		"icon_path": "res://ui/icons/upg_bullet_speed.png",
+		"desc": "+120 Bullet Speed / Lv",
 		"base_cost": 18,
 		"max_level": 5,
 		"accent": Color(0.65, 0.82, 1.0, 1.0),
@@ -46,7 +51,8 @@ const DIVER_UPGRADE_CATALOG: Array[Dictionary] = [
 	{
 		"id": "pearl_greed",
 		"name": "Treasure Sonar",
-		"desc": "+20% bonus Pearls dari musuh & boss per level",
+		"icon_path": "res://ui/icons/upg_pearl_greed.png",
+		"desc": "+20% Bonus Pearls / Lv",
 		"base_cost": 22,
 		"max_level": 5,
 		"accent": Color(1.0, 0.88, 0.40, 1.0),
@@ -201,7 +207,7 @@ func _refresh_ui() -> void:
 func _make_section_header(text: String, col: Color) -> Label:
 	var lbl := Label.new()
 	lbl.text = text
-	lbl.add_theme_font_size_override("font_size", 14)
+	lbl.add_theme_font_size_override("font_size", 18)
 	lbl.add_theme_color_override("font_color", col)
 	lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.05, 0.12, 1.0))
 	lbl.add_theme_constant_override("outline_size", 3)
@@ -216,10 +222,11 @@ func _make_pips(cur: int, max_l: int) -> String:
 
 
 func _create_upgrade_card(
+	icon_tex: Texture2D,
 	accent: Color,
 	unlocked: bool,
 	title: String,
-	desc: String,
+	subtitle: String,
 	detail_line: String,
 	lvl_text: String,
 	btn_text: String,
@@ -241,62 +248,62 @@ func _create_upgrade_card(
 	card_style.content_margin_bottom = 8
 
 	var card := PanelContainer.new()
-	card.custom_minimum_size = Vector2(0, 78)
+	card.custom_minimum_size = Vector2(0, 96)
 	card.add_theme_stylebox_override("panel", card_style)
 
 	var hbox := HBoxContainer.new()
-	hbox.add_theme_constant_override("separation", 12)
+	hbox.add_theme_constant_override("separation", 14)
 	card.add_child(hbox)
 
-	var stripe := ColorRect.new()
-	stripe.custom_minimum_size = Vector2(6, 0)
-	stripe.color = accent if unlocked else Color(0.3, 0.32, 0.4, 0.5)
-	hbox.add_child(stripe)
+	var icon_frame := WeaponCatalog.build_item_icon_frame(icon_tex, accent, unlocked, Vector2(104, 68))
+	hbox.add_child(icon_frame)
 
 	var info_box := VBoxContainer.new()
 	info_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	info_box.add_theme_constant_override("separation", 2)
+	info_box.add_theme_constant_override("separation", 4)
 	hbox.add_child(info_box)
 
 	var title_lbl := Label.new()
 	title_lbl.text = title
-	title_lbl.add_theme_font_size_override("font_size", 15)
+	title_lbl.add_theme_font_size_override("font_size", 20)
 	title_lbl.add_theme_color_override("font_color", Color(0.92, 0.98, 1.0, 1.0) if unlocked else Color(0.55, 0.60, 0.68, 0.82))
 	title_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.06, 0.14, 1.0))
 	title_lbl.add_theme_constant_override("outline_size", 3)
 	info_box.add_child(title_lbl)
 
-	var desc_lbl := Label.new()
-	desc_lbl.text = desc
-	desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc_lbl.add_theme_font_size_override("font_size", 12)
-	desc_lbl.add_theme_color_override("font_color", Color(0.68, 0.86, 0.95, 0.95) if unlocked else Color(0.45, 0.50, 0.58, 0.78))
-	info_box.add_child(desc_lbl)
+	if not subtitle.is_empty():
+		var desc_lbl := Label.new()
+		desc_lbl.text = subtitle
+		desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		desc_lbl.add_theme_font_size_override("font_size", 16)
+		desc_lbl.add_theme_color_override("font_color", Color(0.68, 0.86, 0.95, 0.95) if unlocked else Color(0.45, 0.50, 0.58, 0.78))
+		info_box.add_child(desc_lbl)
 
 	if not detail_line.is_empty():
 		var det_lbl := Label.new()
 		det_lbl.text = detail_line
-		det_lbl.add_theme_font_size_override("font_size", 12)
+		det_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		det_lbl.add_theme_font_size_override("font_size", 16)
 		det_lbl.add_theme_color_override("font_color", accent if unlocked else Color(0.90, 0.68, 0.36, 0.88))
 		info_box.add_child(det_lbl)
 
 	var lvl_lbl := Label.new()
-	lvl_lbl.custom_minimum_size = Vector2(118, 0)
+	lvl_lbl.custom_minimum_size = Vector2(142, 0)
 	lvl_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lvl_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	lvl_lbl.text = lvl_text
-	lvl_lbl.add_theme_font_size_override("font_size", 13)
+	lvl_lbl.add_theme_font_size_override("font_size", 16)
 	lvl_lbl.add_theme_color_override("font_color", Color(0.48, 0.98, 0.84, 1.0) if unlocked else Color(0.55, 0.58, 0.64, 0.8))
 	lvl_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.06, 0.14, 1.0))
 	lvl_lbl.add_theme_constant_override("outline_size", 3)
 	hbox.add_child(lvl_lbl)
 
 	var upg_btn := Button.new()
-	upg_btn.custom_minimum_size = Vector2(158, 52)
+	upg_btn.custom_minimum_size = Vector2(176, 56)
 	upg_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	upg_btn.text = btn_text
-	upg_btn.add_theme_font_size_override("font_size", 14)
+	upg_btn.add_theme_font_size_override("font_size", 17)
 	upg_btn.disabled = btn_disabled
 	_style_upgrade_btn(upg_btn, accent, btn_text == "MAXED", btn_disabled)
 	if not btn_disabled:
@@ -329,21 +336,33 @@ func _populate_weapon_upgrades(pearls: int) -> void:
 		var accent: Color = cat_meta.get("accent", Color(0.4, 0.92, 1.0, 1.0))
 
 		var detail := ""
+		var is_laser := bool(eff.get("is_laser", false))
 		if maxed:
-			detail = "MAX! DMG: %d  |  Cooldown: %.2fs  |  Speed: %.0f" % [int(eff["damage"]), float(eff["fire_rate"]), float(eff["bullet_speed"])]
+			if is_laser:
+				detail = "MAX  •  DMG %d  •  Beam %.0fpx  •  Tembus %d+" % [int(eff["damage"]), float(eff.get("laser_max_beam_width", 44.0)), int(eff["pierce"])]
+			else:
+				var max_a := int(eff.get("max_ammo", -1))
+				var ammo_txt := "Mag %d (∞)" % int(eff.get("mag_size", 0)) if max_a < 0 else "Mag %d / Maks %d" % [int(eff.get("mag_size", 0)), max_a]
+				detail = "MAX  •  DMG %d  •  CD %.2fs  •  %s" % [int(eff["damage"]), float(eff["fire_rate"]), ammo_txt]
 		else:
 			var next_eff := WeaponCatalog.get_weapon_effective_stats(wid, lvl + 1)
-			detail = "DMG: %d → %d  |  Cooldown: %.2fs → %.2fs  |  Speed: %.0f → %.0f" % [
-				int(eff["damage"]), int(next_eff["damage"]),
-				float(eff["fire_rate"]), float(next_eff["fire_rate"]),
-				float(eff["bullet_speed"]), float(next_eff["bullet_speed"]),
-			]
+			if is_laser:
+				detail = "DMG %d → %d  •  Beam %.0f → %.0fpx" % [
+					int(eff["damage"]), int(next_eff["damage"]),
+					float(eff.get("laser_max_beam_width", 44.0)), float(next_eff.get("laser_max_beam_width", 44.0)),
+				]
+			else:
+				detail = "DMG %d → %d  •  CD %.2fs → %.2fs" % [
+					int(eff["damage"]), int(next_eff["damage"]),
+					float(eff["fire_rate"]), float(next_eff["fire_rate"]),
+				]
 
 		var card := _create_upgrade_card(
+			WeaponCatalog.get_weapon_icon(wid),
 			accent,
 			true,
 			"%s  [%s]" % [String(w["name"]), WeaponCatalog.get_category_name(w["category"])],
-			String(w["desc"]),
+			"",
 			detail,
 			"%s\nLv %d / %d" % [_make_pips(lvl, max_l), lvl, max_l],
 			"MAXED" if maxed else ("UP %d P" % cost),
@@ -353,14 +372,16 @@ func _populate_weapon_upgrades(pearls: int) -> void:
 		upgrade_list.add_child(card)
 
 	if not locked_list.is_empty():
-		upgrade_list.add_child(_make_section_header("SENJATA TERKUNCI (Beli terlebih dahulu di Battle Shop)", Color(0.75, 0.70, 0.52, 0.9)))
+		upgrade_list.add_child(_make_section_header("TERKUNCI — BELI DI BATTLE SHOP", Color(0.75, 0.70, 0.52, 0.9)))
 		for w in locked_list:
+			var wid: String = w["id"]
 			var card := _create_upgrade_card(
+				WeaponCatalog.get_weapon_icon(wid),
 				Color(0.4, 0.45, 0.55, 1.0),
 				false,
 				"%s  [%s]" % [String(w["name"]), WeaponCatalog.get_category_name(w["category"])],
-				String(w["desc"]),
-				"Beli senjata ini dulu di Battle Shop (%d Pearls) sebelum bisa di-upgrade." % int(w["cost"]),
+				"",
+				"Beli di Battle Shop (%d P)" % int(w["cost"]),
 				"TERKUNCI",
 				"BELI DI SHOP",
 				true,
@@ -370,7 +391,7 @@ func _populate_weapon_upgrades(pearls: int) -> void:
 
 
 func _populate_gear_upgrades(pearls: int) -> void:
-	upgrade_list.add_child(_make_section_header("UPGRADE BATTLE GEAR (Beli dulu di Battle Shop → Upgrade di sini)", Color(1.0, 0.86, 0.42, 1.0)))
+	upgrade_list.add_child(_make_section_header("UPGRADE BATTLE GEAR", Color(1.0, 0.86, 0.42, 1.0)))
 
 	for gear in WeaponCatalog.BATTLE_GEAR:
 		var gid: String = gear["id"]
@@ -382,11 +403,12 @@ func _populate_gear_upgrades(pearls: int) -> void:
 		var accent: Color = gear.get("accent", Color(1.0, 0.84, 0.40, 1.0))
 
 		var card := _create_upgrade_card(
+			WeaponCatalog.get_gear_icon(gid),
 			accent,
 			owned,
 			String(gear["name"]),
-			String(gear["desc"]),
-			("Efek meningkat di level berikutnya!" if not maxed else "Sudah mencapai level maksimal!") if owned else ("Beli dulu di Battle Shop (%d Pearls) untuk membuka upgrade." % int(gear["cost"])),
+			"",
+			String(gear["desc"]) if owned else ("Beli di Battle Shop (%d P)" % int(gear["cost"])),
 			("%s\nLv %d / %d" % [_make_pips(lvl, max_l), lvl, max_l]) if owned else "TERKUNCI",
 			("MAXED" if maxed else ("UP %d P" % cost)) if owned else "BELI DI SHOP",
 			(not owned) or maxed or (pearls < cost),
@@ -396,7 +418,7 @@ func _populate_gear_upgrades(pearls: int) -> void:
 
 
 func _populate_diver_upgrades(pearls: int) -> void:
-	upgrade_list.add_child(_make_section_header("UPGRADE PERMANEN KARAKTER (EXOSUIT CORE)", Color(0.72, 0.62, 1.0, 1.0)))
+	upgrade_list.add_child(_make_section_header("UPGRADE KARAKTER (EXOSUIT CORE)", Color(0.72, 0.62, 1.0, 1.0)))
 
 	for entry in DIVER_UPGRADE_CATALOG:
 		var id: String = entry["id"]
@@ -405,15 +427,18 @@ func _populate_diver_upgrades(pearls: int) -> void:
 		var maxed := lvl >= max_l
 		var cost := int(entry["base_cost"]) * (lvl + 1)
 		var accent: Color = entry.get("accent", Color(0.65, 0.58, 1.0, 1.0))
+		var icon_path := String(entry.get("icon_path", ""))
+		var icon_tex: Texture2D = load(icon_path) as Texture2D if (not icon_path.is_empty() and ResourceLoader.exists(icon_path)) else null
 
 		var card := _create_upgrade_card(
+			icon_tex,
 			accent,
 			true,
 			String(entry["name"]),
+			"",
 			String(entry["desc"]),
-			"Upgrade permanen aktif di seluruh lantai & mode permainan.",
 			"%s\nLv %d / %d" % [_make_pips(lvl, max_l), lvl, max_l],
-			"MAXED" if maxed else ("%d PEARLS" % cost),
+			"MAXED" if maxed else ("%d P" % cost),
 			maxed or (pearls < cost),
 			func(): _on_purchase_diver_upgrade(entry)
 		)

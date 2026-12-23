@@ -37,10 +37,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -530.0
-offset_top = -385.0
-offset_right = 530.0
-offset_bottom = 385.0
+offset_left = -600.0
+offset_top = -420.0
+offset_right = 600.0
+offset_bottom = 420.0
 grow_horizontal = 2
 grow_vertical = 2
 
@@ -57,26 +57,26 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_upg_panel")
 layout_mode = 0
 offset_left = 34.0
 offset_top = 18.0
-offset_right = 580.0
-offset_bottom = 66.0
+offset_right = 660.0
+offset_bottom = 70.0
 theme_override_colors/font_color = Color(0.90, 0.86, 1, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.14, 1)
 theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 32
 text = "ABYSSAL UPGRADE STATION"
 vertical_alignment = 1
 
 [node name="PearlBar" type="HBoxContainer" parent="CenterRoot/PanelFrame"]
 layout_mode = 0
-offset_left = 610.0
+offset_left = 680.0
 offset_top = 24.0
-offset_right = 964.0
-offset_bottom = 60.0
+offset_right = 1100.0
+offset_bottom = 64.0
 theme_override_constants/separation = 8
 alignment = 2
 
 [node name="PearlIcon" type="TextureRect" parent="CenterRoot/PanelFrame/PearlBar"]
-custom_minimum_size = Vector2(28, 28)
+custom_minimum_size = Vector2(32, 32)
 layout_mode = 2
 texture = ExtResource("3_pearl_tex")
 expand_mode = 1
@@ -87,16 +87,16 @@ layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.92, 0.45, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.16, 1)
 theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 22
 text = "Abyssal Pearls: 0"
 vertical_alignment = 1
 
 [node name="CloseButton" type="TextureButton" parent="CenterRoot/PanelFrame"]
 layout_mode = 0
-offset_left = 982.0
+offset_left = 1120.0
 offset_top = 14.0
-offset_right = 1044.0
-offset_bottom = 76.0
+offset_right = 1184.0
+offset_bottom = 78.0
 texture_normal = ExtResource("2_close_tex")
 texture_pressed = ExtResource("2_close_tex")
 texture_hover = ExtResource("2_close_tex")
@@ -106,65 +106,65 @@ stretch_mode = 5
 [node name="SubNoteLabel" type="Label" parent="CenterRoot/PanelFrame"]
 layout_mode = 0
 offset_left = 34.0
-offset_top = 66.0
-offset_right = 1026.0
-offset_bottom = 92.0
+offset_top = 72.0
+offset_right = 1166.0
+offset_bottom = 102.0
 theme_override_colors/font_color = Color(0.76, 0.72, 1, 0.95)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 16
 text = "Tingkatkan level Senjata dan Battle Gear yang sudah dibeli di Battle Shop, serta upgrade status permanen karaktermu!"
 
 [node name="TabsRow" type="HBoxContainer" parent="CenterRoot/PanelFrame"]
 layout_mode = 0
 offset_left = 34.0
-offset_top = 100.0
-offset_right = 1026.0
-offset_bottom = 142.0
+offset_top = 108.0
+offset_right = 1166.0
+offset_bottom = 156.0
 theme_override_constants/separation = 10
 
 [node name="TabWeaponsBtn" type="Button" parent="CenterRoot/PanelFrame/TabsRow"]
-custom_minimum_size = Vector2(0, 42)
+custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 19
 text = "UPGRADE SENJATA"
 
 [node name="TabGearItemsBtn" type="Button" parent="CenterRoot/PanelFrame/TabsRow"]
-custom_minimum_size = Vector2(0, 42)
+custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 19
 text = "UPGRADE GEAR"
 
 [node name="TabDiverBtn" type="Button" parent="CenterRoot/PanelFrame/TabsRow"]
-custom_minimum_size = Vector2(0, 42)
+custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 19
 text = "UPGRADE KARAKTER"
 
 [node name="ScrollContainer" type="ScrollContainer" parent="CenterRoot/PanelFrame"]
 layout_mode = 0
 offset_left = 34.0
-offset_top = 154.0
-offset_right = 1026.0
-offset_bottom = 710.0
+offset_top = 168.0
+offset_right = 1166.0
+offset_bottom = 774.0
 horizontal_scroll_mode = 0
 
 [node name="UpgradeList" type="VBoxContainer" parent="CenterRoot/PanelFrame/ScrollContainer"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/separation = 8
+theme_override_constants/separation = 10
 
 [node name="FeedbackLabel" type="Label" parent="CenterRoot/PanelFrame"]
 layout_mode = 0
 offset_left = 34.0
-offset_top = 720.0
-offset_right = 1026.0
-offset_bottom = 756.0
+offset_top = 784.0
+offset_right = 1166.0
+offset_bottom = 826.0
 theme_override_colors/font_color = Color(0.76, 0.90, 1, 0.96)
 theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.16, 1)
 theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 17
 text = "Pilih senjata, gear, atau status karakter yang ingin di-upgrade."
 horizontal_alignment = 1
 vertical_alignment = 1

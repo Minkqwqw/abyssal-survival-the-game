@@ -2,12 +2,15 @@ class_name BaseEnemy
 extends CharacterBody2D
 
 @export var speed: float = 110.0
-@export var max_health: int = 3
+@export var max_health: int = 55
 @export var contact_damage: int = 1
 @export var damage_cooldown: float = 0.8
 @export var knockback_strength: float = 100.0
 @export var currency_reward: int = 2
 @export var detection_range: float = 350.0
+@export var hp_bar_offset_y: float = -44.0
+@export var hp_bar_width: float = 52.0
+@export var hp_bar_height: float = 7.0
 
 @onready var sprite: Sprite2D = get_node_or_null("Sprite2D")
 @onready var hit_area: Area2D = get_node_or_null("HitArea")
@@ -24,6 +27,78 @@ var knockback: Vector2 = Vector2.ZERO
 var can_damage: bool = true
 var is_aggro: bool = false
 var _grace_active: bool = false
+var _hp_bar_node: Node2D = null
+
+
+class EnemyHealthBar extends Node2D:
+	var owner_enemy: BaseEnemy = null
+	var bar_width: float = 52.0
+	var bar_height: float = 7.0
+	var offset_y: float = -44.0
+	var _trail_ratio: float = 1.0
+	var _last_ratio: float = 1.0
+
+	func _ready() -> void:
+		top_level = true
+		z_index = 20
+
+	func _process(delta: float) -> void:
+		if owner_enemy == null or not is_instance_valid(owner_enemy):
+			queue_free()
+			return
+
+		var max_hp := maxi(1, owner_enemy.max_health)
+		var cur_hp := maxi(0, owner_enemy.current_health)
+		var ratio := clampf(float(cur_hp) / float(max_hp), 0.0, 1.0)
+
+		# Hanya tampil setelah musuh kena hit pertama & selama masih hidup
+		var should_show := cur_hp > 0 and cur_hp < max_hp and owner_enemy.visible
+		visible = should_show
+		if not should_show:
+			_last_ratio = ratio
+			_trail_ratio = ratio
+			return
+
+		global_position = owner_enemy.global_position + Vector2(0.0, offset_y)
+		modulate.a = clampf(owner_enemy.modulate.a, 0.0, 1.0)
+
+		if _trail_ratio > ratio:
+			_trail_ratio = move_toward(_trail_ratio, ratio, 0.9 * delta)
+		else:
+			_trail_ratio = ratio
+
+		if not is_equal_approx(_last_ratio, ratio) or _trail_ratio > ratio:
+			_last_ratio = ratio
+			queue_redraw()
+		elif _trail_ratio == ratio:
+			queue_redraw()
+
+	func _draw() -> void:
+		var half_w := bar_width * 0.5
+		var bg_rect := Rect2(-half_w - 1.5, -bar_height * 0.5 - 1.5, bar_width + 3.0, bar_height + 3.0)
+		var inner_rect := Rect2(-half_w, -bar_height * 0.5, bar_width, bar_height)
+
+		# Frame & background gelap
+		draw_rect(bg_rect, Color(0.02, 0.04, 0.08, 0.88), true)
+		draw_rect(inner_rect, Color(0.14, 0.06, 0.08, 0.92), true)
+
+		# Delayed white damage drain bar
+		if _trail_ratio > 0.0:
+			draw_rect(Rect2(-half_w, -bar_height * 0.5, bar_width * _trail_ratio, bar_height), Color(1.0, 0.92, 0.72, 0.88), true)
+
+		# Main HP fill (hijau-kuning-merah sesuai persentase darah)
+		var cur_ratio := clampf(float(maxi(0, owner_enemy.current_health)) / float(maxi(1, owner_enemy.max_health)), 0.0, 1.0)
+		if cur_ratio > 0.0:
+			var fill_col := Color(0.96, 0.24, 0.26, 1.0)
+			if cur_ratio > 0.55:
+				fill_col = Color(0.98, 0.34, 0.28, 1.0)
+			elif cur_ratio <= 0.25:
+				fill_col = Color(1.0, 0.16, 0.18, 1.0)
+			draw_rect(Rect2(-half_w, -bar_height * 0.5, bar_width * cur_ratio, bar_height), fill_col, true)
+			# Subtle top highlight
+			draw_rect(Rect2(-half_w, -bar_height * 0.5, bar_width * cur_ratio, 2.0), Color(1.0, 0.75, 0.72, 0.45), true)
+
+		draw_rect(bg_rect, Color(0.0, 0.0, 0.0, 0.95), false, 1.2)
 
 
 func _ready() -> void:
@@ -40,6 +115,21 @@ func _ready() -> void:
 	var stage = get_tree().current_scene
 	if stage and "combat_active" in stage and stage.combat_active:
 		is_aggro = true
+
+	_setup_health_bar()
+
+
+func _setup_health_bar() -> void:
+	if _hp_bar_node != null:
+		return
+	var bar := EnemyHealthBar.new()
+	bar.name = "EnemyHealthBar"
+	bar.owner_enemy = self
+	bar.bar_width = hp_bar_width
+	bar.bar_height = hp_bar_height
+	bar.offset_y = hp_bar_offset_y
+	add_child(bar)
+	_hp_bar_node = bar
 
 
 func aggro() -> void:

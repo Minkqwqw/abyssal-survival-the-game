@@ -40,7 +40,7 @@ const BITE_OFFSET_RIGHT := Vector2(75.0, 15.0)
 
 @export_group("Boss Settings")
 @export var boss_title: String = "THE LIGHT DECEIVER - ABYSSAL EMPEROR"
-@export var max_health: int = 75
+@export var max_health: int = 1100
 @export var speed: float = 115.0
 @export var contact_damage: int = 2
 @export var damage_cooldown: float = 0.8

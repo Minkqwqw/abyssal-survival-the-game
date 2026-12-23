@@ -15,6 +15,7 @@ const PEARL_TEX: Texture2D = preload("res://ui/main_menu/assets/pearl_orb.png")
 @onready var stats_label: Label = $CenterRoot/PanelBg/BodySplit/LeftProfileCol/StatsCard/StatsVBox/StatsLabel
 @onready var primary_option: OptionButton = $CenterRoot/PanelBg/BodySplit/LeftProfileCol/LoadoutCard/LoadoutVBox/PrimaryOption
 @onready var secondary_option: OptionButton = $CenterRoot/PanelBg/BodySplit/LeftProfileCol/LoadoutCard/LoadoutVBox/SecondaryOption
+@onready var loadout_vbox: VBoxContainer = $CenterRoot/PanelBg/BodySplit/LeftProfileCol/LoadoutCard/LoadoutVBox
 @onready var loadout_label: Label = $CenterRoot/PanelBg/BodySplit/LeftProfileCol/LoadoutCard/LoadoutVBox/LoadoutLabel
 @onready var swap_weapon_btn: Button = $CenterRoot/PanelBg/BodySplit/LeftProfileCol/LoadoutCard/LoadoutVBox/SwapWeaponBtn
 
@@ -32,6 +33,10 @@ var _paused_by_self: bool = false
 var _primary_option_ids: Array[String] = []
 var _secondary_option_ids: Array[String] = []
 var _updating_dropdowns: bool = false
+var _visual_loadout_root: VBoxContainer = null
+var _weapon_slots_row: HBoxContainer = null
+var _gear_slots_title: Label = null
+var _gear_slots_row: HBoxContainer = null
 
 
 func _ready() -> void:
@@ -75,18 +80,23 @@ func _ready() -> void:
 		if GameState.has_signal("loadout_changed") and not GameState.loadout_changed.is_connected(_refresh_all):
 			GameState.loadout_changed.connect(_refresh_all)
 
+	_setup_visual_loadout_ui()
 	_build_category_filters()
 	_select_tab("weapons")
+
+
+func _input(event: InputEvent) -> void:
+	if not visible:
+		return
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_TAB:
+		_close()
+		get_viewport().set_input_as_handled()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
 		return
 	if event.is_action_pressed("ui_cancel"):
-		_close()
-		get_viewport().set_input_as_handled()
-		return
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_I:
 		_close()
 		get_viewport().set_input_as_handled()
 
@@ -110,8 +120,8 @@ func _build_category_filters() -> void:
 		var btn := Button.new()
 		btn.text = f["label"]
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.custom_minimum_size = Vector2(0, 32)
-		btn.add_theme_font_size_override("font_size", 12)
+		btn.custom_minimum_size = Vector2(0, 38)
+		btn.add_theme_font_size_override("font_size", 14)
 		btn.pressed.connect(func():
 			_weapon_cat_filter = cid
 			_refresh_inventory_list()
@@ -198,6 +208,9 @@ func _style_option_btn(opt: OptionButton, accent: Color) -> void:
 	opt.add_theme_color_override("font_hover_color", Color(0.92, 0.98, 1.0, 1.0))
 	opt.add_theme_color_override("font_disabled_color", Color(0.62, 0.68, 0.74, 0.85))
 	opt.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	var popup := opt.get_popup()
+	if popup:
+		popup.add_theme_font_size_override("font_size", 15)
 
 
 func _refresh_all() -> void:
@@ -281,52 +294,252 @@ func _refresh_profile() -> void:
 	var pearl_pct := roundi((GameState.get_pearl_bonus_multiplier() - 1.0) * 100.0)
 	var fire_bonus_pct := roundi((1.0 - GameState.get_fire_rate_multiplier()) * 100.0)
 	var active_w := GameState.get_active_weapon_stats()
-	var total_dmg := int(active_w["damage"]) + GameState.get_attack_damage_bonus()
+	var total_dmg := GameState.apply_damage_upgrade(int(active_w["damage"]))
+	var dmg_extra := ""
+	if bool(active_w.get("is_laser", false)):
+		dmg_extra = "–%d (Charge)" % roundi(float(total_dmg) * float(active_w.get("laser_max_damage_mult", 5.0)))
+	elif int(active_w["pellets"]) > 1:
+		dmg_extra = " x%d" % int(active_w["pellets"])
+	elif int(active_w["burst_count"]) > 1:
+		dmg_extra = " x%d burst" % int(active_w["burst_count"])
+	var dmg_pct := roundi((GameState.get_attack_damage_multiplier() - 1.0) * 100.0)
 
 	if stats_label:
 		stats_label.text = (
-			"Max HP: %d    |    Move Speed: %.0f\n"
-			+ "Dash CD: %.2fs    |    Hit Immune: %.2fs\n"
-			+ "Fire Rate Mod: +%d%%    |    Bonus Pearls: +%d%%\n"
-			+ "Damage Aktif: %d%s    |    Peluru: %.0f px/s"
+			"Max HP: %d  |  Move Speed: %.0f\n"
+			+ "Dash CD: %.2fs  |  Hit Immune: %.2fs\n"
+			+ "Fire Rate: +%d%%  |  DMG: +%d%%  |  Pearls: +%d%%\n"
+			+ "DMG Aktif: %d%s  |  Peluru: %s"
 		) % [
 			max_hp,
 			move_spd,
 			dash_cd,
 			hit_imm,
 			fire_bonus_pct,
+			dmg_pct,
 			pearl_pct,
 			total_dmg,
-			(" x%d" % int(active_w["pellets"])) if int(active_w["pellets"]) > 1 else ((" x%d burst" % int(active_w["burst_count"])) if int(active_w["burst_count"]) > 1 else ""),
-			float(active_w["bullet_speed"]) + GameState.get_bullet_speed_bonus(),
+			dmg_extra,
+			"Instan (Laser)" if bool(active_w.get("is_laser", false)) else ("%.0f px/s" % (float(active_w["bullet_speed"]) + GameState.get_bullet_speed_bonus())),
 		]
 
 	_refresh_weapon_dropdowns()
+	_refresh_visual_loadout_ui()
 
 	if loadout_label:
-		var active_slot_text := "Primary" if GameState.active_weapon_slot == 0 else "Secondary"
-		var gear_names: Array[String] = []
-		for gid in GameState.equipped_gear:
-			if GameState.owns_gear(gid):
-				var g := WeaponCatalog.get_gear(gid)
-				gear_names.append("%s Lv.%d" % [String(g["name"]), GameState.get_gear_level(gid)])
-		var gear_line := ", ".join(gear_names) if not gear_names.is_empty() else "Belum ada gear terpasang"
-		var hint_line := "\nTip: Beli senjata baru di Battle Shop agar bisa dipilih di sini." if owned_w_count <= 1 else ""
-
-		loadout_label.text = (
-			"Slot Aktif: %s\n"
-			+ "Gear Aktif: %s%s"
-		) % [
-			active_slot_text,
-			gear_line,
-			hint_line,
-		]
+		loadout_label.visible = false
 
 	if swap_weapon_btn:
 		var can_swap := not GameState.equipped_secondary_weapon.is_empty() and GameState.owns_weapon(GameState.equipped_secondary_weapon)
 		swap_weapon_btn.disabled = not can_swap
 		swap_weapon_btn.text = "Tukar Senjata Aktif [Q]" if can_swap else "Pasang Secondary untuk [Q]"
 		_style_toggle_btn(swap_weapon_btn, can_swap, Color(0.45, 0.98, 0.78, 1.0))
+
+
+func _setup_visual_loadout_ui() -> void:
+	if loadout_vbox == null or _visual_loadout_root != null:
+		return
+	if loadout_label:
+		loadout_label.visible = false
+
+	_visual_loadout_root = VBoxContainer.new()
+	_visual_loadout_root.name = "VisualLoadoutSlots"
+	_visual_loadout_root.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_visual_loadout_root.add_theme_constant_override("separation", 4)
+
+	var w_title := Label.new()
+	w_title.text = "SENJATA TERPASANG"
+	w_title.add_theme_font_size_override("font_size", 14)
+	w_title.add_theme_color_override("font_color", Color(0.58, 0.90, 1.0, 0.95))
+	_visual_loadout_root.add_child(w_title)
+
+	_weapon_slots_row = HBoxContainer.new()
+	_weapon_slots_row.add_theme_constant_override("separation", 8)
+	_visual_loadout_root.add_child(_weapon_slots_row)
+
+	_gear_slots_title = Label.new()
+	_gear_slots_title.text = "BATTLE GEAR AKTIF (0 / 2)"
+	_gear_slots_title.add_theme_font_size_override("font_size", 14)
+	_gear_slots_title.add_theme_color_override("font_color", Color(1.0, 0.86, 0.45, 0.95))
+	_visual_loadout_root.add_child(_gear_slots_title)
+
+	_gear_slots_row = HBoxContainer.new()
+	_gear_slots_row.add_theme_constant_override("separation", 8)
+	_visual_loadout_root.add_child(_gear_slots_row)
+
+	loadout_vbox.add_child(_visual_loadout_root)
+	if swap_weapon_btn and swap_weapon_btn.get_parent() == loadout_vbox:
+		loadout_vbox.move_child(_visual_loadout_root, swap_weapon_btn.get_index())
+
+
+func _make_visual_slot_card(slot_tag: String, tex: Texture2D, item_name: String, badge_text: String, accent: Color, active_highlight: bool, on_click: Callable = Callable()) -> PanelContainer:
+	var card := PanelContainer.new()
+	card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	card.custom_minimum_size = Vector2(0, 78)
+
+	var sb := StyleBoxFlat.new()
+	var filled := tex != null
+	if filled and active_highlight:
+		sb.bg_color = Color(accent.r * 0.16, accent.g * 0.20, accent.b * 0.24, 0.95)
+		sb.border_color = accent.lightened(0.15)
+	elif filled:
+		sb.bg_color = Color(0.03, 0.08, 0.14, 0.92)
+		sb.border_color = Color(accent.r, accent.g, accent.b, 0.72)
+	else:
+		sb.bg_color = Color(0.02, 0.05, 0.09, 0.72)
+		sb.border_color = Color(0.26, 0.34, 0.44, 0.55)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(8)
+	sb.content_margin_left = 8
+	sb.content_margin_right = 8
+	sb.content_margin_top = 5
+	sb.content_margin_bottom = 5
+	card.add_theme_stylebox_override("panel", sb)
+
+	var vbox := VBoxContainer.new()
+	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	vbox.add_theme_constant_override("separation", 2)
+	card.add_child(vbox)
+
+	var top_row := HBoxContainer.new()
+	vbox.add_child(top_row)
+
+	var tag_lbl := Label.new()
+	tag_lbl.text = slot_tag
+	tag_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tag_lbl.add_theme_font_size_override("font_size", 12)
+	tag_lbl.add_theme_color_override("font_color", accent if filled else Color(0.55, 0.64, 0.74, 0.85))
+	top_row.add_child(tag_lbl)
+
+	if not badge_text.is_empty():
+		var b_lbl := Label.new()
+		b_lbl.text = badge_text
+		b_lbl.add_theme_font_size_override("font_size", 12)
+		b_lbl.add_theme_color_override("font_color", Color(0.55, 1.0, 0.82, 1.0) if active_highlight else Color(0.84, 0.94, 1.0, 0.92))
+		top_row.add_child(b_lbl)
+
+	if filled:
+		var icon := TextureRect.new()
+		icon.texture = tex
+		icon.custom_minimum_size = Vector2(0, 30)
+		icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		vbox.add_child(icon)
+
+		var name_lbl := Label.new()
+		name_lbl.text = item_name
+		name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		name_lbl.clip_text = true
+		name_lbl.add_theme_font_size_override("font_size", 13)
+		name_lbl.add_theme_color_override("font_color", Color(0.92, 0.98, 1.0, 0.98))
+		vbox.add_child(name_lbl)
+	else:
+		var empty_lbl := Label.new()
+		empty_lbl.text = "— KOSONG —"
+		empty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		empty_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		empty_lbl.custom_minimum_size = Vector2(0, 44)
+		empty_lbl.add_theme_font_size_override("font_size", 13)
+		empty_lbl.add_theme_color_override("font_color", Color(0.45, 0.54, 0.64, 0.78))
+		vbox.add_child(empty_lbl)
+
+	if filled and on_click.is_valid():
+		var click_btn := Button.new()
+		click_btn.flat = true
+		click_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		click_btn.tooltip_text = "Klik untuk melepas %s" % item_name
+		click_btn.set_anchors_preset(Control.PRESET_FULL_RECT)
+		click_btn.pressed.connect(on_click)
+		card.add_child(click_btn)
+
+	return card
+
+
+func _refresh_visual_loadout_ui() -> void:
+	if not is_instance_valid(GameState) or _weapon_slots_row == null or _gear_slots_row == null:
+		return
+
+	for c in _weapon_slots_row.get_children():
+		c.queue_free()
+	for c in _gear_slots_row.get_children():
+		c.queue_free()
+
+	# 2 Visual Weapon Slots (Primary & Secondary)
+	var prim_id := GameState.equipped_primary_weapon
+	var prim_w := WeaponCatalog.get_weapon(prim_id)
+	var prim_cat: Dictionary = WeaponCatalog.CATEGORY_META.get(prim_w["category"], {})
+	var prim_accent: Color = prim_cat.get("accent", Color(0.38, 0.96, 1.0, 1.0))
+	var prim_badge := "Lv.%d%s" % [GameState.get_weapon_level(prim_id), " ★" if GameState.active_weapon_slot == 0 else ""]
+	_weapon_slots_row.add_child(_make_visual_slot_card(
+		"PRIMARY",
+		WeaponCatalog.get_weapon_icon(prim_id),
+		String(prim_w["name"]),
+		prim_badge,
+		prim_accent,
+		GameState.active_weapon_slot == 0
+	))
+
+	var sec_id := GameState.equipped_secondary_weapon
+	var has_sec := not sec_id.is_empty() and GameState.owns_weapon(sec_id)
+	if has_sec:
+		var sec_w := WeaponCatalog.get_weapon(sec_id)
+		var sec_cat: Dictionary = WeaponCatalog.CATEGORY_META.get(sec_w["category"], {})
+		var sec_accent: Color = sec_cat.get("accent", Color(1.0, 0.84, 0.42, 1.0))
+		var sec_badge := "Lv.%d%s" % [GameState.get_weapon_level(sec_id), " ★" if GameState.active_weapon_slot == 1 else ""]
+		_weapon_slots_row.add_child(_make_visual_slot_card(
+			"SECONDARY [Q]",
+			WeaponCatalog.get_weapon_icon(sec_id),
+			String(sec_w["name"]),
+			sec_badge,
+			sec_accent,
+			GameState.active_weapon_slot == 1
+		))
+	else:
+		_weapon_slots_row.add_child(_make_visual_slot_card(
+			"SECONDARY [Q]",
+			null,
+			"",
+			"",
+			Color(1.0, 0.84, 0.42, 1.0),
+			false
+		))
+
+	# 2 Visual Battle Gear Slots (Max 2!)
+	var valid_gear: Array[String] = []
+	for gid in GameState.equipped_gear:
+		if GameState.owns_gear(gid) and valid_gear.size() < GameState.MAX_EQUIPPED_GEAR:
+			valid_gear.append(gid)
+
+	if _gear_slots_title:
+		_gear_slots_title.text = "BATTLE GEAR AKTIF  (%d / %d)  •  Klik slot untuk lepas" % [valid_gear.size(), GameState.MAX_EQUIPPED_GEAR]
+
+	for i in range(GameState.MAX_EQUIPPED_GEAR):
+		if i < valid_gear.size():
+			var gid := valid_gear[i]
+			var g := WeaponCatalog.get_gear(gid)
+			var g_accent: Color = g.get("accent", Color(1.0, 0.85, 0.40, 1.0))
+			var g_lvl := GameState.get_gear_level(gid)
+			_gear_slots_row.add_child(_make_visual_slot_card(
+				"GEAR %d" % (i + 1),
+				WeaponCatalog.get_gear_icon(gid),
+				String(g["name"]),
+				"Lv.%d ✕" % g_lvl,
+				g_accent,
+				true,
+				func():
+					GameState.toggle_gear_equipped(gid)
+					_set_feedback("%s dilepas dari slot gear." % String(g["name"]), Color(0.85, 0.92, 1.0, 1.0))
+			))
+		else:
+			_gear_slots_row.add_child(_make_visual_slot_card(
+				"GEAR %d" % (i + 1),
+				null,
+				"",
+				"",
+				Color(1.0, 0.85, 0.40, 1.0),
+				false
+			))
 
 
 func _refresh_weapon_dropdowns() -> void:
@@ -419,7 +632,7 @@ func _make_card_style(owned: bool, highlighted: bool = false, accent: Color = Co
 func _add_section_header(text: String, color: Color) -> void:
 	var lbl := Label.new()
 	lbl.text = text
-	lbl.add_theme_font_size_override("font_size", 13)
+	lbl.add_theme_font_size_override("font_size", 17)
 	lbl.add_theme_color_override("font_color", color)
 	inventory_list.add_child(lbl)
 
@@ -467,66 +680,66 @@ func _add_weapon_card(w: Dictionary, owned: bool) -> void:
 	hbox.add_theme_constant_override("separation", 12)
 	card.add_child(hbox)
 
-	# Color indicator bar
-	var stripe := ColorRect.new()
-	stripe.custom_minimum_size = Vector2(6, 0)
-	stripe.color = w["weapon_color"] if owned else Color(0.3, 0.35, 0.4, 0.6)
-	hbox.add_child(stripe)
+	# Weapon sprite thumbnail
+	var icon_frame := WeaponCatalog.build_item_icon_frame(WeaponCatalog.get_weapon_icon(wid), accent, owned, Vector2(104, 68))
+	hbox.add_child(icon_frame)
 
 	var info := VBoxContainer.new()
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.add_theme_constant_override("separation", 2)
+	info.alignment = BoxContainer.ALIGNMENT_CENTER
+	info.add_theme_constant_override("separation", 4)
 	hbox.add_child(info)
 
 	var eff := WeaponCatalog.get_weapon_effective_stats(wid, maxi(1, lvl))
 	var title_lbl := Label.new()
-	var lv_tag := "  [Lv %d / %d]" % [lvl, WeaponCatalog.WEAPON_MAX_LEVEL] if owned else "  [TERKUNCI]"
+	var lv_tag := "  [Lv.%d]" % lvl if owned else "  [TERKUNCI]"
 	title_lbl.text = "%s  (%s)%s" % [String(w["name"]), WeaponCatalog.get_category_name(w["category"]), lv_tag]
-	title_lbl.add_theme_font_size_override("font_size", 15)
+	title_lbl.add_theme_font_size_override("font_size", 19)
 	title_lbl.add_theme_color_override("font_color", Color(0.92, 0.99, 1.0, 1.0) if owned else Color(0.55, 0.62, 0.68, 0.85))
 	info.add_child(title_lbl)
 
-	var desc_lbl := Label.new()
-	desc_lbl.text = String(w["desc"])
-	desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc_lbl.add_theme_font_size_override("font_size", 12)
-	desc_lbl.add_theme_color_override("font_color", Color(0.68, 0.86, 0.94, 0.95) if owned else Color(0.45, 0.52, 0.58, 0.8))
-	info.add_child(desc_lbl)
-
-	var specials: Array[String] = []
-	if int(eff["pellets"]) > 1:
-		specials.append("%d Peluru" % int(eff["pellets"]))
-	if int(eff["burst_count"]) > 1:
-		specials.append("%dx Burst" % int(eff["burst_count"]))
-	if int(eff["pierce"]) > 0:
-		specials.append("Tembus %d" % int(eff["pierce"]))
-	if float(eff["splash_radius"]) > 0.0:
-		specials.append("AoE %.0fpx" % float(eff["splash_radius"]))
-	var spec_str := "  |  " + ", ".join(specials) if not specials.is_empty() else ""
+	var stat_parts: Array[String] = []
+	if bool(eff.get("is_laser", false)):
+		var max_dmg := roundi(float(eff["damage"]) * float(eff.get("laser_max_damage_mult", 4.0)))
+		stat_parts.append("DMG %d–%d" % [int(eff["damage"]), max_dmg])
+		stat_parts.append("Charge %.0fs" % float(eff.get("laser_max_charge_time", 3.0)))
+		stat_parts.append("Tembus %d+" % int(eff["pierce"]))
+		stat_parts.append("Overheat %.0fs" % float(eff.get("laser_overheat_cooldown", 12.0)))
+	else:
+		stat_parts.append("DMG %d" % int(eff["damage"]))
+		if int(eff.get("mag_size", 0)) > 0:
+			var max_a := int(eff.get("max_ammo", -1))
+			if max_a < 0:
+				stat_parts.append("Mag %d (∞)" % int(eff.get("mag_size", 0)))
+			else:
+				stat_parts.append("Mag %d / Maks %d" % [int(eff.get("mag_size", 0)), max_a])
+		stat_parts.append("CD %.2fs" % float(eff["fire_rate"]))
+		if int(eff["pellets"]) > 1:
+			stat_parts.append("%dx Peluru" % int(eff["pellets"]))
+		if int(eff["pierce"]) > 0:
+			stat_parts.append("Tembus %d" % int(eff["pierce"]))
+		if float(eff["splash_radius"]) > 0.0:
+			stat_parts.append("AoE %.0fpx" % float(eff["splash_radius"]))
 
 	var stat_lbl := Label.new()
-	stat_lbl.text = "DMG: %d  |  Cooldown: %.2fs  |  Speed: %.0f%s" % [
-		int(eff["damage"]),
-		float(eff["fire_rate"]),
-		float(eff["bullet_speed"]),
-		spec_str,
-	]
-	stat_lbl.add_theme_font_size_override("font_size", 12)
-	stat_lbl.add_theme_color_override("font_color", accent if owned else Color(0.42, 0.48, 0.55, 0.75))
+	stat_lbl.text = "  •  ".join(stat_parts)
+	stat_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	stat_lbl.add_theme_font_size_override("font_size", 15)
+	stat_lbl.add_theme_color_override("font_color", accent if owned else Color(0.45, 0.50, 0.58, 0.78))
 	info.add_child(stat_lbl)
 
 	var actions := VBoxContainer.new()
 	actions.alignment = BoxContainer.ALIGNMENT_CENTER
-	actions.custom_minimum_size = Vector2(162, 0)
-	actions.add_theme_constant_override("separation", 5)
+	actions.custom_minimum_size = Vector2(182, 0)
+	actions.add_theme_constant_override("separation", 6)
 	hbox.add_child(actions)
 
 	if owned:
 		var p_btn := Button.new()
 		p_btn.text = "✓ PRIMARY" if is_primary else "PILIH PRIMARY"
 		p_btn.disabled = is_primary
-		p_btn.custom_minimum_size = Vector2(158, 32)
-		p_btn.add_theme_font_size_override("font_size", 12)
+		p_btn.custom_minimum_size = Vector2(178, 36)
+		p_btn.add_theme_font_size_override("font_size", 14)
 		_style_toggle_btn(p_btn, is_primary, Color(0.38, 0.96, 1.0, 1.0))
 		p_btn.pressed.connect(func():
 			if GameState.equip_primary_weapon(wid):
@@ -537,8 +750,8 @@ func _add_weapon_card(w: Dictionary, owned: bool) -> void:
 		var s_btn := Button.new()
 		s_btn.text = "✓ SECONDARY (Lepas)" if is_secondary else "PILIH SECONDARY"
 		s_btn.disabled = is_primary
-		s_btn.custom_minimum_size = Vector2(158, 32)
-		s_btn.add_theme_font_size_override("font_size", 12)
+		s_btn.custom_minimum_size = Vector2(178, 36)
+		s_btn.add_theme_font_size_override("font_size", 14)
 		_style_toggle_btn(s_btn, is_secondary, Color(1.0, 0.84, 0.42, 1.0))
 		s_btn.pressed.connect(func():
 			if is_secondary:
@@ -552,7 +765,7 @@ func _add_weapon_card(w: Dictionary, owned: bool) -> void:
 		var lock_lbl := Label.new()
 		lock_lbl.text = "TERKUNCI\nBeli di Battle Shop\n(%d Pearls)" % int(w["cost"])
 		lock_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		lock_lbl.add_theme_font_size_override("font_size", 12)
+		lock_lbl.add_theme_font_size_override("font_size", 14)
 		lock_lbl.add_theme_color_override("font_color", Color(0.95, 0.75, 0.42, 0.9))
 		actions.add_child(lock_lbl)
 
@@ -560,6 +773,10 @@ func _add_weapon_card(w: Dictionary, owned: bool) -> void:
 
 
 func _populate_gear_tab() -> void:
+	var eq_count := GameState.equipped_gear.size()
+	var max_eq := GameState.MAX_EQUIPPED_GEAR
+	_add_section_header("BATTLE GEAR TERPASANG: %d / %d (MAKSIMAL %d SLOT)" % [eq_count, max_eq, max_eq], Color(1.0, 0.86, 0.42, 1.0))
+
 	for gear in WeaponCatalog.BATTLE_GEAR:
 		var gid: String = gear["id"]
 		var owned := GameState.owns_gear(gid)
@@ -574,42 +791,50 @@ func _populate_gear_tab() -> void:
 		hbox.add_theme_constant_override("separation", 12)
 		card.add_child(hbox)
 
-		var stripe := ColorRect.new()
-		stripe.custom_minimum_size = Vector2(6, 0)
-		stripe.color = accent if owned else Color(0.3, 0.35, 0.4, 0.6)
-		hbox.add_child(stripe)
+		var icon_frame := WeaponCatalog.build_item_icon_frame(WeaponCatalog.get_gear_icon(gid), accent, owned, Vector2(104, 68))
+		hbox.add_child(icon_frame)
 
 		var info := VBoxContainer.new()
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		info.add_theme_constant_override("separation", 3)
+		info.alignment = BoxContainer.ALIGNMENT_CENTER
+		info.add_theme_constant_override("separation", 4)
 		hbox.add_child(info)
 
 		var title_lbl := Label.new()
-		var status_tag := "  [Lv %d / %d]" % [lvl, int(gear["max_level"])] if owned else "  [TERKUNCI]"
+		var status_tag := "  [Lv.%d/%d]" % [lvl, int(gear["max_level"])] if owned else "  [TERKUNCI]"
 		title_lbl.text = "%s%s" % [String(gear["name"]), status_tag]
-		title_lbl.add_theme_font_size_override("font_size", 15)
+		title_lbl.add_theme_font_size_override("font_size", 19)
 		title_lbl.add_theme_color_override("font_color", Color(0.92, 0.99, 1.0, 1.0) if owned else Color(0.55, 0.62, 0.68, 0.85))
 		info.add_child(title_lbl)
 
 		var desc_lbl := Label.new()
 		desc_lbl.text = String(gear["desc"])
 		desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		desc_lbl.add_theme_font_size_override("font_size", 12)
-		desc_lbl.add_theme_color_override("font_color", Color(0.68, 0.86, 0.94, 0.95) if owned else Color(0.45, 0.52, 0.58, 0.8))
+		desc_lbl.add_theme_font_size_override("font_size", 15)
+		desc_lbl.add_theme_color_override("font_color", accent if owned else Color(0.45, 0.52, 0.58, 0.8))
 		info.add_child(desc_lbl)
 
 		var action_box := VBoxContainer.new()
 		action_box.alignment = BoxContainer.ALIGNMENT_CENTER
-		action_box.custom_minimum_size = Vector2(158, 0)
+		action_box.custom_minimum_size = Vector2(182, 0)
 		hbox.add_child(action_box)
 
 		if owned:
+			var slots_full := (not equipped) and (GameState.equipped_gear.size() >= GameState.MAX_EQUIPPED_GEAR)
 			var toggle_btn := Button.new()
-			toggle_btn.text = "TERPASANG ✓" if equipped else "PASANG GEAR"
-			toggle_btn.custom_minimum_size = Vector2(150, 38)
-			toggle_btn.add_theme_font_size_override("font_size", 13)
-			_style_toggle_btn(toggle_btn, equipped, accent)
+			if equipped:
+				toggle_btn.text = "TERPASANG ✓"
+			elif slots_full:
+				toggle_btn.text = "SLOT PENUH (2/2)"
+			else:
+				toggle_btn.text = "PASANG GEAR"
+			toggle_btn.custom_minimum_size = Vector2(178, 42)
+			toggle_btn.add_theme_font_size_override("font_size", 15)
+			_style_toggle_btn(toggle_btn, equipped, Color(0.55, 0.58, 0.65, 1.0) if slots_full else accent)
 			toggle_btn.pressed.connect(func():
+				if slots_full:
+					_set_feedback("Maksimal %d Battle Gear! Lepas salah satu gear terlebih dahulu." % GameState.MAX_EQUIPPED_GEAR, Color(1.0, 0.72, 0.35, 1.0))
+					return
 				var now_on := GameState.toggle_gear_equipped(gid)
 				_set_feedback(
 					"%s %s!" % [String(gear["name"]), "dipasang" if now_on else "dilepas"],
@@ -621,7 +846,7 @@ func _populate_gear_tab() -> void:
 			var lock_lbl := Label.new()
 			lock_lbl.text = "Beli di\nBattle Shop\n(%d Pearls)" % int(gear["cost"])
 			lock_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			lock_lbl.add_theme_font_size_override("font_size", 12)
+			lock_lbl.add_theme_font_size_override("font_size", 14)
 			lock_lbl.add_theme_color_override("font_color", Color(0.95, 0.75, 0.42, 0.9))
 			action_box.add_child(lock_lbl)
 

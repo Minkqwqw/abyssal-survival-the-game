@@ -2,16 +2,16 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dmsvov12bw2tl"
-path="res://.godot/imported/bullet.png-ce51351c7b4066dc8ae194df534317f6.ctex"
+uid="uid://bybqestbm0wam"
+path="res://.godot/imported/bazooka_shark_sheet.png-46060851bf0dfe5ede4614bc770569a3.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://player/weapons/bullet.png"
-dest_files=["res://.godot/imported/bullet.png-ce51351c7b4066dc8ae194df534317f6.ctex"]
+source_file="res://player/weapons/sprites/bazooka_shark_sheet.png"
+dest_files=["res://.godot/imported/bazooka_shark_sheet.png-46060851bf0dfe5ede4614bc770569a3.ctex"]
 
 [params]
 

@@ -148,29 +148,38 @@ default_color = Color(0.4, 0.42, 0.46, 1)
 shape = SubResource("RectangleShape2D_portal")
 
 [node name="TitleLabel" type="Label" parent="."]
-offset_left = -95.0
-offset_top = -92.0
-offset_right = 95.0
-offset_bottom = -65.0
+offset_left = -140.0
+offset_top = -96.0
+offset_right = 140.0
+offset_bottom = -64.0
+theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.1, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 20
 text = "EXIT PORTAL"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="StatusLabel" type="Label" parent="."]
-offset_left = -85.0
-offset_top = -14.0
-offset_right = 85.0
-offset_bottom = 14.0
+offset_left = -110.0
+offset_top = -16.0
+offset_right = 110.0
+offset_bottom = 16.0
+theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.1, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 19
 text = "LOCKED"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="PromptLabel" type="Label" parent="."]
 visible = false
-offset_left = -120.0
+offset_left = -180.0
 offset_top = 66.0
-offset_right = 120.0
-offset_bottom = 92.0
+offset_right = 180.0
+offset_bottom = 100.0
+theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.1, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 20
 text = "[E] Enter"
 horizontal_alignment = 1
 vertical_alignment = 1

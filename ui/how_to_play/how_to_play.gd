@@ -5,38 +5,88 @@ signal menu_closed
 const PAGES: Array[Dictionary] = [
 	{
 		"tab": "KONTROL",
-		"title": "KONTROL DASAR PENYELAM",
+		"title": "KONTROL DASAR",
 		"sections": [
-			{"head": "Pergerakan & Menghindar", "body": "• [W A S D] — Bergerak ke 4 arah di arena bawah laut.\n• [SPACE] — Hydro Dash: melesat cepat, kebal serangan, dan menembus musuh selama dash.\n• Berjalan mundur (backpedal) sambil membidik membuat gerakan sedikit lebih lambat."},
-			{"head": "Bidikan & Persenjataan", "body": "• [Mouse / Crosshair] — Arahkan kursor crosshair untuk membidik target secara presisi.\n• [Klik Kiri] — Menembakkan senjata aktif (tahan untuk tembakan beruntun).\n• [Q] — Tukar cepat antara Senjata Utama (Primary) dan Senjata Cadangan (Secondary)."},
-			{"head": "Interaksi & Menu", "body": "• [E] — Berinteraksi di Lobby (Lift Lab, Battle Shop, Upgrade Station) & Exit Door.\n• [I] — Buka halaman Profile & Inventory saat berada di Lobby untuk mengatur senjata dan gear.\n• [ESC] — Buka Pause / Lobby Menu atau tutup jendela aktif."},
+			{
+				"head": "Gerak & Menghindar",
+				"body": "• [W A S D] — Bergerak 4 arah.\n• [SPACE] — Hydro Dash (kebal serangan & menembus musuh).",
+			},
+			{
+				"head": "Bidikan & Senjata",
+				"body": "• [Mouse + Klik Kiri] — Bidik & tembak (Laser: tahan klik hingga 3 detik).\n• [R] — Reload manual   •   [Q] — Tukar Primary / Secondary.",
+			},
+			{
+				"head": "Interaksi & Menu",
+				"body": "• [E] — Interaksi Lift, Battle Shop, Upgrade Station, & Pintu Keluar.\n• [TAB] — Profile & Inventory   •   [ESC] — Pause / Tutup menu.",
+			},
 		],
 	},
 	{
-		"tab": "PERTEMPURAN",
-		"title": "ALUR STAGE, MUSUH & BOSS",
+		"tab": "SENJATA",
+		"title": "PELURU & SENJATA",
 		"sections": [
-			{"head": "Struktur 5 Level Kedalaman", "body": "• Masuki Lift Laboratorium di utara Lobby untuk memilih Level (Kedalaman -200m hingga -2.000m).\n• Setiap Level terdiri dari 3 Stage: Stage 1 & 2 adalah pertempuran wave, Stage 3 adalah Boss Fight.\n• Lewati garis pemicu kuning di arena untuk memulai pertempuran. Gelombang musuh baru muncul setiap 6–8 detik."},
-			{"head": "Peringatan Darah Sekarat", "body": "• Saat HP kamu kritis (1 HP atau <= 30%), tepi kamera akan menyala AURA MERAH berdenyut.\n• Segera hindari serangan menggunakan Hydro Dash [SPACE] dan jaga jarak dari musuh!"},
-			{"head": "Boss Fase 2 & Status IMMUNE", "body": "• Ketika HP Boss turun mencapai 50%, Boss akan bergerak ke tengah arena untuk masuk ke FASE 2.\n• Selama transisi Fase 2, Boss berstatus IMMUNE (KEBAL) — ditandai perisai emas & banner peringatan.\n• Simpan seranganmu, jauhi zona bahaya, lalu serang kembali begitu perisai kebalnya menghilang!"},
+			{
+				"head": "Batas Peluru Saat Battle",
+				"body": "• Pistol: Mag 7 — Peluru cadangan ∞ (tak terbatas).\n• SMG: Mag 30 / Maks 240   •   Shotgun: Mag 8 / Maks 60.\n• Sniper: Mag 5 / Maks 30   •   Bazooka: Mag 1 / Maks 12 (ledakan AoE besar).",
+			},
+			{
+				"head": "Photon Laser (Charge & Overheat)",
+				"body": "• Tahan klik hingga 3 detik untuk damage & lebar sinar lebih besar (gerak melambat).\n• Dipakai terus-menerus memicu Overheat (cooldown 12 detik).",
+			},
+			{
+				"head": "Isi Ulang Otomatis",
+				"body": "• Semua peluru terisi penuh saat memulai Level baru atau kembali ke Lobby.",
+			},
 		],
 	},
 	{
-		"tab": "SHOP & UPGRADE",
-		"title": "SISTEM BELANJA, INVENTORY & UPGRADE",
+		"tab": "BATTLE",
+		"title": "STAGE, MUSUH & BOSS",
 		"sections": [
-			{"head": "1. Battle Shop (Reaktor Kanan Lobby)", "body": "• Kumpulkan Abyssal Pearls dari musuh dan Boss yang dikalahkan.\n• Beli berbagai senjata laut modern (Pulse Rifle, Hydro Shotgun, Harpoon Railgun, Depth Launcher).\n• Beli juga Battle Gear permanen untuk memperkuat karaktermu."},
-			{"head": "2. Profile & Inventory (Tombol [I] di Lobby)", "body": "• Lihat profil penyelam, statistik tempur lengkap, dan seluruh koleksi yang kamu miliki.\n• Pasang Senjata Primary & Secondary (tukar cepat [Q]), serta aktifkan/nonaktifkan Battle Gear."},
-			{"head": "3. Upgrade Station (Stasiun Kiri Lobby)", "body": "• Senjata dan Gear yang SUDAH DIBELI di Battle Shop dapat ditingkatkan hingga Lv 5 di sini!\n• Kamu juga bisa meng-upgrade status dasar karakter (Max HP, Dash, Speed, Damage, Bullet Speed)."},
+			{
+				"head": "5 Level Kedalaman (-200m s/d -2.000m)",
+				"body": "• Masuk Lift di utara Lobby untuk memilih Level.\n• Tiap Level berisi 3 Stage: Stage 1–2 wave musuh, Stage 3 Boss Fight.",
+			},
+			{
+				"head": "HP Kritis & Damage",
+				"body": "• Tepi layar menyala merah berdenyut saat HP kritis (1 HP atau ≤ 30%).\n• Musuh menampilkan HP bar serta angka damage saat terkena serangan.",
+			},
+			{
+				"head": "Boss Fase 2 (IMMUNE)",
+				"body": "• Di 50% HP, Boss masuk Fase 2 dan sementara KEBAL (perisai emas).\n• Fokus menghindar dulu, lalu serang kembali setelah perisai hilang.",
+			},
+		],
+	},
+	{
+		"tab": "SHOP & GEAR",
+		"title": "SHOP, INVENTORY & UPGRADE",
+		"sections": [
+			{
+				"head": "1. Battle Shop (Kanan Lobby)",
+				"body": "• Kumpulkan Abyssal Pearls dari musuh & Boss untuk beli 6 senjata dan Battle Gear.",
+			},
+			{
+				"head": "2. Profile & Inventory [TAB]",
+				"body": "• Atur Senjata Primary & Secondary, lalu pasang maksimal 2 Battle Gear aktif.",
+			},
+			{
+				"head": "3. Upgrade Station (Kiri Lobby)",
+				"body": "• Tingkatkan level Senjata, Gear, dan status karakter hingga Lv 5.",
+			},
 		],
 	},
 	{
 		"tab": "DIFFICULTY",
-		"title": "TINGKAT KESULITAN (DIFFICULTY)",
+		"title": "TINGKAT KESULITAN",
 		"sections": [
-			{"head": "NORMAL — Standar Eksplorasi", "body": "Enemy HP x1.0 | Damage x1.0 | Speed x1.0 | Jumlah x1.0 | Pearls x1.0 (100%)\nPengalaman seimbang untuk menjelajahi semua lantai dan mengumpulkan Pearls secara optimal."},
-			{"head": "HARD — Penyelam Berpengalaman", "body": "Enemy HP x1.5 | Damage x1.5 | Speed x1.15 | Jumlah x1.25 | Pearls x0.5 (50%)\nMusuh jauh lebih kuat, cepat, dan ramai. Membutuhkan pengaturan loadout senjata & gear yang matang."},
-			{"head": "NIGHTMARE — Kedalaman Hadal Ekstrem", "body": "Enemy HP x2.0 | Damage x2.0 | Speed x1.3 | Jumlah x1.5 | Pearls x0.25 (25%)\nTantangan tertinggi dengan serangan musuh 2x lebih mematikan dan Pearls sangat langka."},
+			{
+				"head": "Pilihan Mode",
+				"body": "• NORMAL — HP x1.0  |  DMG x1.0  |  Speed x1.0 (Seimbang).\n• HARD — HP x1.5  |  DMG x1.5  |  Speed x1.15 (Menantang).\n• NIGHTMARE — HP x2.0  |  DMG x2.0  |  Speed x1.3 (Ekstrem).",
+			},
+			{
+				"head": "Terkunci Per Save Slot",
+				"body": "• Difficulty dipilih saat membuat Save Slot baru dan tidak bisa diubah.\n• Buat Save Slot baru jika ingin bermain di tingkat kesulitan lain.",
+			},
 		],
 	},
 ]
@@ -57,10 +107,16 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if close_btn:
 		close_btn.pressed.connect(_close)
+		close_btn.mouse_entered.connect(func(): close_btn.modulate = Color(0.70, 0.72, 0.78, 1.0))
+		close_btn.mouse_exited.connect(func(): close_btn.modulate = Color.WHITE)
+		close_btn.button_down.connect(func(): close_btn.modulate = Color(0.52, 0.55, 0.62, 1.0))
+		close_btn.button_up.connect(func(): close_btn.modulate = Color(0.70, 0.72, 0.78, 1.0))
 	if prev_btn:
 		prev_btn.pressed.connect(func(): _show_page(posmod(_current_page - 1, PAGES.size())))
+		_style_nav_btn(prev_btn)
 	if next_btn:
 		next_btn.pressed.connect(func(): _show_page(posmod(_current_page + 1, PAGES.size())))
+		_style_nav_btn(next_btn)
 
 	_build_tabs()
 	_show_page(0)
@@ -70,6 +126,22 @@ func _unhandled_input(event: InputEvent) -> void:
 	if visible and event.is_action_pressed("ui_cancel"):
 		_close()
 		get_viewport().set_input_as_handled()
+
+
+func _style_nav_btn(btn: Button) -> void:
+	var normal := StyleBoxFlat.new()
+	normal.bg_color = Color(0.06, 0.19, 0.28, 0.95)
+	normal.border_color = Color(0.36, 0.86, 0.96, 0.85)
+	normal.set_border_width_all(2)
+	normal.set_corner_radius_all(8)
+	var hover := normal.duplicate() as StyleBoxFlat
+	hover.bg_color = Color(0.10, 0.30, 0.42, 0.98)
+	btn.add_theme_stylebox_override("normal", normal)
+	btn.add_theme_stylebox_override("hover", hover)
+	btn.add_theme_stylebox_override("pressed", hover)
+	btn.add_theme_stylebox_override("focus", normal)
+	btn.add_theme_color_override("font_color", Color(0.94, 0.99, 1.0, 1.0))
+	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
 
 func _build_tabs() -> void:
@@ -83,8 +155,9 @@ func _build_tabs() -> void:
 		var btn := Button.new()
 		btn.text = String(PAGES[i]["tab"])
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.custom_minimum_size = Vector2(0, 40)
-		btn.add_theme_font_size_override("font_size", 14)
+		btn.custom_minimum_size = Vector2(0, 48)
+		btn.add_theme_font_size_override("font_size", 18)
+		btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 		btn.pressed.connect(_show_page.bind(i))
 		tabs_row.add_child(btn)
 		_tab_buttons.append(btn)
@@ -103,14 +176,15 @@ func _show_page(idx: int) -> void:
 		var b := _tab_buttons[i]
 		var active := (i == _current_page)
 		var sb := StyleBoxFlat.new()
-		sb.bg_color = Color(0.10, 0.36, 0.48, 0.96) if active else Color(0.04, 0.11, 0.19, 0.85)
-		sb.border_color = Color(0.45, 0.96, 1.0, 1.0) if active else Color(0.22, 0.56, 0.72, 0.6)
+		sb.bg_color = Color(0.10, 0.36, 0.48, 0.96) if active else Color(0.04, 0.11, 0.19, 0.88)
+		sb.border_color = Color(0.45, 0.96, 1.0, 1.0) if active else Color(0.22, 0.56, 0.72, 0.65)
 		sb.set_border_width_all(2)
-		sb.set_corner_radius_all(6)
+		sb.set_corner_radius_all(8)
 		b.add_theme_stylebox_override("normal", sb)
 		b.add_theme_stylebox_override("hover", sb)
 		b.add_theme_stylebox_override("pressed", sb)
-		b.add_theme_color_override("font_color", Color(0.95, 1.0, 1.0, 1.0) if active else Color(0.68, 0.86, 0.94, 0.9))
+		b.add_theme_stylebox_override("focus", sb)
+		b.add_theme_color_override("font_color", Color(0.98, 1.0, 1.0, 1.0) if active else Color(0.72, 0.88, 0.96, 0.92))
 
 	if sections_box == null:
 		return
@@ -118,14 +192,14 @@ func _show_page(idx: int) -> void:
 		child.queue_free()
 
 	var card_style := StyleBoxFlat.new()
-	card_style.bg_color = Color(0.03, 0.09, 0.16, 0.86)
-	card_style.border_color = Color(0.26, 0.72, 0.88, 0.65)
+	card_style.bg_color = Color(0.03, 0.09, 0.16, 0.90)
+	card_style.border_color = Color(0.26, 0.72, 0.88, 0.72)
 	card_style.set_border_width_all(2)
-	card_style.set_corner_radius_all(8)
-	card_style.content_margin_left = 16
-	card_style.content_margin_right = 16
-	card_style.content_margin_top = 10
-	card_style.content_margin_bottom = 10
+	card_style.set_corner_radius_all(10)
+	card_style.content_margin_left = 20
+	card_style.content_margin_right = 20
+	card_style.content_margin_top = 14
+	card_style.content_margin_bottom = 14
 
 	var sections: Array = page["sections"]
 	for sec in sections:
@@ -133,22 +207,22 @@ func _show_page(idx: int) -> void:
 		card.add_theme_stylebox_override("panel", card_style)
 
 		var vbox := VBoxContainer.new()
-		vbox.add_theme_constant_override("separation", 6)
+		vbox.add_theme_constant_override("separation", 8)
 		card.add_child(vbox)
 
 		var head := Label.new()
 		head.text = String(sec["head"])
-		head.add_theme_font_size_override("font_size", 17)
+		head.add_theme_font_size_override("font_size", 22)
 		head.add_theme_color_override("font_color", Color(0.46, 0.98, 0.92, 1.0))
 		head.add_theme_color_override("font_outline_color", Color(0.02, 0.06, 0.12, 1.0))
-		head.add_theme_constant_override("outline_size", 3)
+		head.add_theme_constant_override("outline_size", 4)
 		vbox.add_child(head)
 
 		var body := Label.new()
 		body.text = String(sec["body"])
 		body.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		body.add_theme_font_size_override("font_size", 14)
-		body.add_theme_color_override("font_color", Color(0.86, 0.95, 1.0, 0.96))
+		body.add_theme_font_size_override("font_size", 18)
+		body.add_theme_color_override("font_color", Color(0.88, 0.96, 1.0, 0.98))
 		vbox.add_child(body)
 
 		sections_box.add_child(card)

@@ -1,5 +1,7 @@
 extends Area2D
 
+const DAMAGE_NUMBER := preload("res://ui/damage_number/damage_number.gd")
+
 @export_group("Bullet Settings")
 @export var speed: float = 800.0
 @export var lifetime: float = 2.0
@@ -7,6 +9,10 @@ extends Area2D
 @export var pierce_remaining: int = 0
 @export var splash_radius: float = 0.0
 @export var bullet_tint: Color = Color.WHITE
+@export var apply_catalog_tint: bool = true
+@export var use_scene_scale: bool = false
+@export var explosion_vfx_scene: PackedScene
+@export var skip_hit_anim_on_explosion: bool = false
 
 @export_group("Animation")
 @export var fly_animation: StringName = &"ink"
@@ -49,15 +55,16 @@ func configure(cfg: Dictionary) -> void:
 	pierce_remaining = int(cfg.get("pierce", 0))
 	splash_radius = float(cfg.get("splash_radius", 0.0))
 	bullet_tint = cfg.get("color", Color.WHITE)
-	var sc := float(cfg.get("scale", 0.5))
-	scale = Vector2(sc, sc)
+	if not use_scene_scale:
+		var sc := float(cfg.get("scale", 0.5))
+		scale = Vector2(sc, sc)
 
 
 func _ready() -> void:
-	# Terapkan upgrade damage & kecepatan peluru dari GameState.
+	# Terapkan upgrade damage (%) & kecepatan peluru dari GameState.
 	if is_instance_valid(GameState):
-		if GameState.has_method("get_attack_damage_bonus"):
-			damage += GameState.get_attack_damage_bonus()
+		if GameState.has_method("apply_damage_upgrade"):
+			damage = GameState.apply_damage_upgrade(damage)
 		if GameState.has_method("get_bullet_speed_bonus"):
 			speed += GameState.get_bullet_speed_bonus()
 
@@ -68,7 +75,10 @@ func _ready() -> void:
 		push_warning("Bullet: AnimatedSprite2D tidak ditemukan!")
 		return
 
-	bullet_sprite.modulate = bullet_tint
+	if apply_catalog_tint:
+		bullet_sprite.modulate = bullet_tint
+	else:
+		bullet_sprite.modulate = Color.WHITE
 
 	# Animasi hit tidak boleh looping.
 	var frames := bullet_sprite.sprite_frames
@@ -112,7 +122,8 @@ func _on_body_entered(body: Node2D) -> void:
 			return
 		_hit_bodies.append(bid)
 
-		_apply_damage_to_body(body, damage)
+		var direct_style := "heavy" if (damage >= 70 or splash_radius > 0.0) else "normal"
+		_apply_damage_to_body(body, damage, direct_style)
 
 		if splash_radius > 0.0:
 			_trigger_splash_explosion(body)
@@ -122,7 +133,10 @@ func _on_body_entered(body: Node2D) -> void:
 			return
 
 		_is_hit = true
-		_play_hit()
+		if skip_hit_anim_on_explosion and explosion_vfx_scene != null:
+			_destroy()
+		else:
+			_play_hit()
 		return
 
 	# Jika mengenai dinding/objek lain dan punya splash, ledakkan dulu.
@@ -132,10 +146,17 @@ func _on_body_entered(body: Node2D) -> void:
 	_destroy()
 
 
-func _apply_damage_to_body(body: Node2D, base_dmg: int) -> void:
+func _apply_damage_to_body(body: Node2D, base_dmg: int, text_style: String = "normal") -> void:
 	if body == null or not is_instance_valid(body) or not body.has_method("take_damage"):
 		return
+	var is_immune := ("_is_invulnerable" in body and bool(body.get("_is_invulnerable"))) or ("_is_phase_transitioning" in body and bool(body.get("_is_phase_transitioning")))
+	if is_immune:
+		DAMAGE_NUMBER.spawn_immune(body)
+		body.take_damage(base_dmg)
+		return
+
 	var hit_damage := base_dmg
+	var display_dmg := base_dmg
 	if is_instance_valid(GameState) and GameState.god_mode:
 		var enemy_hp := 0
 		if "health" in body:
@@ -143,18 +164,28 @@ func _apply_damage_to_body(body: Node2D, base_dmg: int) -> void:
 		elif "current_health" in body:
 			enemy_hp = int(body.get("current_health"))
 		hit_damage = maxi(base_dmg, maxi(enemy_hp, 999999))
+		display_dmg = maxi(base_dmg, enemy_hp)
+	DAMAGE_NUMBER.spawn_damage(body, display_dmg, text_style)
 	body.take_damage(hit_damage)
 
 
 func _trigger_splash_explosion(direct_body: Node2D) -> void:
 	var scene_root := get_tree().current_scene
 	if scene_root:
-		var vfx := SplashWaveVFX.new()
-		vfx.max_radius = splash_radius
-		vfx.tint = bullet_tint
-		vfx.z_index = 12
-		scene_root.add_child(vfx)
-		vfx.global_position = global_position
+		if explosion_vfx_scene != null:
+			var exp_vfx := explosion_vfx_scene.instantiate()
+			scene_root.add_child(exp_vfx)
+			if exp_vfx is Node2D:
+				(exp_vfx as Node2D).global_position = global_position
+				var radius_ratio := clampf(splash_radius / 145.0, 0.85, 2.2)
+				(exp_vfx as Node2D).scale *= radius_ratio
+		else:
+			var vfx := SplashWaveVFX.new()
+			vfx.max_radius = splash_radius
+			vfx.tint = bullet_tint
+			vfx.z_index = 12
+			scene_root.add_child(vfx)
+			vfx.global_position = global_position
 
 	var splash_dmg := maxi(1, roundi(float(damage) * 0.75))
 	for enemy in get_tree().get_nodes_in_group("enemy"):
@@ -163,7 +194,7 @@ func _trigger_splash_explosion(direct_body: Node2D) -> void:
 		if enemy == direct_body:
 			continue
 		if (enemy as Node2D).global_position.distance_to(global_position) <= splash_radius:
-			_apply_damage_to_body(enemy as Node2D, splash_dmg)
+			_apply_damage_to_body(enemy as Node2D, splash_dmg, "splash")
 
 
 # =========================================================

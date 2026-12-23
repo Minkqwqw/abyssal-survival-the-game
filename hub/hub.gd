@@ -96,6 +96,13 @@ func _configure_player_viewbox() -> void:
 		cam.position_smoothing_enabled = true
 
 
+func _input(event: InputEvent) -> void:
+	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_TAB:
+		if not (_active_pause_menu and is_instance_valid(_active_pause_menu)):
+			_toggle_profile_menu()
+			get_viewport().set_input_as_handled()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		if _active_profile_menu and is_instance_valid(_active_profile_menu):
@@ -111,12 +118,6 @@ func _unhandled_input(event: InputEvent) -> void:
 		_open_lobby_menu()
 		get_viewport().set_input_as_handled()
 		return
-
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_I:
-		if not (_active_pause_menu and is_instance_valid(_active_pause_menu)):
-			_toggle_profile_menu()
-			get_viewport().set_input_as_handled()
-			return
 
 	if event.is_action_pressed("reset_checkpoint"):
 		StageManager.reset_progress()
@@ -254,7 +255,7 @@ func _update_hud() -> void:
 	if hud and hud.has_method("set_stage_info"):
 		hud.set_stage_info("LOBBY (SAFE ZONE)  —  Unlocked: %d / %d  [%s]" % [max_lvl, total_lvl, diff_name])
 	if hud and hud.has_method("set_objective"):
-		hud.set_objective("[WASD] Move   [E] Interact (Lift / Upgrade / Battle Shop)   [I] Profile & Inventory   [R] Reset", "default")
+		hud.set_objective("[WASD] Gerak  •  [E] Interaksi (Lift / Shop / Upgrade)  •  [TAB] Inventory  •  [R] Reset", "default")
 
 	if checkpoint_label:
 		checkpoint_label.text = "Progress: Level %d / %d Unlocked   |   Pearls: %d" % [

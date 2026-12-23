@@ -30,7 +30,7 @@ var _base_modulate: Color = Color.WHITE
 
 
 func _ready() -> void:
-	max_health = 6
+	max_health = 120
 	speed = 115.0
 	contact_damage = 1
 	knockback_strength = 120.0

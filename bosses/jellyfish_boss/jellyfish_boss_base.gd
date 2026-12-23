@@ -20,7 +20,7 @@ const ARENA_MAX_Y: float = 435.0
 
 @export_group("Base Boss Settings")
 @export var boss_title: String = "JELLYFISH EMPEROR"
-@export var max_health: int = 60
+@export var max_health: int = 650
 @export var speed: float = 120.0
 @export var contact_damage: int = 1
 @export var damage_cooldown: float = 0.8

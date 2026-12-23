@@ -2,36 +2,48 @@ class_name WeaponCatalog
 extends RefCounted
 
 # ============================================================
-# ABYSSAL SURVIVAL — MODERN OCEAN ARMORY, ITEMS & GEAR CATALOG
+# ABYSSAL SURVIVAL — OPUS OCEAN ARMORY & BATTLE GEAR CATALOG
 # ============================================================
 
 const CATEGORY_ORDER: Array[String] = [
-	"pulse_rifle",
-	"hydro_shotgun",
-	"harpoon_railgun",
-	"depth_launcher",
+	"pistol",
+	"smg",
+	"shotgun",
+	"sniper",
+	"bazooka",
+	"lasergun",
 ]
 
 const CATEGORY_META: Dictionary = {
-	"pulse_rifle": {
-		"name": "Pulse Rifle",
-		"subtitle": "Senapan hidro otomatis & burst serba guna",
-		"accent": Color(0.32, 0.92, 1.0, 1.0),
+	"pistol": {
+		"name": "Pistol",
+		"subtitle": "Sidearm satu tangan dengan semburan Water-Ink Plasma",
+		"accent": Color(0.35, 0.92, 1.0, 1.0),
 	},
-	"hydro_shotgun": {
-		"name": "Hydro Shotgun",
-		"subtitle": "Tembakan menyebar tekanan tinggi jarak dekat",
-		"accent": Color(1.0, 0.72, 0.30, 1.0),
+	"smg": {
+		"name": "SMG",
+		"subtitle": "Micro bullpup bio-elektrik dengan fire rate sangat tinggi",
+		"accent": Color(0.84, 0.45, 1.0, 1.0),
 	},
-	"harpoon_railgun": {
-		"name": "Harpoon Railgun",
-		"subtitle": "Senapan tombak & railgun penembus jarak jauh",
-		"accent": Color(0.45, 0.78, 1.0, 1.0),
+	"shotgun": {
+		"name": "Shotgun",
+		"subtitle": "Pump-action berat penembak pecahan bulu babi & cangkang",
+		"accent": Color(1.0, 0.68, 0.34, 1.0),
 	},
-	"depth_launcher": {
-		"name": "Depth Launcher",
-		"subtitle": "Peluncur peledak & plasma AoE kedalaman laut",
-		"accent": Color(0.45, 1.0, 0.65, 1.0),
+	"sniper": {
+		"name": "Sniper",
+		"subtitle": "Cyber-railgun jarak jauh penembus berlapis berkecepatan tinggi",
+		"accent": Color(0.32, 0.85, 1.0, 1.0),
+	},
+	"bazooka": {
+		"name": "Bazooka",
+		"subtitle": "Peluncur bahu penembak Shark-Fin Torpedo berledakan besar",
+		"accent": Color(1.0, 0.50, 0.22, 1.0),
+	},
+	"lasergun": {
+		"name": "Laser",
+		"subtitle": "Meriam sinar foton bioluminesen instan penembus musuh",
+		"accent": Color(0.45, 1.0, 0.38, 1.0),
 	},
 }
 
@@ -39,17 +51,22 @@ const WEAPON_MAX_LEVEL: int = 5
 const GEAR_MAX_LEVEL: int = 5
 
 const WEAPONS: Array[Dictionary] = [
-	# ---- 1. PULSE RIFLE ----
+	# ---- 01. PISTOL ----
 	{
 		"id": "ink_carbine",
-		"category": "pulse_rifle",
-		"name": "MK-I Ink Pulse Carbine",
-		"desc": "Senapan serbu hidro standar penembak tinta bertekanan tinggi. Seimbang dan akurat.",
+		"category": "pistol",
+		"name": "Abyssal Nautilus Pistol",
+		"icon_sheet": "res://player/weapons/sprites/pistol_nautilus_sheet.png",
+		"icon_region": Rect2(0, 0, 256, 128),
+		"desc": "Water-Ink Plasma • Mag 7 • Peluru ∞",
 		"cost": 0,
 		"starter": true,
-		"damage": 1,
+		"mag_size": 7,
+		"max_ammo": -1,
+		"reload_time": 1.15,
+		"damage": 20,
 		"fire_rate": 0.34,
-		"bullet_speed": 860.0,
+		"bullet_speed": 880.0,
 		"pellets": 1,
 		"burst_count": 1,
 		"burst_delay": 0.0,
@@ -57,178 +74,95 @@ const WEAPONS: Array[Dictionary] = [
 		"pierce": 0,
 		"splash_radius": 0.0,
 		"lifetime": 2.0,
-		"bullet_scale": 0.52,
-		"weapon_color": Color(0.75, 0.96, 1.0, 1.0),
+		"bullet_scale": 0.42,
+		"weapon_color": Color(0.55, 0.94, 1.0, 1.0),
 		"bullet_color": Color(0.35, 0.92, 1.0, 1.0),
 		"upgrade_base_cost": 20,
-		"upgrade_dmg_per_lv": 1,
+		"upgrade_dmg_per_lv": 5,
 		"upgrade_rate_mult": 0.06,
 		"upgrade_speed_per_lv": 45.0,
 	},
-	{
-		"id": "coral_burst_rifle",
-		"category": "pulse_rifle",
-		"name": "Reef-3 Coral Burst Rifle",
-		"desc": "Senapan taktis 3-peluru beruntun dengan amunisi bio-coral berkecepatan tinggi.",
-		"cost": 45,
-		"starter": false,
-		"damage": 1,
-		"fire_rate": 0.48,
-		"bullet_speed": 950.0,
-		"pellets": 1,
-		"burst_count": 3,
-		"burst_delay": 0.065,
-		"spread_deg": 3.5,
-		"pierce": 0,
-		"splash_radius": 0.0,
-		"lifetime": 2.0,
-		"bullet_scale": 0.48,
-		"weapon_color": Color(1.0, 0.62, 0.56, 1.0),
-		"bullet_color": Color(1.0, 0.50, 0.42, 1.0),
-		"upgrade_base_cost": 26,
-		"upgrade_dmg_per_lv": 1,
-		"upgrade_rate_mult": 0.055,
-		"upgrade_speed_per_lv": 50.0,
-	},
+
+	# ---- 02. SMG ----
 	{
 		"id": "abyss_vortex_smg",
-		"category": "pulse_rifle",
-		"name": "Nautilus-X Vortex SMG",
-		"desc": "SMG modern bawah laut berkecepatan tembak sangat tinggi dengan proyektil plasma arus deras.",
-		"cost": 85,
+		"category": "smg",
+		"name": "Abyssal Jellyfish Shock SMG",
+		"icon_sheet": "res://player/weapons/sprites/smg_jellyfish_sheet.png",
+		"icon_region": Rect2(0, 0, 256, 128),
+		"desc": "Rapid Bio-Electric • Mag 30 • Maks 240",
+		"cost": 55,
 		"starter": false,
-		"damage": 1,
+		"mag_size": 30,
+		"max_ammo": 240,
+		"reload_time": 1.55,
+		"damage": 10,
 		"fire_rate": 0.14,
 		"bullet_speed": 980.0,
 		"pellets": 1,
 		"burst_count": 1,
 		"burst_delay": 0.0,
-		"spread_deg": 7.5,
+		"spread_deg": 6.5,
 		"pierce": 0,
 		"splash_radius": 0.0,
 		"lifetime": 1.6,
-		"bullet_scale": 0.42,
-		"weapon_color": Color(0.35, 1.0, 0.88, 1.0),
-		"bullet_color": Color(0.25, 1.0, 0.90, 1.0),
-		"upgrade_base_cost": 32,
-		"upgrade_dmg_per_lv": 1,
+		"bullet_scale": 0.40,
+		"weapon_color": Color(0.84, 0.48, 1.0, 1.0),
+		"bullet_color": Color(0.88, 0.42, 1.0, 1.0),
+		"upgrade_base_cost": 28,
+		"upgrade_dmg_per_lv": 3,
 		"upgrade_rate_mult": 0.05,
 		"upgrade_speed_per_lv": 55.0,
 	},
 
-	# ---- 2. HYDRO SHOTGUN ----
-	{
-		"id": "tidal_scattergun",
-		"category": "hydro_shotgun",
-		"name": "Tidal-6 Scattergun",
-		"desc": "Shotgun hidrolik penembak 5 proyektil air bertekanan menyebar untuk pertarungan jarak dekat.",
-		"cost": 40,
-		"starter": false,
-		"damage": 1,
-		"fire_rate": 0.72,
-		"bullet_speed": 740.0,
-		"pellets": 5,
-		"burst_count": 1,
-		"burst_delay": 0.0,
-		"spread_deg": 24.0,
-		"pierce": 0,
-		"splash_radius": 0.0,
-		"lifetime": 0.95,
-		"bullet_scale": 0.44,
-		"weapon_color": Color(0.45, 0.85, 1.0, 1.0),
-		"bullet_color": Color(0.55, 0.92, 1.0, 1.0),
-		"upgrade_base_cost": 24,
-		"upgrade_dmg_per_lv": 1,
-		"upgrade_rate_mult": 0.055,
-		"upgrade_speed_per_lv": 40.0,
-	},
+	# ---- 03. SHOTGUN ----
 	{
 		"id": "barnacle_flak",
-		"category": "hydro_shotgun",
-		"name": "Barnacle-12 Flak Cannon",
-		"desc": "Shotgun flak pecahan cangkang logam laut — 7 proyektil menyebar luas dengan daya hancur masif.",
-		"cost": 75,
+		"category": "shotgun",
+		"name": "Abyssal Crustacean Flak Shotgun",
+		"icon_sheet": "res://player/weapons/sprites/shotgun_crustacean_sheet.png",
+		"icon_region": Rect2(0, 0, 256, 128),
+		"desc": "6x Sea-Urchin Flak • Mag 8 • Maks 60",
+		"cost": 70,
 		"starter": false,
-		"damage": 1,
-		"fire_rate": 0.84,
-		"bullet_speed": 690.0,
-		"pellets": 7,
-		"burst_count": 1,
-		"burst_delay": 0.0,
-		"spread_deg": 32.0,
-		"pierce": 0,
-		"splash_radius": 0.0,
-		"lifetime": 0.78,
-		"bullet_scale": 0.46,
-		"weapon_color": Color(1.0, 0.80, 0.38, 1.0),
-		"bullet_color": Color(1.0, 0.76, 0.25, 1.0),
-		"upgrade_base_cost": 30,
-		"upgrade_dmg_per_lv": 1,
-		"upgrade_rate_mult": 0.055,
-		"upgrade_speed_per_lv": 45.0,
-	},
-	{
-		"id": "kraken_breacher",
-		"category": "hydro_shotgun",
-		"name": "Kraken-S Plasma Breacher",
-		"desc": "Shotgun plasma laut dalam 6 proyektil energi tinggi yang mampu menembus 1 musuh.",
-		"cost": 120,
-		"starter": false,
-		"damage": 2,
-		"fire_rate": 0.88,
-		"bullet_speed": 830.0,
+		"mag_size": 8,
+		"max_ammo": 60,
+		"reload_time": 1.85,
+		"damage": 11,
+		"fire_rate": 0.78,
+		"bullet_speed": 720.0,
 		"pellets": 6,
 		"burst_count": 1,
 		"burst_delay": 0.0,
-		"spread_deg": 22.0,
-		"pierce": 1,
+		"spread_deg": 28.0,
+		"pierce": 0,
 		"splash_radius": 0.0,
-		"lifetime": 1.05,
-		"bullet_scale": 0.50,
-		"weapon_color": Color(0.84, 0.45, 1.0, 1.0),
-		"bullet_color": Color(0.88, 0.42, 1.0, 1.0),
-		"upgrade_base_cost": 38,
-		"upgrade_dmg_per_lv": 1,
+		"lifetime": 0.85,
+		"bullet_scale": 0.34,
+		"weapon_color": Color(1.0, 0.68, 0.34, 1.0),
+		"bullet_color": Color(0.45, 0.94, 1.0, 1.0),
+		"upgrade_base_cost": 30,
+		"upgrade_dmg_per_lv": 3,
 		"upgrade_rate_mult": 0.055,
-		"upgrade_speed_per_lv": 50.0,
+		"upgrade_speed_per_lv": 45.0,
 	},
 
-	# ---- 3. HARPOON RAILGUN ----
-	{
-		"id": "trident_harpoon",
-		"category": "harpoon_railgun",
-		"name": "Trident-V Harpoon Rifle",
-		"desc": "Senapan tombak hidrolik modern berkecepatan tinggi, presisi tajam, dan menembus 1 musuh.",
-		"cost": 50,
-		"starter": false,
-		"damage": 3,
-		"fire_rate": 0.68,
-		"bullet_speed": 1350.0,
-		"pellets": 1,
-		"burst_count": 1,
-		"burst_delay": 0.0,
-		"spread_deg": 0.5,
-		"pierce": 1,
-		"splash_radius": 0.0,
-		"lifetime": 2.2,
-		"bullet_scale": 0.58,
-		"weapon_color": Color(0.65, 0.88, 1.0, 1.0),
-		"bullet_color": Color(0.70, 0.96, 1.0, 1.0),
-		"upgrade_base_cost": 26,
-		"upgrade_dmg_per_lv": 1,
-		"upgrade_rate_mult": 0.06,
-		"upgrade_speed_per_lv": 75.0,
-	},
+	# ---- 04. SNIPER ----
 	{
 		"id": "marlin_railgun",
-		"category": "harpoon_railgun",
-		"name": "Marlin-90 Hydro Railgun",
-		"desc": "Railgun elektromagnetik bawah laut; tembakan super cepat yang menembus hingga 3 musuh sekaligus.",
+		"category": "sniper",
+		"name": "Cyber-Marlin Rail Sniper",
+		"icon_sheet": "res://player/weapons/sprites/sniper_marlin_sheet.png",
+		"icon_region": Rect2(0, 0, 256, 128),
+		"desc": "Piercing Rail Lance • Mag 5 • Maks 30",
 		"cost": 95,
 		"starter": false,
-		"damage": 5,
-		"fire_rate": 0.92,
-		"bullet_speed": 1620.0,
+		"mag_size": 5,
+		"max_ammo": 30,
+		"reload_time": 2.0,
+		"damage": 75,
+		"fire_rate": 0.90,
+		"bullet_speed": 1650.0,
 		"pellets": 1,
 		"burst_count": 1,
 		"burst_delay": 0.0,
@@ -236,115 +170,89 @@ const WEAPONS: Array[Dictionary] = [
 		"pierce": 3,
 		"splash_radius": 0.0,
 		"lifetime": 2.4,
-		"bullet_scale": 0.64,
-		"weapon_color": Color(0.28, 0.68, 1.0, 1.0),
-		"bullet_color": Color(0.20, 0.82, 1.0, 1.0),
+		"bullet_scale": 0.52,
+		"weapon_color": Color(0.32, 0.85, 1.0, 1.0),
+		"bullet_color": Color(0.25, 0.92, 1.0, 1.0),
 		"upgrade_base_cost": 34,
-		"upgrade_dmg_per_lv": 2,
+		"upgrade_dmg_per_lv": 20,
 		"upgrade_rate_mult": 0.055,
 		"upgrade_speed_per_lv": 85.0,
 	},
+
+	# ---- 05. BAZOOKA ----
 	{
-		"id": "leviathan_lance",
-		"category": "harpoon_railgun",
-		"name": "Leviathan-Z Ion Lance",
-		"desc": "Meriam tombak ion generasi hadal dengan damage masif yang menembus hingga 4 musuh lurus.",
-		"cost": 145,
+		"id": "thermal_torpedo",
+		"category": "bazooka",
+		"name": "Abyssal Shark-Jaw Bazooka",
+		"icon_sheet": "res://player/weapons/sprites/bazooka_shark_sheet.png",
+		"icon_region": Rect2(0, 0, 256, 128),
+		"desc": "Shark Torpedo • Ledakan Besar • Mag 1 • Maks 12",
+		"cost": 125,
 		"starter": false,
-		"damage": 7,
-		"fire_rate": 1.12,
-		"bullet_speed": 1820.0,
+		"mag_size": 1,
+		"max_ammo": 12,
+		"reload_time": 2.2,
+		"damage": 120,
+		"fire_rate": 1.08,
+		"bullet_speed": 740.0,
+		"pellets": 1,
+		"burst_count": 1,
+		"burst_delay": 0.0,
+		"spread_deg": 1.2,
+		"pierce": 0,
+		"splash_radius": 190.0,
+		"lifetime": 2.2,
+		"bullet_scale": 0.55,
+		"weapon_color": Color(1.0, 0.52, 0.22, 1.0),
+		"bullet_color": Color(1.0, 0.50, 0.18, 1.0),
+		"upgrade_base_cost": 38,
+		"upgrade_dmg_per_lv": 35,
+		"upgrade_rate_mult": 0.05,
+		"upgrade_speed_per_lv": 45.0,
+	},
+
+	# ---- 06. LASERGUN ----
+	{
+		"id": "biolume_laser",
+		"category": "lasergun",
+		"name": "Abyssal Angler Photon Laser",
+		"icon_sheet": "res://player/weapons/sprites/laser_angler_sheet.png",
+		"icon_region": Rect2(0, 0, 256, 128),
+		"desc": "Charge 3s (DMG & Area++) • Overheat 12s",
+		"cost": 150,
+		"starter": false,
+		"is_laser": true,
+		"mag_size": 0,
+		"max_ammo": 0,
+		"reload_time": 0.0,
+		"laser_range": 1040.0,
+		"beam_width": 10.0,
+		"laser_max_beam_width": 44.0,
+		"laser_max_charge_time": 3.0,
+		"laser_min_damage_mult": 1.0,
+		"laser_max_damage_mult": 5.0,
+		"laser_charge_move_speed_mult": 0.28,
+		"laser_heat_per_second": 24.0,
+		"laser_shot_heat": 22.0,
+		"laser_cool_rate": 16.0,
+		"laser_overheat_cooldown": 12.0,
+		"damage": 35,
+		"fire_rate": 0.34,
+		"bullet_speed": 2600.0,
 		"pellets": 1,
 		"burst_count": 1,
 		"burst_delay": 0.0,
 		"spread_deg": 0.0,
-		"pierce": 4,
+		"pierce": 3,
 		"splash_radius": 0.0,
-		"lifetime": 2.5,
-		"bullet_scale": 0.72,
-		"weapon_color": Color(1.0, 0.90, 0.42, 1.0),
-		"bullet_color": Color(1.0, 0.94, 0.45, 1.0),
-		"upgrade_base_cost": 44,
-		"upgrade_dmg_per_lv": 2,
-		"upgrade_rate_mult": 0.055,
-		"upgrade_speed_per_lv": 90.0,
-	},
-
-	# ---- 4. DEPTH LAUNCHER ----
-	{
-		"id": "urchin_mortar",
-		"category": "depth_launcher",
-		"name": "Urchin-4 Depth Launcher",
-		"desc": "Peluncur granat bulu babi modern yang meledak dan melukai semua musuh di area ledakan.",
-		"cost": 60,
-		"starter": false,
-		"damage": 3,
-		"fire_rate": 0.86,
-		"bullet_speed": 670.0,
-		"pellets": 1,
-		"burst_count": 1,
-		"burst_delay": 0.0,
-		"spread_deg": 2.5,
-		"pierce": 0,
-		"splash_radius": 100.0,
-		"lifetime": 1.8,
-		"bullet_scale": 0.66,
-		"weapon_color": Color(0.40, 0.98, 0.58, 1.0),
-		"bullet_color": Color(0.32, 1.0, 0.52, 1.0),
-		"upgrade_base_cost": 28,
-		"upgrade_dmg_per_lv": 1,
-		"upgrade_rate_mult": 0.055,
-		"upgrade_speed_per_lv": 40.0,
-	},
-	{
-		"id": "thermal_torpedo",
-		"category": "depth_launcher",
-		"name": "Hydro-Vent Torpedo Pod",
-		"desc": "Peluncur torpedo mikro hidrotermal dengan ledakan panas area luas yang menghancurkan kerumunan.",
-		"cost": 105,
-		"starter": false,
-		"damage": 5,
-		"fire_rate": 1.04,
-		"bullet_speed": 760.0,
-		"pellets": 1,
-		"burst_count": 1,
-		"burst_delay": 0.0,
-		"spread_deg": 1.5,
-		"pierce": 0,
-		"splash_radius": 135.0,
-		"lifetime": 2.0,
-		"bullet_scale": 0.74,
-		"weapon_color": Color(1.0, 0.56, 0.24, 1.0),
-		"bullet_color": Color(1.0, 0.48, 0.18, 1.0),
-		"upgrade_base_cost": 36,
-		"upgrade_dmg_per_lv": 2,
+		"lifetime": 0.2,
+		"bullet_scale": 0.5,
+		"weapon_color": Color(0.45, 1.0, 0.36, 1.0),
+		"bullet_color": Color(0.48, 1.0, 0.32, 1.0),
+		"upgrade_base_cost": 42,
+		"upgrade_dmg_per_lv": 10,
 		"upgrade_rate_mult": 0.05,
-		"upgrade_speed_per_lv": 45.0,
-	},
-	{
-		"id": "tsunami_plasma_cannon",
-		"category": "depth_launcher",
-		"name": "Abyssal Maelstrom Cannon",
-		"desc": "Meriam plasma kedalaman hadal; menembakkan bola energi masif berledakan luas & menembus ringan.",
-		"cost": 160,
-		"starter": false,
-		"damage": 7,
-		"fire_rate": 1.24,
-		"bullet_speed": 710.0,
-		"pellets": 1,
-		"burst_count": 1,
-		"burst_delay": 0.0,
-		"spread_deg": 1.0,
-		"pierce": 1,
-		"splash_radius": 165.0,
-		"lifetime": 2.2,
-		"bullet_scale": 0.85,
-		"weapon_color": Color(0.45, 0.90, 1.0, 1.0),
-		"bullet_color": Color(0.95, 0.40, 1.0, 1.0),
-		"upgrade_base_cost": 46,
-		"upgrade_dmg_per_lv": 2,
-		"upgrade_rate_mult": 0.05,
-		"upgrade_speed_per_lv": 50.0,
+		"upgrade_speed_per_lv": 0.0,
 	},
 ]
 
@@ -352,7 +260,8 @@ const BATTLE_GEAR: Array[Dictionary] = [
 	{
 		"id": "rapid_trigger",
 		"name": "Rapid Trigger Mod",
-		"desc": "Kecepatan tembak semua senjata +10% per level (aktif saat dipakai)",
+		"icon_path": "res://ui/icons/gear_rapid_trigger.png",
+		"desc": "+10% Fire Rate / Lv",
 		"cost": 35,
 		"upgrade_base_cost": 30,
 		"max_level": GEAR_MAX_LEVEL,
@@ -361,7 +270,8 @@ const BATTLE_GEAR: Array[Dictionary] = [
 	{
 		"id": "abyssal_flippers",
 		"name": "Abyssal Flippers",
-		"desc": "Kecepatan gerak +22 per level (aktif saat dipakai)",
+		"icon_path": "res://ui/icons/gear_abyssal_flippers.png",
+		"desc": "+22 Move Speed / Lv",
 		"cost": 30,
 		"upgrade_base_cost": 28,
 		"max_level": GEAR_MAX_LEVEL,
@@ -370,7 +280,8 @@ const BATTLE_GEAR: Array[Dictionary] = [
 	{
 		"id": "dive_suit",
 		"name": "Reinforced Dive Suit",
-		"desc": "Durasi kebal hit +0.30d/lv (+1 Max HP di Lv 3 & Lv 5)",
+		"icon_path": "res://ui/icons/gear_dive_suit.png",
+		"desc": "+0.3s Kebal Hit / Lv  •  +1 HP (Lv 3 & 5)",
 		"cost": 40,
 		"upgrade_base_cost": 34,
 		"max_level": GEAR_MAX_LEVEL,
@@ -379,13 +290,21 @@ const BATTLE_GEAR: Array[Dictionary] = [
 	{
 		"id": "sonar_magnet",
 		"name": "Sonar Pearl Collector",
-		"desc": "Bonus +18% Abyssal Pearls dari musuh & boss per level",
+		"icon_path": "res://ui/icons/gear_sonar_magnet.png",
+		"desc": "+18% Bonus Pearls / Lv",
 		"cost": 45,
 		"upgrade_base_cost": 32,
 		"max_level": GEAR_MAX_LEVEL,
 		"accent": Color(1.0, 0.90, 0.45, 1.0),
 	},
 ]
+
+
+static func has_weapon(weapon_id: String) -> bool:
+	for w in WEAPONS:
+		if String(w["id"]) == weapon_id:
+			return true
+	return false
 
 
 static func get_weapon(weapon_id: String) -> Dictionary:
@@ -408,6 +327,14 @@ static func get_category_name(cat_id: String) -> String:
 	return String(meta.get("name", cat_id.capitalize()))
 
 
+static func get_weapon_scene_path(weapon_id: String) -> String:
+	var w := get_weapon(weapon_id)
+	var explicit_path := String(w.get("scene_path", ""))
+	if not explicit_path.is_empty():
+		return explicit_path
+	return "res://player/weapons/%s.tscn" % String(w["id"])
+
+
 static func get_weapon_effective_stats(weapon_id: String, level: int) -> Dictionary:
 	var base := get_weapon(weapon_id)
 	var lvl := clampi(level, 1, WEAPON_MAX_LEVEL)
@@ -418,15 +345,40 @@ static func get_weapon_effective_stats(weapon_id: String, level: int) -> Diction
 	var spd: float = float(base["bullet_speed"]) + float(extra_lvl) * float(base.get("upgrade_speed_per_lv", 45.0))
 	var splash: float = float(base["splash_radius"])
 	if splash > 0.0:
-		splash += float(extra_lvl) * 14.0
+		splash += float(extra_lvl) * 18.0
 	var pierce: int = int(base["pierce"])
 	if pierce > 0 and lvl >= 4:
 		pierce += 1
+	var is_laser: bool = bool(base.get("is_laser", false))
+	var laser_range: float = float(base.get("laser_range", 0.0))
+	if is_laser and laser_range > 0.0:
+		laser_range += float(extra_lvl) * 65.0
+	var beam_width: float = float(base.get("beam_width", 10.0))
+	var max_beam_width: float = float(base.get("laser_max_beam_width", 44.0))
+	if is_laser:
+		beam_width += float(extra_lvl) * 1.5
+		max_beam_width += float(extra_lvl) * 3.5
 	return {
 		"id": base["id"],
 		"name": base["name"],
 		"category": base["category"],
+		"scene_path": get_weapon_scene_path(String(base["id"])),
 		"level": lvl,
+		"mag_size": int(base.get("mag_size", 0)),
+		"max_ammo": int(base.get("max_ammo", -1)),
+		"reload_time": float(base.get("reload_time", 1.2)),
+		"is_laser": is_laser,
+		"laser_range": laser_range,
+		"beam_width": beam_width,
+		"laser_max_beam_width": max_beam_width,
+		"laser_max_charge_time": float(base.get("laser_max_charge_time", 3.0)),
+		"laser_min_damage_mult": float(base.get("laser_min_damage_mult", 1.0)),
+		"laser_max_damage_mult": float(base.get("laser_max_damage_mult", 4.0)),
+		"laser_charge_move_speed_mult": float(base.get("laser_charge_move_speed_mult", 0.28)),
+		"laser_heat_per_second": float(base.get("laser_heat_per_second", 24.0)),
+		"laser_shot_heat": float(base.get("laser_shot_heat", 22.0)),
+		"laser_cool_rate": float(base.get("laser_cool_rate", 16.0)),
+		"laser_overheat_cooldown": float(base.get("laser_overheat_cooldown", 12.0)),
 		"damage": dmg,
 		"fire_rate": rate,
 		"bullet_speed": spd,
@@ -460,3 +412,60 @@ static func get_gear_upgrade_cost(gear_id: String, current_level: int) -> int:
 	var g := get_gear(gear_id)
 	var base_cost := int(g.get("upgrade_base_cost", 30))
 	return base_cost * maxi(1, current_level)
+
+
+static func get_weapon_icon(weapon_id: String) -> Texture2D:
+	var w := get_weapon(weapon_id)
+	var sheet_path := String(w.get("icon_sheet", ""))
+	if sheet_path.is_empty() or not ResourceLoader.exists(sheet_path):
+		return null
+	var sheet_tex := load(sheet_path) as Texture2D
+	if sheet_tex == null:
+		return null
+	var atlas := AtlasTexture.new()
+	atlas.atlas = sheet_tex
+	atlas.region = w.get("icon_region", Rect2(0, 0, 256, 128))
+	return atlas
+
+
+static func get_gear_icon(gear_id: String) -> Texture2D:
+	var g := get_gear(gear_id)
+	var path := String(g.get("icon_path", ""))
+	if path.is_empty() or not ResourceLoader.exists(path):
+		return null
+	return load(path) as Texture2D
+
+
+static func build_item_icon_frame(
+	tex: Texture2D,
+	accent: Color,
+	unlocked: bool = true,
+	frame_size: Vector2 = Vector2(96, 62)
+) -> PanelContainer:
+	var box := PanelContainer.new()
+	box.custom_minimum_size = frame_size
+	box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+
+	var sb := StyleBoxFlat.new()
+	if unlocked:
+		sb.bg_color = Color(0.02, 0.06, 0.12, 0.94)
+		sb.border_color = Color(accent.r, accent.g, accent.b, 0.72)
+	else:
+		sb.bg_color = Color(0.015, 0.03, 0.06, 0.85)
+		sb.border_color = Color(0.28, 0.32, 0.40, 0.50)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(8)
+	sb.content_margin_left = 6
+	sb.content_margin_right = 6
+	sb.content_margin_top = 4
+	sb.content_margin_bottom = 4
+	box.add_theme_stylebox_override("panel", sb)
+
+	var icon := TextureRect.new()
+	icon.texture = tex
+	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	icon.modulate = Color.WHITE if unlocked else Color(0.45, 0.48, 0.56, 0.72)
+	box.add_child(icon)
+	return box

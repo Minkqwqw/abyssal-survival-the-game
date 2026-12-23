@@ -30,9 +30,9 @@ corner_radius_top_right = 10
 corner_radius_bottom_right = 10
 corner_radius_bottom_left = 10
 content_margin_left = 12.0
-content_margin_top = 10.0
+content_margin_top = 8.0
 content_margin_right = 12.0
-content_margin_bottom = 10.0
+content_margin_bottom = 8.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_portrait"]
 bg_color = Color(0.02, 0.06, 0.11, 0.95)
@@ -66,10 +66,10 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -610.0
-offset_top = -390.0
-offset_right = 610.0
-offset_bottom = 390.0
+offset_left = -700.0
+offset_top = -470.0
+offset_right = 700.0
+offset_bottom = 470.0
 grow_horizontal = 2
 grow_vertical = 2
 
@@ -86,26 +86,26 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_main_panel")
 layout_mode = 0
 offset_left = 36.0
 offset_top = 18.0
-offset_right = 620.0
-offset_bottom = 66.0
+offset_right = 760.0
+offset_bottom = 70.0
 theme_override_colors/font_color = Color(0.86, 0.98, 1, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.07, 0.14, 1)
 theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 32
 text = "PLAYER PROFILE & INVENTORY"
 vertical_alignment = 1
 
 [node name="HeaderPearlBar" type="HBoxContainer" parent="CenterRoot/PanelBg"]
 layout_mode = 0
-offset_left = 760.0
+offset_left = 860.0
 offset_top = 24.0
-offset_right = 1120.0
-offset_bottom = 60.0
+offset_right = 1300.0
+offset_bottom = 64.0
 theme_override_constants/separation = 8
 alignment = 2
 
 [node name="PearlIcon" type="TextureRect" parent="CenterRoot/PanelBg/HeaderPearlBar"]
-custom_minimum_size = Vector2(28, 28)
+custom_minimum_size = Vector2(32, 32)
 layout_mode = 2
 texture = ExtResource("3_pearl_tex")
 expand_mode = 1
@@ -116,15 +116,15 @@ layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.92, 0.45, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.07, 0.14, 1)
 theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 22
 text = "Abyssal Pearls: 0"
 vertical_alignment = 1
 
 [node name="CloseButton" type="TextureButton" parent="CenterRoot/PanelBg"]
 layout_mode = 0
-offset_left = 1140.0
+offset_left = 1320.0
 offset_top = 14.0
-offset_right = 1204.0
+offset_right = 1384.0
 offset_bottom = 78.0
 texture_normal = ExtResource("2_close_tex")
 texture_pressed = ExtResource("2_close_tex")
@@ -136,14 +136,15 @@ stretch_mode = 5
 layout_mode = 0
 offset_left = 28.0
 offset_top = 82.0
-offset_right = 1192.0
-offset_bottom = 722.0
+offset_right = 1372.0
+offset_bottom = 884.0
 theme_override_constants/separation = 18
 
 [node name="LeftProfileCol" type="VBoxContainer" parent="CenterRoot/PanelBg/BodySplit"]
-custom_minimum_size = Vector2(390, 0)
+clip_contents = true
+custom_minimum_size = Vector2(470, 0)
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 8
 
 [node name="ProfileCard" type="PanelContainer" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol"]
 layout_mode = 2
@@ -151,10 +152,10 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_sub_card")
 
 [node name="ProfileHBox" type="HBoxContainer" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol/ProfileCard"]
 layout_mode = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 12
 
 [node name="PortraitFrame" type="PanelContainer" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol/ProfileCard/ProfileHBox"]
-custom_minimum_size = Vector2(96, 96)
+custom_minimum_size = Vector2(86, 86)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_portrait")
 
@@ -167,19 +168,19 @@ stretch_mode = 5
 layout_mode = 2
 size_flags_horizontal = 3
 alignment = 1
-theme_override_constants/separation = 6
+theme_override_constants/separation = 5
 
 [node name="DiverRankLabel" type="Label" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol/ProfileCard/ProfileHBox/DiverInfo"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.45, 0.98, 0.95, 1)
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 20
 text = "OPUS — Recruit Diver"
 autowrap_mode = 3
 
 [node name="ProgressLabel" type="Label" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol/ProfileCard/ProfileHBox/DiverInfo"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.8, 0.92, 1, 0.95)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 15
 text = "Floor Terbuka: 1 / 5"
 
 [node name="StatsCard" type="PanelContainer" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol"]
@@ -188,69 +189,71 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_sub_card")
 
 [node name="StatsVBox" type="VBoxContainer" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol/StatsCard"]
 layout_mode = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 5
 
 [node name="StatsTitle" type="Label" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol/StatsCard/StatsVBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.9, 0.45, 1)
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 18
 text = "STATISTIK PENYELAM"
 
 [node name="StatsLabel" type="Label" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol/StatsCard/StatsVBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.86, 0.96, 1, 0.96)
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 15
 text = "Max HP: 5"
 autowrap_mode = 3
 
 [node name="LoadoutCard" type="PanelContainer" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol"]
+clip_contents = true
 layout_mode = 2
 size_flags_vertical = 3
 theme_override_styles/panel = SubResource("StyleBoxFlat_sub_card")
 
 [node name="LoadoutVBox" type="VBoxContainer" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol/LoadoutCard"]
 layout_mode = 2
-theme_override_constants/separation = 8
+theme_override_constants/separation = 5
 
 [node name="LoadoutTitle" type="Label" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol/LoadoutCard/LoadoutVBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.45, 0.98, 0.78, 1)
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 17
 text = "PILIH SENJATA & LOADOUT"
 
 [node name="PrimaryLabel" type="Label" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol/LoadoutCard/LoadoutVBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.68, 0.92, 1, 0.95)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 14
 text = "Senjata Primary:"
 
 [node name="PrimaryOption" type="OptionButton" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol/LoadoutCard/LoadoutVBox"]
-custom_minimum_size = Vector2(0, 34)
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 15
 
 [node name="SecondaryLabel" type="Label" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol/LoadoutCard/LoadoutVBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.68, 0.92, 1, 0.95)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 14
 text = "Senjata Secondary (Ganti pakai [Q]):"
 
 [node name="SecondaryOption" type="OptionButton" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol/LoadoutCard/LoadoutVBox"]
-custom_minimum_size = Vector2(0, 34)
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
-theme_override_font_sizes/font_size = 13
+theme_override_font_sizes/font_size = 15
 
 [node name="LoadoutLabel" type="Label" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol/LoadoutCard/LoadoutVBox"]
+visible = false
 layout_mode = 2
-size_flags_vertical = 3
 theme_override_colors/font_color = Color(0.86, 0.96, 1, 0.96)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 14
 text = "Gear Aktif: Belum ada gear terpasang"
 autowrap_mode = 3
 
 [node name="SwapWeaponBtn" type="Button" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol/LoadoutCard/LoadoutVBox"]
-custom_minimum_size = Vector2(0, 36)
+custom_minimum_size = Vector2(0, 38)
 layout_mode = 2
+theme_override_font_sizes/font_size = 15
 text = "Tukar Senjata Aktif [Q]"
 
 [node name="RightInventoryCol" type="VBoxContainer" parent="CenterRoot/PanelBg/BodySplit"]
@@ -263,17 +266,17 @@ layout_mode = 2
 theme_override_constants/separation = 8
 
 [node name="TabWeaponsBtn" type="Button" parent="CenterRoot/PanelBg/BodySplit/RightInventoryCol/MainTabsRow"]
-custom_minimum_size = Vector2(0, 42)
+custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 19
 text = "SENJATA (WEAPONS)"
 
 [node name="TabGearBtn" type="Button" parent="CenterRoot/PanelBg/BodySplit/RightInventoryCol/MainTabsRow"]
-custom_minimum_size = Vector2(0, 42)
+custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 19
 text = "GEAR PERMANEN"
 
 [node name="CategoryFilterRow" type="HBoxContainer" parent="CenterRoot/PanelBg/BodySplit/RightInventoryCol"]
@@ -293,11 +296,11 @@ theme_override_constants/separation = 8
 [node name="FeedbackLabel" type="Label" parent="CenterRoot/PanelBg"]
 layout_mode = 0
 offset_left = 28.0
-offset_top = 732.0
-offset_right = 1192.0
-offset_bottom = 766.0
+offset_top = 892.0
+offset_right = 1372.0
+offset_bottom = 930.0
 theme_override_colors/font_color = Color(0.68, 0.92, 1, 0.96)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 17
 text = "Atur senjata Primary/Secondary dan Gear aktif. Beli di Battle Shop & tingkatkan levelnya di Upgrade Station!"
 horizontal_alignment = 1
 vertical_alignment = 1

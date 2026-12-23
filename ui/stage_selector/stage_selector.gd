@@ -48,12 +48,6 @@ const LEVEL_INFO: Array[Dictionary] = [
 @onready var preview_desc_label: Label = $MainFrame/PreviewBox/PreviewDescLabel
 @onready var back_button: Button = $MainFrame/BackToLobbyButton
 @onready var cards_container: HBoxContainer = $MainFrame/CardsContainer
-@onready var difficulty_desc_label: Label = get_node_or_null("MainFrame/DifficultyDescLabel")
-@onready var difficulty_buttons: Dictionary = {
-	GameState.Difficulty.NORMAL: $MainFrame/DifficultyRow/NormalButton,
-	GameState.Difficulty.HARD: $MainFrame/DifficultyRow/HardButton,
-	GameState.Difficulty.NIGHTMARE: $MainFrame/DifficultyRow/NightmareButton,
-}
 
 var _card_buttons: Dictionary = {}
 
@@ -62,7 +56,6 @@ func _ready() -> void:
 	_style_flat_button(back_button, Color(0.06, 0.14, 0.22, 0.95), Color(0.35, 0.82, 0.96, 0.85))
 	back_button.pressed.connect(_on_back_pressed)
 	_setup_level_cards()
-	_setup_difficulty_buttons()
 	_update_header()
 	_update_preview(StageManager.max_unlocked_level if is_instance_valid(StageManager) else 1)
 
@@ -179,64 +172,6 @@ func _update_preview(lvl: int) -> void:
 func _on_level_selected(lvl: int) -> void:
 	if is_instance_valid(StageManager) and StageManager.is_level_unlocked(lvl):
 		StageManager.start_level(lvl)
-
-
-func _setup_difficulty_buttons() -> void:
-	for diff in difficulty_buttons:
-		var btn: Button = difficulty_buttons[diff]
-		if btn:
-			btn.pressed.connect(_on_difficulty_selected.bind(diff))
-			btn.mouse_entered.connect(_update_difficulty_desc.bind(diff))
-			btn.mouse_exited.connect(func(): _update_difficulty_desc(-1))
-	if is_instance_valid(GameState) and not GameState.difficulty_changed.is_connected(_on_difficulty_changed):
-		GameState.difficulty_changed.connect(_on_difficulty_changed)
-	_refresh_difficulty_buttons()
-	_update_difficulty_desc(-1)
-
-
-func _update_difficulty_desc(preview_diff: int = -1) -> void:
-	if difficulty_desc_label == null or not is_instance_valid(GameState):
-		return
-	var target := GameState.difficulty if preview_diff < 0 else preview_diff
-	var d_name := GameState.get_difficulty_name(target)
-	var d_stats := GameState.get_difficulty_stats_summary(target)
-	var d_desc := GameState.get_difficulty_description(target)
-	difficulty_desc_label.text = "[%s]  %s\n%s" % [d_name, d_stats, d_desc]
-	match target:
-		GameState.Difficulty.HARD:
-			difficulty_desc_label.add_theme_color_override("font_color", Color(1.0, 0.85, 0.48, 1.0))
-		GameState.Difficulty.NIGHTMARE:
-			difficulty_desc_label.add_theme_color_override("font_color", Color(1.0, 0.52, 0.52, 1.0))
-		_:
-			difficulty_desc_label.add_theme_color_override("font_color", Color(0.65, 0.96, 1.0, 1.0))
-
-
-func _refresh_difficulty_buttons() -> void:
-	if not is_instance_valid(GameState):
-		return
-	for diff in difficulty_buttons:
-		var btn: Button = difficulty_buttons[diff]
-		if btn == null:
-			continue
-		var active: bool = GameState.difficulty == diff
-		var col := Color(0.32, 0.92, 0.82, 1.0) if diff == GameState.Difficulty.NORMAL else (Color(1.0, 0.78, 0.32, 1.0) if diff == GameState.Difficulty.HARD else Color(1.0, 0.38, 0.38, 1.0))
-		_style_flat_button(
-			btn,
-			Color(col.r * 0.24, col.g * 0.24, col.b * 0.28, 0.96) if active else Color(0.04, 0.08, 0.14, 0.88),
-			col if active else Color(0.24, 0.48, 0.65, 0.6)
-		)
-		btn.modulate = Color.WHITE if active else Color(0.78, 0.86, 0.92, 0.9)
-	_update_difficulty_desc(-1)
-
-
-func _on_difficulty_selected(diff: int) -> void:
-	if is_instance_valid(GameState):
-		GameState.set_difficulty(diff, false)
-
-
-func _on_difficulty_changed(_new_difficulty: int) -> void:
-	_refresh_difficulty_buttons()
-	_update_header()
 
 
 func _on_back_pressed() -> void:

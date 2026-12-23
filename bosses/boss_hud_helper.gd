@@ -20,9 +20,9 @@ class ImmuneShieldAura extends Node2D:
 		_label = Label.new()
 		_label.text = "IMMUNE!"
 		_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_label.position = Vector2(-70.0, -shield_radius - 34.0)
-		_label.size = Vector2(140.0, 28.0)
-		_label.add_theme_font_size_override("font_size", 18)
+		_label.position = Vector2(-90.0, -shield_radius - 38.0)
+		_label.size = Vector2(180.0, 34.0)
+		_label.add_theme_font_size_override("font_size", 22)
 		_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.35, 1.0))
 		_label.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.0, 1.0))
 		_label.add_theme_constant_override("outline_size", 5)
@@ -88,14 +88,14 @@ static func style_boss_hud(
 		hp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		hp_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		hp_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		hp_lbl.add_theme_font_size_override("font_size", 14)
+		hp_lbl.add_theme_font_size_override("font_size", 18)
 		hp_lbl.add_theme_color_override("font_color", Color(1.0, 1.0, 1.0, 1.0))
 		hp_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.04, 0.08, 1.0))
 		hp_lbl.add_theme_constant_override("outline_size", 4)
 		health_bar.add_child(hp_lbl)
 
 	if title_label:
-		title_label.add_theme_font_size_override("font_size", 17)
+		title_label.add_theme_font_size_override("font_size", 22)
 		title_label.add_theme_color_override("font_outline_color", Color(0.02, 0.04, 0.08, 1.0))
 		title_label.add_theme_constant_override("outline_size", 5)
 
@@ -107,10 +107,10 @@ static func style_boss_hud(
 		banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		banner.anchor_left = 0.5
 		banner.anchor_right = 0.5
-		banner.offset_left = -280.0
+		banner.offset_left = -350.0
 		banner.offset_top = health_bar.offset_bottom + 8.0
-		banner.offset_right = 280.0
-		banner.offset_bottom = health_bar.offset_bottom + 44.0
+		banner.offset_right = 350.0
+		banner.offset_bottom = health_bar.offset_bottom + 52.0
 
 		var banner_style := StyleBoxFlat.new()
 		banner_style.bg_color = Color(0.14, 0.09, 0.02, 0.95)
@@ -127,7 +127,7 @@ static func style_boss_hud(
 		lbl.name = "BannerLabel"
 		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		lbl.add_theme_font_size_override("font_size", 15)
+		lbl.add_theme_font_size_override("font_size", 19)
 		lbl.add_theme_color_override("font_color", Color(1.0, 0.94, 0.45, 1.0))
 		lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.0, 1.0))
 		lbl.add_theme_constant_override("outline_size", 4)
@@ -175,7 +175,7 @@ static func set_phase2_immune(
 			if banner:
 				var banner_y: float = float(boss.get_meta("immune_banner_y", health_bar.offset_bottom + 8.0)) if (boss and is_instance_valid(boss)) else (health_bar.offset_bottom + 8.0)
 				banner.offset_top = banner_y
-				banner.offset_bottom = banner_y + 36.0
+				banner.offset_bottom = banner_y + 44.0
 				banner.visible = true
 				banner.modulate = Color.WHITE
 				var lbl := banner.get_node_or_null("BannerLabel") as Label
@@ -238,9 +238,9 @@ static func spawn_immune_popup(boss: Node2D, custom_text: String = "IMMUNE!") ->
 	var lbl := Label.new()
 	lbl.text = custom_text
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl.position = Vector2(-65.0, -14.0)
-	lbl.size = Vector2(130.0, 28.0)
-	lbl.add_theme_font_size_override("font_size", 17)
+	lbl.position = Vector2(-80.0, -16.0)
+	lbl.size = Vector2(160.0, 34.0)
+	lbl.add_theme_font_size_override("font_size", 21)
 	lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.30, 1.0))
 	lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.0, 1.0))
 	lbl.add_theme_constant_override("outline_size", 4)

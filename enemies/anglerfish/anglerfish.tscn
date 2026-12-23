@@ -201,6 +201,7 @@ collision_mask = 3
 motion_mode = 1
 script = ExtResource("1_script")
 speed = 130.0
+max_health = 95
 knockback_strength = 180.0
 currency_reward = 3
 detection_range = 420.0

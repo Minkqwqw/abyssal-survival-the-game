@@ -192,8 +192,6 @@ func _ready() -> void:
 				spawner.enemy_count += (active_level - 1) * 3
 			if active_level > 1 and "max_enemies" in spawner:
 				spawner.max_enemies += (active_level - 1) * 3
-			if is_instance_valid(GameState) and "enemy_count" in spawner:
-				spawner.enemy_count = GameState.scale_enemy_count(spawner.enemy_count)
 		spawner.stage_cleared.connect(_on_waves_cleared)
 	else:
 		_on_waves_cleared()
@@ -454,6 +452,8 @@ func _unlock_exit_portal() -> void:
 	var clear_msg := ""
 	if stage_id < StageManager.TOTAL_STAGES:
 		clear_msg = "Stage Cleared! Approach North Exit Door (2-5m) & Press [E] to Stage %d" % (stage_id + 1)
+	elif _get_active_level() >= StageManager.TOTAL_LEVELS:
+		clear_msg = "Final Boss Defeated! Approach North Exit Door (2-5m) & Press [E] to Finish Expedition"
 	else:
 		clear_msg = "Level Complete! Approach North Exit Door (2-5m) & Press [E] to Return to Lobby"
 	_set_objective_text(clear_msg, "selected")
@@ -491,6 +491,24 @@ func _on_player_died() -> void:
 	if player_dead:
 		return
 	player_dead = true
+
+	# Pertahankan posisi kamera tetap di tengah layar setelah node Player dihapus (queue_free)
+	var death_cam := Camera2D.new()
+	death_cam.name = "DeathCamera"
+	death_cam.process_mode = Node.PROCESS_MODE_ALWAYS
+	death_cam.position_smoothing_enabled = false
+	var player_cam: Camera2D = player.get_node_or_null("Camera2D") if is_instance_valid(player) else null
+	if player_cam:
+		death_cam.global_position = player_cam.get_screen_center_position()
+		death_cam.zoom = player_cam.zoom
+		death_cam.limit_left = player_cam.limit_left
+		death_cam.limit_right = player_cam.limit_right
+		death_cam.limit_top = player_cam.limit_top
+		death_cam.limit_bottom = player_cam.limit_bottom
+	else:
+		death_cam.global_position = Vector2.ZERO
+	add_child(death_cam)
+	death_cam.make_current()
 
 	if _active_pause_menu and is_instance_valid(_active_pause_menu):
 		_active_pause_menu.queue_free()

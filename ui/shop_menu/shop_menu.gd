@@ -57,8 +57,8 @@ func _build_category_filters() -> void:
 		var btn := Button.new()
 		btn.text = f["label"]
 		btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn.custom_minimum_size = Vector2(0, 32)
-		btn.add_theme_font_size_override("font_size", 12)
+		btn.custom_minimum_size = Vector2(0, 38)
+		btn.add_theme_font_size_override("font_size", 15)
 		btn.pressed.connect(func():
 			_weapon_cat = cid
 			_refresh_ui()
@@ -168,7 +168,7 @@ func _refresh_ui() -> void:
 			_populate_gear(pearls)
 
 
-func _create_card(accent: Color, title: String, desc: String, stats_text: String, status_text: String, btn_text: String, btn_disabled: bool, on_buy: Callable) -> PanelContainer:
+func _create_card(icon_tex: Texture2D, accent: Color, title: String, subtitle: String, stats_text: String, status_text: String, btn_text: String, btn_disabled: bool, on_buy: Callable) -> PanelContainer:
 	var card_style := StyleBoxFlat.new()
 	card_style.bg_color = Color(0.03, 0.09, 0.16, 0.86)
 	card_style.border_color = Color(accent.r, accent.g, accent.b, 0.62)
@@ -180,63 +180,63 @@ func _create_card(accent: Color, title: String, desc: String, stats_text: String
 	card_style.content_margin_bottom = 8
 
 	var panel := PanelContainer.new()
-	panel.custom_minimum_size = Vector2(0, 78)
+	panel.custom_minimum_size = Vector2(0, 96)
 	panel.add_theme_stylebox_override("panel", card_style)
 
 	var hbox := HBoxContainer.new()
-	hbox.add_theme_constant_override("separation", 12)
+	hbox.add_theme_constant_override("separation", 14)
 	panel.add_child(hbox)
 
-	var stripe := ColorRect.new()
-	stripe.custom_minimum_size = Vector2(6, 0)
-	stripe.color = accent
-	hbox.add_child(stripe)
+	var icon_frame := WeaponCatalog.build_item_icon_frame(icon_tex, accent, true, Vector2(104, 68))
+	hbox.add_child(icon_frame)
 
 	var info_box := VBoxContainer.new()
 	info_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	info_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	info_box.add_theme_constant_override("separation", 2)
+	info_box.add_theme_constant_override("separation", 4)
 	hbox.add_child(info_box)
 
 	var title_lbl := Label.new()
 	title_lbl.text = title
-	title_lbl.add_theme_font_size_override("font_size", 15)
+	title_lbl.add_theme_font_size_override("font_size", 20)
 	title_lbl.add_theme_color_override("font_color", Color(0.92, 0.99, 1.0, 1.0))
 	title_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.07, 0.14, 1.0))
 	title_lbl.add_theme_constant_override("outline_size", 3)
 	info_box.add_child(title_lbl)
 
-	var desc_lbl := Label.new()
-	desc_lbl.text = desc
-	desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc_lbl.add_theme_font_size_override("font_size", 12)
-	desc_lbl.add_theme_color_override("font_color", Color(0.68, 0.88, 0.95, 0.95))
-	info_box.add_child(desc_lbl)
+	if not subtitle.is_empty():
+		var desc_lbl := Label.new()
+		desc_lbl.text = subtitle
+		desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		desc_lbl.add_theme_font_size_override("font_size", 16)
+		desc_lbl.add_theme_color_override("font_color", Color(0.68, 0.88, 0.95, 0.95))
+		info_box.add_child(desc_lbl)
 
 	if not stats_text.is_empty():
 		var stat_lbl := Label.new()
 		stat_lbl.text = stats_text
-		stat_lbl.add_theme_font_size_override("font_size", 12)
+		stat_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		stat_lbl.add_theme_font_size_override("font_size", 16)
 		stat_lbl.add_theme_color_override("font_color", accent)
 		info_box.add_child(stat_lbl)
 
 	var status_lbl := Label.new()
-	status_lbl.custom_minimum_size = Vector2(126, 0)
+	status_lbl.custom_minimum_size = Vector2(142, 0)
 	status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	status_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	status_lbl.text = status_text
-	status_lbl.add_theme_font_size_override("font_size", 12)
+	status_lbl.add_theme_font_size_override("font_size", 15)
 	status_lbl.add_theme_color_override("font_color", Color(0.45, 0.98, 0.82, 1.0))
 	status_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.07, 0.14, 1.0))
 	status_lbl.add_theme_constant_override("outline_size", 3)
 	hbox.add_child(status_lbl)
 
 	var buy_btn := Button.new()
-	buy_btn.custom_minimum_size = Vector2(158, 52)
+	buy_btn.custom_minimum_size = Vector2(176, 56)
 	buy_btn.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	buy_btn.text = btn_text
-	buy_btn.add_theme_font_size_override("font_size", 14)
+	buy_btn.add_theme_font_size_override("font_size", 17)
 	buy_btn.disabled = btn_disabled
 	_style_action_btn(buy_btn, accent, btn_text.begins_with("OWNED"), btn_disabled)
 	if not btn_disabled:
@@ -257,32 +257,39 @@ func _populate_weapons(pearls: int) -> void:
 		var cat_meta: Dictionary = WeaponCatalog.CATEGORY_META.get(w["category"], {})
 		var accent: Color = cat_meta.get("accent", Color(0.35, 0.92, 1.0, 1.0))
 
-		var specials: Array[String] = []
-		if int(w["pellets"]) > 1:
-			specials.append("%d Peluru" % int(w["pellets"]))
-		if int(w["burst_count"]) > 1:
-			specials.append("%dx Burst" % int(w["burst_count"]))
-		if int(w["pierce"]) > 0:
-			specials.append("Tembus %d" % int(w["pierce"]))
-		if float(w["splash_radius"]) > 0.0:
-			specials.append("Ledakan AoE %.0fpx" % float(w["splash_radius"]))
-		var spec_str := "  |  " + ", ".join(specials) if not specials.is_empty() else ""
+		var stats_parts: Array[String] = []
+		if bool(w.get("is_laser", false)):
+			var max_dmg := roundi(float(w["damage"]) * float(w.get("laser_max_damage_mult", 4.0)))
+			stats_parts.append("DMG %d–%d" % [int(w["damage"]), max_dmg])
+			stats_parts.append("Charge %.0fs" % float(w.get("laser_max_charge_time", 3.0)))
+			stats_parts.append("Tembus %d+" % int(w["pierce"]))
+			stats_parts.append("Overheat %.0fs" % float(w.get("laser_overheat_cooldown", 12.0)))
+		else:
+			stats_parts.append("DMG %d" % int(w["damage"]))
+			if int(w.get("mag_size", 0)) > 0:
+				var max_a := int(w.get("max_ammo", -1))
+				if max_a < 0:
+					stats_parts.append("Mag %d (∞)" % int(w.get("mag_size", 0)))
+				else:
+					stats_parts.append("Mag %d / Maks %d" % [int(w.get("mag_size", 0)), max_a])
+			stats_parts.append("CD %.2fs" % float(w["fire_rate"]))
+			if int(w["pellets"]) > 1:
+				stats_parts.append("%dx Peluru" % int(w["pellets"]))
+			if int(w["pierce"]) > 0:
+				stats_parts.append("Tembus %d" % int(w["pierce"]))
+			if float(w["splash_radius"]) > 0.0:
+				stats_parts.append("AoE %.0fpx" % float(w["splash_radius"]))
+		var stats_line := "  •  ".join(stats_parts)
 
-		var stats_line := "DMG: %d  |  Cooldown: %.2fs  |  Speed: %.0f%s" % [
-			int(w["damage"]),
-			float(w["fire_rate"]),
-			float(w["bullet_speed"]),
-			spec_str,
-		]
-
-		var status_text := "DIMILIKI (Lv.%d)\nUpgrade di Station" % lvl if owned else "Belum Dimiliki\n(%s)" % cat_name
+		var status_text := "DIMILIKI\nLv.%d" % lvl if owned else cat_name
 		var btn_text := "OWNED ✓" if owned else ("BELI %d P" % cost)
 		var btn_disabled := owned or (pearls < cost)
 
 		var card := _create_card(
+			WeaponCatalog.get_weapon_icon(wid),
 			accent,
 			"%s  [%s]" % [String(w["name"]), cat_name],
-			String(w["desc"]),
+			"",
 			stats_line,
 			status_text,
 			btn_text,
@@ -300,15 +307,16 @@ func _populate_gear(pearls: int) -> void:
 		var cost := int(gear["cost"])
 		var accent: Color = gear.get("accent", Color(1.0, 0.84, 0.40, 1.0))
 
-		var status_text := "DIMILIKI (Lv.%d/%d)\nUpgrade di Station" % [lvl, int(gear["max_level"])] if owned else "Belum Dimiliki"
+		var status_text := "DIMILIKI\nLv.%d / %d" % [lvl, int(gear["max_level"])] if owned else "Battle Gear"
 		var btn_text := "OWNED ✓" if owned else ("BELI %d P" % cost)
 		var btn_disabled := owned or (pearls < cost)
 
 		var card := _create_card(
+			WeaponCatalog.get_gear_icon(gid),
 			accent,
 			String(gear["name"]),
+			"",
 			String(gear["desc"]),
-			"Beli sekali untuk membuka alat. Upgrade Lv 1→%d di Upgrade Station & pasang di Inventory [I]." % int(gear["max_level"]),
 			status_text,
 			btn_text,
 			btn_disabled,
@@ -322,7 +330,7 @@ func _on_buy_weapon(w: Dictionary) -> void:
 		return
 	var wid: String = w["id"]
 	if GameState.buy_weapon(wid):
-		_set_feedback("Berhasil membeli %s! Atur di Profile & Inventory [I], atau upgrade di Upgrade Station." % String(w["name"]), Color(0.45, 1.0, 0.75, 1.0))
+		_set_feedback("Berhasil membeli %s! Atur di Profile & Inventory [TAB], atau upgrade di Upgrade Station." % String(w["name"]), Color(0.45, 1.0, 0.75, 1.0))
 	else:
 		_set_feedback("Pearls tidak cukup untuk membeli %s!" % String(w["name"]), Color(1.0, 0.45, 0.45, 1.0))
 	_refresh_ui()
@@ -331,9 +339,13 @@ func _on_buy_weapon(w: Dictionary) -> void:
 func _on_buy_gear(gear: Dictionary) -> void:
 	if not is_instance_valid(GameState):
 		return
-	var ok := GameState.buy_gear(gear["id"], int(gear["cost"]), 1)
+	var gid: String = gear["id"]
+	var ok := GameState.buy_gear(gid, int(gear["cost"]), 1)
 	if ok:
-		_set_feedback("%s berhasil dibeli & dipasang! Tingkatkan levelnya di Upgrade Station." % String(gear["name"]), Color(0.45, 1.0, 0.72, 1.0))
+		if GameState.is_gear_equipped(gid):
+			_set_feedback("%s dibeli & langsung terpasang!" % String(gear["name"]), Color(0.45, 1.0, 0.72, 1.0))
+		else:
+			_set_feedback("%s dibeli! Slot gear penuh (maks 2), atur di Inventory [TAB]." % String(gear["name"]), Color(1.0, 0.85, 0.42, 1.0))
 	else:
 		_set_feedback("Pearls tidak cukup untuk membeli %s!" % String(gear["name"]), Color(1.0, 0.45, 0.45, 1.0))
 	_refresh_ui()

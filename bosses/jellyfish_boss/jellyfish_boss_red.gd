@@ -53,7 +53,7 @@ var _cast_token: int = 0
 
 func _ready() -> void:
 	boss_title = "CRIMSON VOLT JELLYFISH"
-	max_health = 75
+	max_health = 750
 	speed = 195.0 # Gerak dasar cepat
 	contact_damage = 1
 	currency_reward = 40

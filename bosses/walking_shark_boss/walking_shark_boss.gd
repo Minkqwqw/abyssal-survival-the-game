@@ -15,7 +15,7 @@ enum State { CHASE, BITE_WINDUP, BITE_DASH, SKILL_WINDUP, SKILL_DASH, RECOVER, P
 
 @export_group("Boss Settings")
 @export var boss_title: String = "ABYSSAL JAWS - WALKING SHARK"
-@export var max_health: int = 85
+@export var max_health: int = 1300
 @export var speed: float = 135.0
 @export var contact_damage: int = 1
 @export var damage_cooldown: float = 0.8
