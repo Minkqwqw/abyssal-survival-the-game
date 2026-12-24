@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://2wj0u72q6u0"]
 
 [ext_resource type="Texture2D" uid="uid://b5qqijbm34hut" path="res://bosses/walking_shark_boss/walking_shark_boss_spritesheet.png" id="1_sa8uu"]
-[ext_resource type="Script" path="res://bosses/walking_shark_boss/walking_shark_boss.gd" id="2_script"]
+[ext_resource type="Script" uid="uid://cya54jnq80cm2" path="res://bosses/walking_shark_boss/walking_shark_boss.gd" id="2_script"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_rfnv8"]
 atlas = ExtResource("1_sa8uu")
