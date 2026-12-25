@@ -59,6 +59,7 @@ var difficulty: int = Difficulty.NORMAL
 var default_difficulty: int = Difficulty.NORMAL
 var difficulty_locked: bool = false
 var god_mode: bool = false
+var prologue_completed: bool = false
 
 # Upgrade permanen karakter (Upgrade Station)
 var upgrade_levels: Dictionary = {
@@ -769,6 +770,7 @@ func reset_state(save_after: bool = true) -> void:
 	current_floor = 1
 	unlocked_floors = 1
 	currency = 0
+	prologue_completed = false
 	upgrade_levels = {
 		"max_health": 0,
 		"dash_cooldown": 0,

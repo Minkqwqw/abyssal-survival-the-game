@@ -38,6 +38,8 @@ class WaterBubbleVFX extends Node2D:
 @export var max_health: int = 5
 @export var god_mode_speed_multiplier: float = 2.0
 @export var lobby_speed_multiplier: float = 1.0
+@export var can_move: bool = true
+@export var can_dash: bool = true
 @export var can_shoot: bool = true
 
 @export_group("Dash")
@@ -91,6 +93,7 @@ var _hit_token: int = 0
 var _damage_immune: bool = false
 var _immunity_token: int = 0
 var _is_dead: bool = false
+var _buried_pose: bool = false
 var _shake_intensity: float = 0.0
 var _shake_timer: float = 0.0
 var _shake_duration: float = 0.0
@@ -175,9 +178,9 @@ func _on_shop_inventory_changed() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _is_dead or not is_instance_valid(GameState):
+	if _is_dead or _buried_pose or not is_instance_valid(GameState):
 		return
-	if event.is_action_pressed("change_weapon"):
+	if can_shoot and event.is_action_pressed("change_weapon"):
 		if weapon and weapon.has_method("cancel_charge"):
 			weapon.cancel_charge()
 		GameState.swap_active_weapon()
@@ -251,9 +254,42 @@ func sync_equipped_weapon_ammo() -> void:
 		weapon.sync_ammo_from_state()
 
 
-func _physics_process(delta: float) -> void:
-	if _is_dead:
+func set_weapon_equipped_visible(vis: bool) -> void:
+	if weapon_pivot:
+		weapon_pivot.visible = vis
+	if not vis and weapon and weapon.has_method("cancel_charge"):
+		weapon.cancel_charge()
+
+
+func set_buried_pose(buried: bool) -> void:
+	_buried_pose = buried
+	if buried:
 		velocity = Vector2.ZERO
+		is_dashing = false
+		_stop_walk_sfx()
+		if anim and _has_anim("death"):
+			anim.play("death")
+			anim.frame = maxi(0, anim.sprite_frames.get_frame_count("death") - 2)
+			anim.pause()
+	else:
+		if anim:
+			anim.scale = _base_anim_scale
+			_play_idle()
+	queue_redraw()
+
+
+func _physics_process(delta: float) -> void:
+	if _is_dead or _buried_pose:
+		velocity = Vector2.ZERO
+		return
+
+	if not can_move:
+		velocity = Vector2.ZERO
+		move_and_slide()
+		_stop_walk_sfx()
+		_update_aim()
+		_aim_weapon()
+		_update_animation()
 		return
 
 	_update_aim()
@@ -267,7 +303,7 @@ func _physics_process(delta: float) -> void:
 	else:
 		_handle_movement(delta)
 
-		if Input.is_action_just_pressed("dash"):
+		if can_dash and Input.is_action_just_pressed("dash"):
 			_start_dash()
 
 	move_and_slide()

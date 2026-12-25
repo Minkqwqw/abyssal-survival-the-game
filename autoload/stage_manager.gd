@@ -11,6 +11,7 @@ const SAVE_PATH: String = "user://save_data.cfg"
 
 const MAIN_MENU_SCENE_PATH: String = "res://ui/main_menu/main_menu.tscn"
 const SAVE_SLOT_SCENE_PATH: String = "res://ui/save_slot_menu/save_slot_menu.tscn"
+const PROLOGUE_SCENE_PATH: String = "res://prologue/prologue_manager.tscn"
 const LOBBY_SCENE_PATH: String = "res://hub/hub.tscn"
 const ELEVATOR_SCENE_PATH: String = "res://ui/elevator_loading/elevator_loading.tscn"
 const STAGE_SELECTOR_SCENE_PATH: String = "res://ui/stage_selector/stage_selector.tscn"
@@ -236,6 +237,24 @@ func open_save_slot_menu() -> void:
 		"change_scene_to_file",
 		SAVE_SLOT_SCENE_PATH
 	)
+
+
+func open_prologue() -> void:
+	current_stage_id = 0
+	run_elapsed_seconds = 0.0
+
+	if is_instance_valid(GameState):
+		GameState.player_current_health = -1
+		GameState.reset_weapon_combat_state()
+
+	get_tree().paused = false
+	if ResourceLoader.exists(PROLOGUE_SCENE_PATH):
+		get_tree().call_deferred(
+			"change_scene_to_file",
+			PROLOGUE_SCENE_PATH
+		)
+	else:
+		return_to_lobby()
 
 
 func open_elevator_loading() -> void:

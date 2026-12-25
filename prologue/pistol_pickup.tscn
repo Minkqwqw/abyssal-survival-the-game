@@ -1,0 +1,39 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://prologue/pistol_pickup.gd" id="1_pickup"]
+[ext_resource type="Texture2D" path="res://player/weapons/sprites/pistol_nautilus_sheet.png" id="2_sheet"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_pistol_idle"]
+atlas = ExtResource("2_sheet")
+region = Rect2(0, 0, 256, 128)
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_pickup"]
+radius = 96.0
+
+[node name="PistolPickup" type="Area2D"]
+z_index = 2
+collision_layer = 0
+collision_mask = 2
+script = ExtResource("1_pickup")
+
+[node name="Sprite2D" type="Sprite2D" parent="."]
+scale = Vector2(0.55, 0.55)
+texture = SubResource("AtlasTexture_pistol_idle")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_pickup")
+
+[node name="PromptLabel" type="Label" parent="."]
+visible = false
+z_index = 8
+offset_left = -210.0
+offset_top = -76.0
+offset_right = 210.0
+offset_bottom = -42.0
+theme_override_colors/font_color = Color(0.56, 0.98, 1, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.1, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 20
+text = "[E] Ambil Abyssal Nautilus Pistol"
+horizontal_alignment = 1
+vertical_alignment = 1
