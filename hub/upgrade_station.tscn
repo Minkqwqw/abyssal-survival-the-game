@@ -63,7 +63,7 @@ offset_bottom = 122.0
 theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.1, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 20
-text = "[E] Buka Upgrade Station"
+text = "[E] Finn — Upgrade Station"
 horizontal_alignment = 1
 vertical_alignment = 1
 

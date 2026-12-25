@@ -1,0 +1,213 @@
+class_name AbyssalNpc
+extends Node2D
+
+# ============================================================
+# ABYSSAL NPC — 4-WAY DIRECTIONAL + STORY ANIMATION CONTROLLER
+# ============================================================
+# Dipakai oleh Finn (Ikan Badut) & Shelly (Penyu) di Lobby maupun Prologue.
+# Struktur spritesheet 256x256 (10 baris x 6 kolom, selaras dengan Opus):
+#   Row 0..3 : idle_down, idle_right, idle_left, idle_up (4 frame)
+#   Row 4..7 : walk_down, walk_right, walk_left, walk_up (6 frame)
+#   Row 8..9 : animasi khusus NPC:
+#     - Finn   : trapped (4 frame), waving (4 frame)
+#     - Shelly : trading (4 frame), retracted (4 frame)
+# ============================================================
+
+@export var npc_name: String = "NPC"
+@export var npc_role: String = ""
+@export var nameplate_color: Color = Color(1.0, 0.88, 0.56, 1.0)
+@export var auto_face_player: bool = true
+@export var greet_animation: String = ""
+@export var greet_distance: float = 220.0
+@export var face_distance: float = 420.0
+@export var enable_float_bob: bool = true
+@export var bob_amplitude: float = 3.0
+@export var bob_speed: float = 2.6
+@export var shadow_offset_y: float = 54.0
+@export var shadow_radius: float = 32.0
+@export var show_nameplate: bool = true
+
+@onready var anim: AnimatedSprite2D = $AnimatedSprite2D
+@onready var nameplate_label: Label = get_node_or_null("NameplateLabel")
+
+var facing_dir: Vector2 = Vector2.DOWN
+var _story_anim_override: String = ""
+var _swim_target: Vector2 = Vector2.ZERO
+var _is_swimming_to_target: bool = false
+var _swim_speed: float = 160.0
+var _bob_time: float = 0.0
+var _base_anim_pos: Vector2 = Vector2.ZERO
+var _cached_player: Node2D = null
+
+signal arrived_at_target
+
+
+func _ready() -> void:
+	if anim:
+		_base_anim_pos = anim.position
+		if anim.sprite_frames:
+			for anim_name in anim.sprite_frames.get_animation_names():
+				anim.sprite_frames.set_animation_loop(anim_name, true)
+	_refresh_nameplate()
+	_play_idle()
+	queue_redraw()
+
+
+func _refresh_nameplate() -> void:
+	if nameplate_label == null:
+		return
+	nameplate_label.visible = show_nameplate and not npc_name.is_empty()
+	if not nameplate_label.visible:
+		return
+	if npc_role.is_empty():
+		nameplate_label.text = npc_name
+	else:
+		nameplate_label.text = "%s\n%s" % [npc_name, npc_role]
+	nameplate_label.add_theme_color_override("font_color", nameplate_color)
+
+
+func _process(delta: float) -> void:
+	_bob_time += delta
+	if anim and enable_float_bob:
+		anim.position.y = _base_anim_pos.y + sin(_bob_time * bob_speed) * bob_amplitude
+
+	if _is_swimming_to_target:
+		_process_swim_to(delta)
+		return
+
+	if not _story_anim_override.is_empty():
+		_play_anim(_story_anim_override)
+		return
+
+	if auto_face_player:
+		_update_lobby_behavior()
+	else:
+		_play_idle()
+
+
+func _process_swim_to(delta: float) -> void:
+	var to_target := _swim_target - global_position
+	var dist := to_target.length()
+	if dist <= 6.0:
+		global_position = _swim_target
+		_is_swimming_to_target = false
+		_play_idle()
+		arrived_at_target.emit()
+		return
+
+	var step := minf(_swim_speed * delta, dist)
+	var dir := to_target / dist
+	global_position += dir * step
+	facing_dir = _to_cardinal(dir)
+	_play_walk()
+
+
+func _update_lobby_behavior() -> void:
+	if _cached_player == null or not is_instance_valid(_cached_player):
+		_cached_player = get_tree().get_first_node_in_group("player") as Node2D
+	if _cached_player == null or not is_instance_valid(_cached_player):
+		facing_dir = Vector2.DOWN
+		_play_idle()
+		return
+
+	var to_player := _cached_player.global_position - global_position
+	var dist := to_player.length()
+
+	if dist <= greet_distance and not greet_animation.is_empty() and _has_anim(greet_animation):
+		facing_dir = Vector2.DOWN
+		_play_anim(greet_animation)
+		return
+
+	if dist <= face_distance:
+		facing_dir = _to_cardinal(to_player)
+	else:
+		facing_dir = Vector2.DOWN
+
+	_play_idle()
+
+
+# ============================================================
+# PUBLIC API (UNTUK PROLOGUE & CUTSCENE)
+# ============================================================
+
+func set_facing_dir(dir: Vector2) -> void:
+	facing_dir = _to_cardinal(dir)
+	if _story_anim_override.is_empty() and not _is_swimming_to_target:
+		_play_idle()
+
+
+func play_story_anim(anim_name: String) -> void:
+	_story_anim_override = anim_name
+	_is_swimming_to_target = false
+	if anim_name.is_empty():
+		_play_idle()
+	elif _has_anim(anim_name):
+		_play_anim(anim_name)
+
+
+func clear_story_anim() -> void:
+	_story_anim_override = ""
+	_play_idle()
+
+
+func swim_to(target_pos: Vector2, move_speed: float = 160.0) -> void:
+	_story_anim_override = ""
+	_swim_target = target_pos
+	_swim_speed = maxf(20.0, move_speed)
+	_is_swimming_to_target = true
+
+
+# ============================================================
+# ANIMATION HELPERS
+# ============================================================
+
+func _play_idle() -> void:
+	var target := "idle_" + _dir_name(facing_dir)
+	if _has_anim(target):
+		_play_anim(target)
+	elif _has_anim("idle_down"):
+		_play_anim("idle_down")
+
+
+func _play_walk() -> void:
+	var target := "walk_" + _dir_name(facing_dir)
+	if _has_anim(target):
+		_play_anim(target)
+	else:
+		_play_idle()
+
+
+func _has_anim(anim_name: String) -> bool:
+	return anim != null and anim.sprite_frames != null and anim.sprite_frames.has_animation(anim_name)
+
+
+func _play_anim(anim_name: String) -> void:
+	if not _has_anim(anim_name):
+		return
+	if anim.animation != anim_name or not anim.is_playing():
+		anim.play(anim_name)
+
+
+func _to_cardinal(dir: Vector2) -> Vector2:
+	if dir.length_squared() < 0.0001:
+		return Vector2.DOWN
+	if absf(dir.x) > absf(dir.y):
+		return Vector2.RIGHT if dir.x >= 0.0 else Vector2.LEFT
+	return Vector2.DOWN if dir.y >= 0.0 else Vector2.UP
+
+
+func _dir_name(dir: Vector2) -> String:
+	if dir == Vector2.UP:
+		return "up"
+	if dir == Vector2.LEFT:
+		return "left"
+	if dir == Vector2.RIGHT:
+		return "right"
+	return "down"
+
+
+func _draw() -> void:
+	var shadow_col := Color(0.03, 0.05, 0.12, 0.34)
+	draw_set_transform(Vector2(0.0, shadow_offset_y), 0.0, Vector2(1.0, 0.38))
+	draw_circle(Vector2.ZERO, shadow_radius, shadow_col)
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

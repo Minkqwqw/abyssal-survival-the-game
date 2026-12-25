@@ -3,15 +3,15 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cci1bmy72sxxt"
-path="res://.godot/imported/Walking_Shark_Spritesheet.png-f1207b92ac0874f8b806f6ef67949ef4.ctex"
+path="res://.godot/imported/walking_shark_spritesheet.png-1bad7be09c84d958d21f7aa1affa10c8.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://enemies/walking_shark/Walking_Shark_Spritesheet.png"
-dest_files=["res://.godot/imported/Walking_Shark_Spritesheet.png-f1207b92ac0874f8b806f6ef67949ef4.ctex"]
+source_file="res://enemies/walking_shark/walking_shark_spritesheet.png"
+dest_files=["res://.godot/imported/walking_shark_spritesheet.png-1bad7be09c84d958d21f7aa1affa10c8.ctex"]
 
 [params]
 

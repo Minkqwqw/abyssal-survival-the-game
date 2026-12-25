@@ -203,7 +203,7 @@ func _update_reactor_prompt() -> void:
 	if reactor_prompt == null:
 		return
 	var coins := GameState.currency if is_instance_valid(GameState) else 0
-	reactor_prompt.text = "[E] Abyssal Battle Shop — Pearls: %d" % coins
+	reactor_prompt.text = "[E] Shelly — Abyssal Battle Shop  •  Pearls: %d" % coins
 
 
 func _toggle_shop_menu() -> void:

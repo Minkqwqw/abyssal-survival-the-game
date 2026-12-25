@@ -13,6 +13,8 @@
 [ext_resource type="Texture2D" path="res://ui/hud/assets/pearl_panel.png" id="11_pearl_panel"]
 [ext_resource type="Texture2D" path="res://ui/hud/assets/depth_timer_panel.png" id="12_depth_panel"]
 [ext_resource type="Texture2D" path="res://ui/hud/assets/pill_default.png" id="13_pill_def"]
+[ext_resource type="PackedScene" path="res://hub/finn_npc.tscn" id="14_finn_npc"]
+[ext_resource type="PackedScene" path="res://hub/shelly_npc.tscn" id="15_shelly_npc"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_h"]
 size = Vector2(2980, 48)
@@ -114,6 +116,8 @@ text = "[ AREA NPC UPGRADE ]"
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="FinnNPC" parent="NPC_UpgradeSpot" instance=ExtResource("14_finn_npc")]
+
 [node name="NPC_ShopSpot" type="Marker2D" parent="." unique_id=1982451002]
 position = Vector2(855, 62)
 
@@ -129,6 +133,8 @@ theme_override_font_sizes/font_size = 13
 text = "[ AREA NPC SHOP ]"
 horizontal_alignment = 1
 vertical_alignment = 1
+
+[node name="ShellyNPC" parent="NPC_ShopSpot" instance=ExtResource("15_shelly_npc")]
 
 [node name="LabElevatorDoor" type="Area2D" parent="." unique_id=385858945]
 position = Vector2(0, -180)
