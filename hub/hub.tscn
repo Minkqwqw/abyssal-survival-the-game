@@ -4,15 +4,15 @@
 [ext_resource type="Texture2D" uid="uid://c42jkhrk8nwou" path="res://assets/environments/lobby_map_bg.png" id="2_map_tex"]
 [ext_resource type="PackedScene" uid="uid://dj0yny2jftfsa" path="res://player/player.tscn" id="3_player"]
 [ext_resource type="PackedScene" uid="uid://bq426fjoi3ony" path="res://hub/upgrade_station.tscn" id="4_upgrade"]
-[ext_resource type="AudioStream" uid="uid://des70mm8tlo8s" path="res://hub/bgm_lobby.wav" id="5_21dlm"]
-[ext_resource type="Texture2D" path="res://ui/main_menu/assets/btn_normal.png" id="6_btn_norm"]
-[ext_resource type="Texture2D" path="res://ui/main_menu/assets/btn_hover.png" id="7_btn_hov"]
-[ext_resource type="Texture2D" path="res://ui/main_menu/assets/btn_pressed.png" id="8_btn_prs"]
-[ext_resource type="Script" path="res://ui/hud/hud.gd" id="9_hud_script"]
-[ext_resource type="Texture2D" path="res://ui/hud/assets/hp_bar_frame.png" id="10_hp_frame"]
-[ext_resource type="Texture2D" path="res://ui/hud/assets/pearl_panel.png" id="11_pearl_panel"]
-[ext_resource type="Texture2D" path="res://ui/hud/assets/depth_timer_panel.png" id="12_depth_panel"]
-[ext_resource type="Texture2D" path="res://ui/hud/assets/pill_default.png" id="13_pill_def"]
+[ext_resource type="Texture2D" uid="uid://b7t18p53ug23e" path="res://ui/main_menu/assets/btn_normal.png" id="6_btn_norm"]
+[ext_resource type="Texture2D" uid="uid://b1askn3me6lt" path="res://ui/main_menu/assets/btn_hover.png" id="7_btn_hov"]
+[ext_resource type="Texture2D" uid="uid://dxidodilblbok" path="res://ui/main_menu/assets/btn_pressed.png" id="8_btn_prs"]
+[ext_resource type="Script" uid="uid://h7itjqde4e8e" path="res://ui/hud/hud.gd" id="9_hud_script"]
+[ext_resource type="Texture2D" uid="uid://cpgm24u47aqqv" path="res://ui/hud/assets/hp_bar_frame.png" id="10_hp_frame"]
+[ext_resource type="Texture2D" uid="uid://yb6j2liw0c6a" path="res://ui/hud/assets/pearl_panel.png" id="11_pearl_panel"]
+[ext_resource type="Texture2D" uid="uid://732s4odoqq60" path="res://ui/hud/assets/depth_timer_panel.png" id="12_depth_panel"]
+[ext_resource type="AudioStream" uid="uid://dx1564k5xb4mu" path="res://hub/Sugar_Pop_Overworld.wav" id="13_h3v4x"]
+[ext_resource type="Texture2D" uid="uid://cxt0qtpg5817e" path="res://ui/hud/assets/pill_default.png" id="13_pill_def"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_h"]
 size = Vector2(2280, 48)
@@ -172,7 +172,7 @@ position = Vector2(-40, 341)
 [node name="HUD" type="CanvasLayer" parent="." unique_id=37644998]
 script = ExtResource("9_hud_script")
 
-[node name="TopLeftHUD" type="VBoxContainer" parent="HUD"]
+[node name="TopLeftHUD" type="VBoxContainer" parent="HUD" unique_id=944015155]
 offset_left = 14.0
 offset_top = 12.0
 offset_right = 620.0
@@ -180,31 +180,30 @@ offset_bottom = 148.0
 mouse_filter = 2
 theme_override_constants/separation = 5
 
-[node name="Row1" type="HBoxContainer" parent="HUD/TopLeftHUD"]
+[node name="Row1" type="HBoxContainer" parent="HUD/TopLeftHUD" unique_id=1545133096]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 8
 
-[node name="HealthBarWidget" type="Control" parent="HUD/TopLeftHUD/Row1"]
+[node name="HealthBarWidget" type="Control" parent="HUD/TopLeftHUD/Row1" unique_id=963081857]
 custom_minimum_size = Vector2(142, 34)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
 
-[node name="Frame" type="NinePatchRect" parent="HUD/TopLeftHUD/Row1/HealthBarWidget"]
+[node name="Frame" type="NinePatchRect" parent="HUD/TopLeftHUD/Row1/HealthBarWidget" unique_id=1826828174]
 texture_filter = 1
 layout_mode = 0
 offset_right = 101.0
 offset_bottom = 24.0
 scale = Vector2(1.4, 1.4)
-mouse_filter = 2
 texture = ExtResource("10_hp_frame")
 patch_margin_left = 5
 patch_margin_top = 4
 patch_margin_right = 5
 patch_margin_bottom = 4
 
-[node name="Segments" type="HBoxContainer" parent="HUD/TopLeftHUD/Row1/HealthBarWidget"]
+[node name="Segments" type="HBoxContainer" parent="HUD/TopLeftHUD/Row1/HealthBarWidget" unique_id=654083864]
 layout_mode = 0
 offset_left = 10.0
 offset_top = 6.0
@@ -213,31 +212,29 @@ offset_bottom = 28.0
 mouse_filter = 2
 theme_override_constants/separation = 3
 
-[node name="PearlWidget" type="Control" parent="HUD/TopLeftHUD/Row1"]
+[node name="PearlWidget" type="Control" parent="HUD/TopLeftHUD/Row1" unique_id=2116259941]
 custom_minimum_size = Vector2(122, 40)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
 
-[node name="Background" type="NinePatchRect" parent="HUD/TopLeftHUD/Row1/PearlWidget"]
+[node name="Background" type="NinePatchRect" parent="HUD/TopLeftHUD/Row1/PearlWidget" unique_id=1818651236]
 texture_filter = 1
 layout_mode = 0
 offset_right = 87.0
 offset_bottom = 29.0
 scale = Vector2(1.4, 1.4)
-mouse_filter = 2
 texture = ExtResource("11_pearl_panel")
 patch_margin_left = 28
 patch_margin_top = 7
 patch_margin_right = 7
 patch_margin_bottom = 7
 
-[node name="PearlLabel" type="Label" parent="HUD/TopLeftHUD/Row1/PearlWidget"]
+[node name="PearlLabel" type="Label" parent="HUD/TopLeftHUD/Row1/PearlWidget" unique_id=360565575]
 layout_mode = 0
 offset_left = 44.0
 offset_right = 108.0
 offset_bottom = 40.0
-mouse_filter = 2
 theme_override_colors/font_color = Color(0.96, 0.98, 1, 1)
 theme_override_colors/font_outline_color = Color(0.03, 0.06, 0.11, 1)
 theme_override_constants/outline_size = 3
@@ -246,31 +243,30 @@ text = "0"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="Row2" type="HBoxContainer" parent="HUD/TopLeftHUD"]
+[node name="Row2" type="HBoxContainer" parent="HUD/TopLeftHUD" unique_id=998452361]
 layout_mode = 2
 mouse_filter = 2
 theme_override_constants/separation = 8
 
-[node name="DepthTimerWidget" type="Control" parent="HUD/TopLeftHUD/Row2"]
+[node name="DepthTimerWidget" type="Control" parent="HUD/TopLeftHUD/Row2" unique_id=771106763]
 custom_minimum_size = Vector2(210, 48)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
 
-[node name="Background" type="NinePatchRect" parent="HUD/TopLeftHUD/Row2/DepthTimerWidget"]
+[node name="Background" type="NinePatchRect" parent="HUD/TopLeftHUD/Row2/DepthTimerWidget" unique_id=437963836]
 texture_filter = 1
 layout_mode = 0
 offset_right = 150.0
 offset_bottom = 34.0
 scale = Vector2(1.4, 1.4)
-mouse_filter = 2
 texture = ExtResource("12_depth_panel")
 patch_margin_left = 36
 patch_margin_top = 8
 patch_margin_right = 8
 patch_margin_bottom = 8
 
-[node name="TextRow" type="HBoxContainer" parent="HUD/TopLeftHUD/Row2/DepthTimerWidget"]
+[node name="TextRow" type="HBoxContainer" parent="HUD/TopLeftHUD/Row2/DepthTimerWidget" unique_id=320916007]
 layout_mode = 0
 offset_left = 54.0
 offset_right = 196.0
@@ -279,9 +275,8 @@ mouse_filter = 2
 theme_override_constants/separation = 6
 alignment = 1
 
-[node name="TimerLabel" type="Label" parent="HUD/TopLeftHUD/Row2/DepthTimerWidget/TextRow"]
+[node name="TimerLabel" type="Label" parent="HUD/TopLeftHUD/Row2/DepthTimerWidget/TextRow" unique_id=50322258]
 layout_mode = 2
-mouse_filter = 2
 theme_override_colors/font_color = Color(0.95, 0.98, 1, 1)
 theme_override_colors/font_outline_color = Color(0.03, 0.06, 0.11, 1)
 theme_override_constants/outline_size = 3
@@ -289,9 +284,8 @@ theme_override_font_sizes/font_size = 19
 text = "00:00"
 vertical_alignment = 1
 
-[node name="DividerLabel" type="Label" parent="HUD/TopLeftHUD/Row2/DepthTimerWidget/TextRow"]
+[node name="DividerLabel" type="Label" parent="HUD/TopLeftHUD/Row2/DepthTimerWidget/TextRow" unique_id=1692215898]
 layout_mode = 2
-mouse_filter = 2
 theme_override_colors/font_color = Color(0.45, 0.72, 0.82, 0.85)
 theme_override_colors/font_outline_color = Color(0.03, 0.06, 0.11, 1)
 theme_override_constants/outline_size = 3
@@ -299,9 +293,8 @@ theme_override_font_sizes/font_size = 19
 text = "|"
 vertical_alignment = 1
 
-[node name="DepthLabel" type="Label" parent="HUD/TopLeftHUD/Row2/DepthTimerWidget/TextRow"]
+[node name="DepthLabel" type="Label" parent="HUD/TopLeftHUD/Row2/DepthTimerWidget/TextRow" unique_id=365969405]
 layout_mode = 2
-mouse_filter = 2
 theme_override_colors/font_color = Color(0.48, 0.88, 0.98, 1)
 theme_override_colors/font_outline_color = Color(0.03, 0.06, 0.11, 1)
 theme_override_constants/outline_size = 3
@@ -309,31 +302,29 @@ theme_override_font_sizes/font_size = 19
 text = "0m"
 vertical_alignment = 1
 
-[node name="StagePill" type="Control" parent="HUD/TopLeftHUD/Row2"]
+[node name="StagePill" type="Control" parent="HUD/TopLeftHUD/Row2" unique_id=1304244245]
 custom_minimum_size = Vector2(210, 36)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
 
-[node name="Background" type="NinePatchRect" parent="HUD/TopLeftHUD/Row2/StagePill"]
+[node name="Background" type="NinePatchRect" parent="HUD/TopLeftHUD/Row2/StagePill" unique_id=1448140319]
 texture_filter = 1
 layout_mode = 0
 offset_right = 150.0
 offset_bottom = 26.0
 scale = Vector2(1.4, 1.4)
-mouse_filter = 2
 texture = ExtResource("13_pill_def")
 patch_margin_left = 10
 patch_margin_top = 8
 patch_margin_right = 10
 patch_margin_bottom = 8
 
-[node name="StageTitleLabel" type="Label" parent="HUD/TopLeftHUD/Row2/StagePill"]
+[node name="StageTitleLabel" type="Label" parent="HUD/TopLeftHUD/Row2/StagePill" unique_id=332470480]
 layout_mode = 0
 offset_left = 16.0
 offset_right = 194.0
 offset_bottom = 36.0
-mouse_filter = 2
 theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
 theme_override_colors/font_outline_color = Color(0.03, 0.06, 0.11, 1)
 theme_override_constants/outline_size = 3
@@ -341,31 +332,29 @@ theme_override_font_sizes/font_size = 17
 text = "LOBBY (SAFE ZONE) — Unlocked: 1 / 5 [NORMAL]"
 vertical_alignment = 1
 
-[node name="ObjectivePill" type="Control" parent="HUD/TopLeftHUD"]
+[node name="ObjectivePill" type="Control" parent="HUD/TopLeftHUD" unique_id=797723737]
 custom_minimum_size = Vector2(200, 34)
 layout_mode = 2
 size_flags_horizontal = 0
 mouse_filter = 2
 
-[node name="Background" type="NinePatchRect" parent="HUD/TopLeftHUD/ObjectivePill"]
+[node name="Background" type="NinePatchRect" parent="HUD/TopLeftHUD/ObjectivePill" unique_id=1550649690]
 texture_filter = 1
 layout_mode = 0
 offset_right = 143.0
 offset_bottom = 24.0
 scale = Vector2(1.4, 1.4)
-mouse_filter = 2
 texture = ExtResource("13_pill_def")
 patch_margin_left = 10
 patch_margin_top = 8
 patch_margin_right = 10
 patch_margin_bottom = 8
 
-[node name="ObjectiveLabel" type="Label" parent="HUD/TopLeftHUD/ObjectivePill"]
+[node name="ObjectiveLabel" type="Label" parent="HUD/TopLeftHUD/ObjectivePill" unique_id=231610847]
 layout_mode = 0
 offset_left = 16.0
 offset_right = 184.0
 offset_bottom = 34.0
-mouse_filter = 2
 theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
 theme_override_colors/font_outline_color = Color(0.03, 0.06, 0.11, 1)
 theme_override_constants/outline_size = 3
@@ -373,7 +362,7 @@ theme_override_font_sizes/font_size = 16
 text = "[WASD] Move   [E] Interact (Lab Door / Upgrade / Battle Shop)   [R] Reset"
 vertical_alignment = 1
 
-[node name="ProfileButton" type="TextureButton" parent="HUD"]
+[node name="ProfileButton" type="TextureButton" parent="HUD" unique_id=134696019]
 offset_left = 1528.0
 offset_top = 12.0
 offset_right = 1712.0
@@ -384,7 +373,7 @@ texture_hover = ExtResource("7_btn_hov")
 ignore_texture_size = true
 stretch_mode = 0
 
-[node name="BtnLabel" type="Label" parent="HUD/ProfileButton"]
+[node name="BtnLabel" type="Label" parent="HUD/ProfileButton" unique_id=1542510796]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -399,7 +388,7 @@ text = "PROFILE [TAB]"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="MenuButton" type="TextureButton" parent="HUD"]
+[node name="MenuButton" type="TextureButton" parent="HUD" unique_id=185873285]
 offset_left = 1722.0
 offset_top = 12.0
 offset_right = 1906.0
@@ -410,7 +399,7 @@ texture_hover = ExtResource("7_btn_hov")
 ignore_texture_size = true
 stretch_mode = 0
 
-[node name="BtnLabel" type="Label" parent="HUD/MenuButton"]
+[node name="BtnLabel" type="Label" parent="HUD/MenuButton" unique_id=1049169530]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -426,7 +415,6 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="HubBGM" type="AudioStreamPlayer" parent="." unique_id=1223716854]
-stream = ExtResource("5_21dlm")
+stream = ExtResource("13_h3v4x")
 volume_db = -15.0
 autoplay = true
-bus = &"Music"
