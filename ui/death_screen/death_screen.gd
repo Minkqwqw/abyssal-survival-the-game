@@ -60,7 +60,7 @@ func _refresh_summary() -> void:
 
 	if summary_label:
 		summary_label.text = (
-			"Waktu Bertahan: %02d:%02d    |    Difficulty: %s\n"
+			"Waktu Bertahan: %02d:%02d    |    Kesulitan: %s\n"
 			+ "Abyssal Pearls Tersimpan: %d\n"
 			+ "Pilih untuk mengulang %s dari Stage 1 atau kembali ke Lobby untuk upgrade & persiapan."
 		) % [mins, secs, diff_name, pearls, lvl_title]

@@ -126,7 +126,7 @@ custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 19
-text = "SENJATA (WEAPONS)"
+text = "SENJATA"
 
 [node name="TabGearBtn" type="Button" parent="CenterRoot/PanelFrame/TabsRow"]
 custom_minimum_size = Vector2(0, 48)

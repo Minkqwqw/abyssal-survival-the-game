@@ -28,6 +28,10 @@ var _transitioning: bool = false
 
 
 func _ready() -> void:
+	var menu_bgm := get_node_or_null("MenuBGM") as AudioStreamPlayer
+	if menu_bgm and is_instance_valid(BgmManager):
+		BgmManager.play_from_node(menu_bgm)
+
 	_apply_bg_theme()
 	_style_flat_button(back_button, Color(0.06, 0.14, 0.22, 0.95), Color(0.35, 0.82, 0.96, 0.85))
 	back_button.pressed.connect(_on_back_pressed)
@@ -195,7 +199,7 @@ func _build_slot_card(slot_idx: int, summary: Dictionary) -> Panel:
 	badge_lbl.add_theme_font_size_override("font_size", 18)
 	if exists:
 		var d_name := String(summary.get("difficulty_name", "NORMAL"))
-		badge_lbl.text = "DIFFICULTY: %s  [TERKUNCI]" % d_name
+		badge_lbl.text = "KESULITAN: %s  [TERKUNCI]" % d_name
 		badge_lbl.add_theme_color_override("font_color", accent)
 	else:
 		badge_lbl.text = "SLOT KOSONG"
@@ -225,7 +229,7 @@ func _build_slot_card(slot_idx: int, summary: Dictionary) -> Panel:
 		info_box.add_child(vbox)
 
 		var floor_lbl := Label.new()
-		floor_lbl.text = "Floor Terbuka:  %d / 5" % int(summary.get("unlocked_floors", 1))
+		floor_lbl.text = "Level Terbuka:  %d / 5" % int(summary.get("unlocked_floors", 1))
 		floor_lbl.add_theme_font_size_override("font_size", 21)
 		floor_lbl.add_theme_color_override("font_color", Color(0.86, 0.96, 1.0, 1.0))
 		vbox.add_child(floor_lbl)
@@ -336,13 +340,13 @@ func _show_difficulty_selection(slot_idx: int) -> void:
 	_pending_new_slot = slot_idx
 	_confirm_delete_slot = -1
 
-	header_label.text = "PILIH DIFFICULTY"
+	header_label.text = "PILIH TINGKAT KESULITAN"
 	sub_header_label.text = "Menyiapkan Save Slot %d  •  Tentukan tingkat kesulitan petualanganmu" % slot_idx
 	back_button.text = "Kembali ke Slot [ESC]"
-	banner_label.text = "LANGKAH 2 / 2  •  PERHATIAN: Difficulty akan TERKUNCI PERMANEN pada Save Slot %d!" % slot_idx
+	banner_label.text = "LANGKAH 2 / 2  •  PERHATIAN: Tingkat kesulitan akan TERKUNCI PERMANEN pada Save Slot %d!" % slot_idx
 	banner_label.add_theme_color_override("font_color", Color(1.0, 0.88, 0.48, 1.0))
 	banner_border.default_color = Color(1.0, 0.76, 0.30, 0.88)
-	footer_notice_label.text = "Pemain tidak dapat mengubah difficulty setelah dipilih. Untuk mengganti difficulty di kemudian hari, buat save file baru dan mulai progres dari awal."
+	footer_notice_label.text = "Pemain tidak dapat mengubah tingkat kesulitan setelah dipilih. Untuk menggantinya di kemudian hari, buat save file baru dan mulai progres dari awal."
 
 	slot_cards_container.visible = false
 	difficulty_cards_container.visible = true

@@ -88,7 +88,7 @@ theme_override_colors/font_color = Color(1, 0.28, 0.32, 1)
 theme_override_colors/font_outline_color = Color(0.12, 0.0, 0.02, 1)
 theme_override_constants/outline_size = 7
 theme_override_font_sizes/font_size = 56
-text = "YOU DIED"
+text = "KAMU GUGUR"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -130,7 +130,7 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_summary_box")
 layout_mode = 2
 theme_override_colors/font_color = Color(0.86, 0.94, 1, 0.96)
 theme_override_font_sizes/font_size = 20
-text = "Waktu Bertahan: 00:00  |  Difficulty: NORMAL"
+text = "Waktu Bertahan: 00:00  |  Kesulitan: NORMAL"
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3

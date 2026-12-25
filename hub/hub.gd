@@ -1,10 +1,10 @@
 extends Node2D
 
-# View-Box (Camera2D) limits matching the 2201.6 x 1228.8 scaled Lobby Map (1376x768 * 1.6)
-const VIEWBOX_LEFT: int = -1100
-const VIEWBOX_RIGHT: int = 1100
-const VIEWBOX_TOP: int = -614
-const VIEWBOX_BOTTOM: int = 614
+# View-Box (Camera2D) limits matching the 2880 x 1620 scaled Lobby Map (1344x756 * 2.1429)
+const VIEWBOX_LEFT: int = -1440
+const VIEWBOX_RIGHT: int = 1440
+const VIEWBOX_TOP: int = -810
+const VIEWBOX_BOTTOM: int = 810
 
 @export var shop_menu_scene: PackedScene = preload("res://ui/shop_menu/shop_menu.tscn")
 @export var profile_menu_scene: PackedScene = preload("res://ui/profile_menu/profile_menu.tscn")
@@ -23,6 +23,9 @@ const VIEWBOX_BOTTOM: int = 614
 @onready var reactor_area: Area2D = get_node_or_null("ReactorZone")
 @onready var reactor_prompt: Label = get_node_or_null("ReactorZone/PromptLabel")
 @onready var reactor_glow: Polygon2D = get_node_or_null("ReactorZone/ReactorPulseGlow")
+@onready var upgrade_glow: Polygon2D = get_node_or_null("UpgradeStation/TechPulseGlow")
+@onready var npc_upgrade_spot: Marker2D = get_node_or_null("NPC_UpgradeSpot")
+@onready var npc_shop_spot: Marker2D = get_node_or_null("NPC_ShopSpot")
 
 var _player_at_lab_door: bool = false
 var _player_at_reactor: bool = false
@@ -35,9 +38,15 @@ var _active_options_menu: Node = null
 
 
 func _ready() -> void:
+	var hub_bgm := get_node_or_null("HubBGM") as AudioStreamPlayer
+	if hub_bgm and is_instance_valid(BgmManager):
+		BgmManager.play_from_node(hub_bgm)
+
 	if player:
 		if "can_shoot" in player:
 			player.can_shoot = false
+		if "enable_combat_slow" in player:
+			player.enable_combat_slow = false
 		if "lobby_speed_multiplier" in player:
 			player.lobby_speed_multiplier = 1.45
 		if spawn_point:
@@ -63,6 +72,13 @@ func _ready() -> void:
 	if reactor_prompt:
 		reactor_prompt.visible = false
 
+	# Sembunyikan label penanda area NPC secara otomatis bila sprite/scene NPC sudah dipasang di dalamnya
+	for spot in [npc_upgrade_spot, npc_shop_spot]:
+		if spot and spot.get_child_count() > 1:
+			var badge := spot.get_node_or_null("SpotBadge") as CanvasItem
+			if badge:
+				badge.visible = false
+
 	if is_instance_valid(StageManager):
 		if not StageManager.stage_unlocked.is_connected(_on_progress_updated):
 			StageManager.stage_unlocked.connect(_on_progress_updated)
@@ -80,7 +96,13 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	_pulse_time += delta
 	if reactor_glow:
-		reactor_glow.color.a = 0.14 + 0.08 * sin(_pulse_time * 2.6)
+		reactor_glow.color.a = 0.14 + 0.06 * sin(_pulse_time * 2.4)
+	if upgrade_glow:
+		upgrade_glow.color.a = 0.12 + 0.06 * sin(_pulse_time * 3.0 + 1.2)
+	if lab_door_prompt and lab_door_prompt.visible:
+		lab_door_prompt.position.y = 66.0 + sin(_pulse_time * 4.5) * 3.0
+	if reactor_prompt and reactor_prompt.visible:
+		reactor_prompt.position.y = 116.0 + sin(_pulse_time * 4.5) * 3.0
 
 
 func _configure_player_viewbox() -> void:
@@ -97,7 +119,7 @@ func _configure_player_viewbox() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_TAB:
+	if event.is_action_pressed("inventory"):
 		if not (_active_pause_menu and is_instance_valid(_active_pause_menu)):
 			_toggle_profile_menu()
 			get_viewport().set_input_as_handled()
@@ -117,11 +139,6 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		_open_lobby_menu()
 		get_viewport().set_input_as_handled()
-		return
-
-	if event.is_action_pressed("reset_checkpoint"):
-		StageManager.reset_progress()
-		_update_hud()
 		return
 
 	if event.is_action_pressed("interact"):
@@ -169,7 +186,7 @@ func _on_reactor_body_entered(body: Node2D) -> void:
 	if body.is_in_group("player"):
 		_player_at_reactor = true
 		if reactor_prompt:
-			reactor_prompt.modulate = Color(0.65, 1.0, 0.9, 1.0)
+			reactor_prompt.modulate = Color(1.0, 0.92, 0.52, 1.0)
 			reactor_prompt.visible = true
 		_update_reactor_prompt()
 
@@ -253,12 +270,12 @@ func _update_hud() -> void:
 	if hud and hud.has_method("set_depth_timer"):
 		hud.set_depth_timer(0.0, 0)
 	if hud and hud.has_method("set_stage_info"):
-		hud.set_stage_info("LOBBY (SAFE ZONE)  —  Unlocked: %d / %d  [%s]" % [max_lvl, total_lvl, diff_name])
+		hud.set_stage_info("LOBBY (ZONA AMAN)  —  Terbuka: %d / %d  [%s]" % [max_lvl, total_lvl, diff_name])
 	if hud and hud.has_method("set_objective"):
-		hud.set_objective("[WASD] Gerak  •  [E] Interaksi (Lift / Shop / Upgrade)  •  [TAB] Inventory  •  [R] Reset", "default")
+		hud.set_objective("[WASD] Gerak  •  [E] Interaksi (Lift / Shop / Upgrade)  •  [TAB] Inventaris", "default")
 
 	if checkpoint_label:
-		checkpoint_label.text = "Progress: Level %d / %d Unlocked   |   Pearls: %d" % [
+		checkpoint_label.text = "Progres: Level %d / %d Terbuka   |   Pearls: %d" % [
 			max_lvl,
 			total_lvl,
 			coins

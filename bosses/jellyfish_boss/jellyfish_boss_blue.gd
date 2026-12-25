@@ -11,6 +11,7 @@ class ElectricTelegraph extends Node2D:
 	var warning_radius: float = 38.0
 	var remaining_time: float = 1.5
 	var total_time: float = 1.5
+	var _draw_accum: float = 0.0
 
 	func _ready() -> void:
 		z_index = 100
@@ -19,7 +20,10 @@ class ElectricTelegraph extends Node2D:
 
 	func _process(delta: float) -> void:
 		remaining_time = maxf(remaining_time - delta, 0.0)
-		queue_redraw()
+		_draw_accum += delta
+		if _draw_accum >= 0.045:
+			_draw_accum = 0.0
+			queue_redraw()
 
 	func _draw() -> void:
 		var pulse: float = 0.85 + sin(Time.get_ticks_msec() * 0.012) * 0.15
@@ -28,64 +32,14 @@ class ElectricTelegraph extends Node2D:
 		if total_time > 0.0:
 			progress = remaining_time / total_time
 
-		# Lingkaran merah transparan.
-		draw_circle(
-			Vector2.ZERO,
-			warning_radius,
-			Color(1.0, 0.05, 0.05, 0.18 * pulse)
-		)
+		draw_circle(Vector2.ZERO, warning_radius, Color(1.0, 0.08, 0.12, 0.18 * pulse))
+		draw_arc(Vector2.ZERO, warning_radius, 0.0, TAU, 28, Color(1.0, 0.18, 0.22, 0.95), 3.2, false)
 
-		# Lingkaran luar.
-		draw_arc(
-			Vector2.ZERO,
-			warning_radius,
-			0.0,
-			TAU,
-			64,
-			Color(1.0, 0.12, 0.12, 0.95),
-			3.5,
-			true
-		)
-
-		# Indikator radial countdown.
 		if progress > 0.0:
-			draw_arc(
-				Vector2.ZERO,
-				warning_radius + 6.0,
-				-PI / 2.0,
-				-PI / 2.0 + (TAU * progress),
-				64,
-				Color(1.0, 0.35, 0.35, 1.0),
-				4.0,
-				true
-			)
+			draw_arc(Vector2.ZERO, warning_radius + 6.0, -PI / 2.0, -PI / 2.0 + (TAU * progress), 28, Color(0.45, 0.92, 1.0, 1.0), 3.5, false)
 
-		# Lingkaran bagian dalam.
-		draw_arc(
-			Vector2.ZERO,
-			warning_radius * 0.72,
-			0.0,
-			TAU,
-			48,
-			Color(1.0, 0.25, 0.25, 0.65),
-			1.5,
-			true
-		)
-
-		# Tanda silang di tengah.
-		draw_line(
-			Vector2(-warning_radius * 0.3, 0.0),
-			Vector2(warning_radius * 0.3, 0.0),
-			Color(1.0, 0.3, 0.3, 0.8),
-			2.0
-		)
-
-		draw_line(
-			Vector2(0.0, -warning_radius * 0.3),
-			Vector2(0.0, warning_radius * 0.3),
-			Color(1.0, 0.3, 0.3, 0.8),
-			2.0
-		)
+		draw_line(Vector2(-warning_radius * 0.3, 0.0), Vector2(warning_radius * 0.3, 0.0), Color(1.0, 0.3, 0.3, 0.8), 2.0)
+		draw_line(Vector2(0.0, -warning_radius * 0.3), Vector2(0.0, warning_radius * 0.3), Color(1.0, 0.3, 0.3, 0.8), 2.0)
 
 
 # ============================================================
@@ -116,7 +70,7 @@ enum State {
 @export var projectile_scene: PackedScene = preload("res://enemies/jellyfish/electric_projectile.tscn")
 @export var projectile_damage: int = 1
 @export var spread_angle_deg: float = 22.0
-@export var shoot_cooldown: float = 2.4
+@export var shoot_cooldown: float = 2.8
 
 
 # ============================================================
@@ -131,7 +85,7 @@ enum State {
 @export var zone_duration: float = 3.5
 
 @export var zone_telegraph_time: float = 1.5
-@export var skill_cooldown: float = 7.0
+@export var skill_cooldown: float = 8.0
 
 @export var zone_color: Color = Color(0.25, 0.85, 1.0, 0.8)
 
@@ -162,7 +116,7 @@ var _cast_token: int = 0
 
 func _ready() -> void:
 	boss_title = "ABYSSAL STORM JELLYFISH"
-	max_health = 650
+	max_health = 900
 	speed = 85.0
 	contact_damage = 1
 	currency_reward = 40
@@ -181,8 +135,9 @@ func _ready() -> void:
 # ============================================================
 
 func _boss_physics_process(delta: float) -> void:
-	_shoot_cd_timer = maxf(_shoot_cd_timer - delta, 0.0)
-	_skill_cd_timer = maxf(_skill_cd_timer - delta, 0.0)
+	if current_state == State.FLOAT_KITE:
+		_shoot_cd_timer = maxf(_shoot_cd_timer - delta, 0.0)
+		_skill_cd_timer = maxf(_skill_cd_timer - delta, 0.0)
 
 	match current_state:
 
@@ -221,7 +176,8 @@ func _process_kiting(_delta: float) -> void:
 		var perp: Vector2 = Vector2(-dir.y, dir.x)
 		velocity = perp * (speed * 0.7)
 
-	_play_anim(&"walk")
+	if not _hit_anim_playing:
+		_play_anim(&"walk")
 
 	# Prioritas skill electric zones.
 	if _skill_cd_timer <= 0.0:
@@ -232,6 +188,10 @@ func _process_kiting(_delta: float) -> void:
 	if _shoot_cd_timer <= 0.0 and dist <= max_range + 50.0:
 		_start_triple_shot()
 		return
+
+
+func _can_play_hit_anim() -> bool:
+	return current_state == State.FLOAT_KITE and not _is_casting
 
 
 func _on_phase_two_transition_start() -> void:
@@ -258,10 +218,12 @@ func _start_triple_shot() -> void:
 	var token := _cast_token
 	current_state = State.TRIPLE_SHOT
 
-	_shoot_cd_timer = shoot_cooldown * (0.75 if phase == 2 else 1.0)
+	_shoot_cd_timer = shoot_cooldown * (0.85 if phase == 2 else 1.0)
 	velocity = Vector2.ZERO
 
-	_play_anim(&"attack")
+	_play_anim(&"attack", true)
+	if anim:
+		BossFx.squash_stretch(anim, _base_anim_scale, Vector2(0.88, 1.15), 0.08, 0.16)
 
 	await get_tree().create_timer(0.25).timeout
 
@@ -270,13 +232,14 @@ func _start_triple_shot() -> void:
 
 	_fire_triple_projectiles()
 
-	# Combo burst di Phase 2 (2 volley beruntun dengan 5 proyektil per volley)
+	# Combo burst di Phase 2 (2 volley beruntun dengan jeda jelas)
 	if phase == 2:
-		await get_tree().create_timer(0.26).timeout
+		await get_tree().create_timer(0.34).timeout
 
 		if not is_instance_valid(self) or _is_dying or token != _cast_token:
 			return
 
+		_play_anim(&"attack", true)
 		_fire_triple_projectiles()
 
 	await get_tree().create_timer(0.32 if phase == 2 else 0.35).timeout
@@ -285,6 +248,7 @@ func _start_triple_shot() -> void:
 		return
 
 	_is_casting = false
+	_shoot_cd_timer = shoot_cooldown * (0.85 if phase == 2 else 1.0)
 	current_state = State.FLOAT_KITE
 
 	_play_anim(&"idle")
@@ -306,13 +270,18 @@ func _fire_triple_projectiles() -> void:
 	var angles: Array[float]
 	if phase == 2:
 		var s := deg_to_rad(spread_angle_deg * 0.85)
-		angles = [-2.0 * s, -s, 0.0, s, 2.0 * s]
+		angles = [-1.5 * s, -0.5 * s, 0.5 * s, 1.5 * s]
 	else:
 		angles = [
 			0.0,
 			deg_to_rad(-spread_angle_deg),
 			deg_to_rad(spread_angle_deg)
 		]
+
+	if is_instance_valid(SfxManager):
+		SfxManager.play("laser", -13.0, 1.05, 1.18)
+	if anim:
+		BossFx.squash_stretch(anim, _base_anim_scale, Vector2(1.16, 0.86), 0.06, 0.14)
 
 	var scaled_dmg: int = projectile_damage
 
@@ -349,13 +318,16 @@ func _start_summon_electric_zones() -> void:
 	var token := _cast_token
 	current_state = State.SUMMON_ZONES
 
-	_skill_cd_timer = skill_cooldown * (0.75 if phase == 2 else 1.0)
+	_skill_cd_timer = skill_cooldown * (0.85 if phase == 2 else 1.0)
 	velocity = Vector2.ZERO
 
-	# Efek visual ketika boss merapal skill.
+	# Efek visual ketika boss merapal skill (menggunakan animasi skill khusus!)
 	if anim:
-		anim.play(&"attack")
-		anim.modulate = Color(0.4, 1.2, 1.5, 1.0)
+		_play_anim(&"skill" if _has_anim(&"skill") else &"attack", true)
+		anim.modulate = Color(0.45, 1.25, 1.55, 1.0)
+		BossFx.squash_stretch(anim, _base_anim_scale, Vector2(0.86, 1.18), 0.14, 0.22)
+	if is_instance_valid(SfxManager):
+		SfxManager.play("laser", -12.0, 0.72, 0.84)
 
 	await get_tree().create_timer(0.4 if phase == 2 else 0.5).timeout
 
@@ -377,6 +349,8 @@ func _start_summon_electric_zones() -> void:
 		return
 
 	_is_casting = false
+	_skill_cd_timer = skill_cooldown * (0.85 if phase == 2 else 1.0)
+	_shoot_cd_timer = maxf(_shoot_cd_timer, 1.2)
 	current_state = State.FLOAT_KITE
 
 	_play_anim(&"idle")
@@ -390,22 +364,25 @@ func _spawn_random_electric_zones(token: int) -> void:
 	if hazard_scene == null:
 		return
 
-	var active_zone_count := zone_count + (4 if phase == 2 else 0)
-	var active_zone_radius := zone_radius * (1.3 if phase == 2 else 1.0)
-	var active_telegraph_time := zone_telegraph_time * (0.8 if phase == 2 else 1.0)
-	var active_zone_duration := zone_duration * (1.25 if phase == 2 else 1.0)
+	var active_zone_count := zone_count + (2 if phase == 2 else 0)
+	var active_zone_radius := zone_radius * (1.22 if phase == 2 else 1.0)
+	var active_telegraph_time := zone_telegraph_time * (0.85 if phase == 2 else 1.0)
+	var active_zone_duration := zone_duration * (1.15 if phase == 2 else 1.0)
 
 	var positions: Array[Vector2] = []
 
 	# --------------------------------------------------------
-	# 1. TENTUKAN LOKASI ZONA
+	# 1. TENTUKAN LOKASI ZONA (Fase 2: Pola Cross Storm taktis + arena)
 	# --------------------------------------------------------
 
 	for i in range(active_zone_count):
 		var rand_pos: Vector2 = _get_random_arena_point()
 
+		if phase == 2 and i < 4 and player != null and is_instance_valid(player):
+			var cross_ang := (TAU * float(i) / 4.0) + (PI * 0.25 if randf() < 0.5 else 0.0)
+			rand_pos = player.global_position + Vector2.RIGHT.rotated(cross_ang) * 130.0
 		# Zona pertama: dekat player.
-		if i == 0 and player != null and is_instance_valid(player):
+		elif i == 0 and player != null and is_instance_valid(player):
 			rand_pos = player.global_position + Vector2(
 				randf_range(-80.0, 80.0),
 				randf_range(-80.0, 80.0)
@@ -491,7 +468,13 @@ func _spawn_random_electric_zones(token: int) -> void:
 	if is_instance_valid(GameState):
 		scaled_dmg = GameState.scale_damage(contact_damage)
 
+	if is_instance_valid(SfxManager):
+		SfxManager.play("explosion", -9.0, 1.24, 1.38)
+	if is_instance_valid(GameState):
+		GameState.shake_camera(7.0, 0.22)
+
 	for pos in positions:
+		BossFx.spawn_lightning_pillar(scene_root, pos, zone_color, active_zone_radius * 0.72, 0.28)
 		var hazard: Node = hazard_scene.instantiate()
 
 		if not hazard is Node2D:

@@ -4,7 +4,7 @@
 [ext_resource type="Texture2D" uid="uid://jx5o4n6gjxx0" path="res://stages/floors/floor_2/floor_2_stage_1_map.jpg" id="2_maptex"]
 [ext_resource type="PackedScene" uid="uid://u4ihw5astl2w" path="res://enemies/crab/crab.tscn" id="3_crab"]
 [ext_resource type="PackedScene" uid="uid://sqjadr2pt7ky" path="res://enemies/jellyfish/jellyfish_blue.tscn" id="4_jellyblue"]
-[ext_resource type="AudioStream" uid="uid://de5bloltam2bh" path="res://stages/floors/floor_2/bgm_floor_2.wav" id="5_wl141"]
+[ext_resource type="AudioStream" path="res://stages/floors/floor_2/bgm_floor_2.ogg" id="5_wl141"]
 [ext_resource type="PackedScene" uid="uid://bwh1rlp00l202" path="res://stages/floors/floor_2/whirlpool.tscn" id="6_whirl"]
 [ext_resource type="PackedScene" uid="uid://bdr0s2pd10c5p" path="res://enemies/jellyfish/jellyfish_red.tscn" id="7_jellyred"]
 
@@ -17,39 +17,40 @@ border_color = Color(0.95, 0.45, 0.45, 1)
 map_texture = ExtResource("2_maptex")
 
 [node name="MapSprite" parent="MapEnvironment" parent_id_path=PackedInt32Array(1849588407) index="0" unique_id=356050885]
-scale = Vector2(0.8, 0.8)
+scale = Vector2(1.08, 1.08)
 texture = ExtResource("2_maptex")
 
 [node name="WallColliderRight" parent="MapBounds" parent_id_path=PackedInt32Array(1797647342) index="4" unique_id=1235625760]
-polygon = PackedVector2Array(0, -430, 90, -430, 90, -385, 520, -385, 710, -305, 835, -160, 855, 0, 835, 170, 720, 325, 520, 430, 115, 430, 115, 535, 0, 535, 0, 680, 1180, 680, 1180, -680, 0, -680)
+polygon = PackedVector2Array(0, -580.5, 121.5, -580.5, 121.5, -519.75, 702, -519.75, 958.5, -411.75, 1127.25, -216, 1154.25, 0, 1127.25, 229.5, 972, 438.75, 702, 580.5, 155.25, 580.5, 155.25, 722.25, 0, 722.25, 0, 918, 1593, 918, 1593, -918, 0, -918)
 
 [node name="WallColliderLeft" parent="MapBounds" parent_id_path=PackedInt32Array(1797647342) index="5" unique_id=1333919729]
-polygon = PackedVector2Array(0, 535, -115, 535, -115, 430, -520, 430, -720, 325, -835, 170, -855, 0, -835, -160, -710, -305, -520, -385, -90, -385, -90, -430, 0, -430, 0, -680, -1180, -680, -1180, 680, 0, 680)
+polygon = PackedVector2Array(0, 722.25, -155.25, 722.25, -155.25, 580.5, -702, 580.5, -972, 438.75, -1127.25, 229.5, -1154.25, 0, -1127.25, -216, -958.5, -411.75, -702, -519.75, -121.5, -519.75, -121.5, -580.5, 0, -580.5, 0, -918, -1593, -918, -1593, 918, 0, 918)
 
 [node name="BoundsOutline" parent="MapBounds" parent_id_path=PackedInt32Array(1797647342) index="6" unique_id=202134430]
-points = PackedVector2Array(0, -430, 90, -430, 90, -385, 520, -385, 710, -305, 835, -160, 855, 0, 835, 170, 720, 325, 520, 430, 115, 430, 115, 535, 0, 535, -115, 535, -115, 430, -520, 430, -720, 325, -835, 170, -855, 0, -835, -160, -710, -305, -520, -385, -90, -385, -90, -430)
+points = PackedVector2Array(0, -580.5, 121.5, -580.5, 121.5, -519.75, 702, -519.75, 958.5, -411.75, 1127.25, -216, 1154.25, 0, 1127.25, 229.5, 972, 438.75, 702, 580.5, 155.25, 580.5, 155.25, 722.25, 0, 722.25, -155.25, 722.25, -155.25, 580.5, -702, 580.5, -972, 438.75, -1127.25, 229.5, -1154.25, 0, -1127.25, -216, -958.5, -411.75, -702, -519.75, -121.5, -519.75, -121.5, -580.5)
 default_color = Color(0.95, 0.45, 0.45, 1)
 
 [node name="SpawnPoint" parent="." index="4" unique_id=1513603431]
-position = Vector2(0, 485)
+position = Vector2(0, 654.75)
 
 [node name="ExitPortal" parent="." index="5" unique_id=1587504879]
-position = Vector2(0, -402)
-custom_title = "EXIT TO STAGE 2"
+position = Vector2(0, -656.1)
+custom_title = "KELUAR KE STAGE 2"
+door_size = Vector2(164.7, 140.4)
 
 [node name="Player" parent="." index="6" unique_id=518390423]
-position = Vector2(0, 485)
+position = Vector2(0, 654.75)
 
 [node name="EnemySpawner" parent="." index="7" unique_id=82845576]
 enemy_scene_list = Array[PackedScene]([ExtResource("3_crab"), ExtResource("4_jellyblue"), ExtResource("7_jellyred")])
 enemy_count_list = Array[int]([8, 8, 8])
-default_area_rect = Rect2(-560, -280, 1120, 600)
+default_area_rect = Rect2(-756, -378, 1512, 810)
 
 [node name="StageBGM" parent="." index="9" unique_id=1199101990]
 stream = ExtResource("5_wl141")
 
 [node name="WhirlpoolLeft" parent="." index="10" unique_id=154050037 instance=ExtResource("6_whirl")]
-position = Vector2(-240, 40)
+position = Vector2(-324, 54)
 
 [node name="WhirlpoolRight" parent="." index="11" unique_id=1327479317 instance=ExtResource("6_whirl")]
-position = Vector2(240, 40)
+position = Vector2(324, 54)

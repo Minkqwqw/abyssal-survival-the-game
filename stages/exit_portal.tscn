@@ -155,7 +155,7 @@ offset_bottom = -64.0
 theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.1, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 20
-text = "EXIT PORTAL"
+text = "PINTU KELUAR"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -167,7 +167,7 @@ offset_bottom = 16.0
 theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.1, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 19
-text = "LOCKED"
+text = "TERKUNCI"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -180,6 +180,6 @@ offset_bottom = 100.0
 theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.1, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 20
-text = "[E] Enter"
+text = "[E] Masuk"
 horizontal_alignment = 1
 vertical_alignment = 1

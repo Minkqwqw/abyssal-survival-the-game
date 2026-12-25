@@ -34,8 +34,8 @@ const PAGES: Array[Dictionary] = [
 				"body": "• Tahan klik hingga 3 detik untuk damage & lebar sinar lebih besar (gerak melambat).\n• Dipakai terus-menerus memicu Overheat (cooldown 12 detik).",
 			},
 			{
-				"head": "Isi Ulang Otomatis",
-				"body": "• Semua peluru terisi penuh saat memulai Level baru atau kembali ke Lobby.",
+				"head": "Isi Ulang Otomatis & Supply Stage",
+				"body": "• Semua peluru terisi penuh saat memulai Level baru atau kembali ke Lobby.\n• Menyelesaikan setiap Stage akan memulihkan HP penuh & mengisi penuh seluruh peluru!",
 			},
 		],
 	},

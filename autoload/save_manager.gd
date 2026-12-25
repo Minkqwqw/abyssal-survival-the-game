@@ -312,7 +312,11 @@ func load_slot(slot_idx: int) -> bool:
 		var saved_gear = config.get_value("shop", "gear", {})
 		if saved_gear is Dictionary:
 			for key in saved_gear.keys():
-				GameState.shop_gear[key] = int(saved_gear[key])
+				var gid := String(key)
+				if gid == "rapid_trigger":
+					gid = "quick_loader"
+				if WeaponCatalog.has_gear(gid):
+					GameState.shop_gear[gid] = maxi(int(GameState.shop_gear.get(gid, 0)), int(saved_gear[key]))
 
 		var saved_weapons = config.get_value("armory", "owned_weapons", {})
 		if saved_weapons is Dictionary:
@@ -335,7 +339,9 @@ func load_slot(slot_idx: int) -> bool:
 				GameState.equipped_gear.clear()
 				for g in saved_eq_gear:
 					var gid := String(g)
-					if GameState.owns_gear(gid) and not GameState.equipped_gear.has(gid) and GameState.equipped_gear.size() < GameState.MAX_EQUIPPED_GEAR:
+					if gid == "rapid_trigger":
+						gid = "quick_loader"
+					if WeaponCatalog.has_gear(gid) and GameState.owns_gear(gid) and not GameState.equipped_gear.has(gid) and GameState.equipped_gear.size() < GameState.MAX_EQUIPPED_GEAR:
 						GameState.equipped_gear.append(gid)
 		else:
 			GameState.equipped_gear.clear()

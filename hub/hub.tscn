@@ -4,7 +4,7 @@
 [ext_resource type="Texture2D" uid="uid://c42jkhrk8nwou" path="res://assets/environments/lobby_map_bg.png" id="2_map_tex"]
 [ext_resource type="PackedScene" uid="uid://dj0yny2jftfsa" path="res://player/player.tscn" id="3_player"]
 [ext_resource type="PackedScene" uid="uid://bq426fjoi3ony" path="res://hub/upgrade_station.tscn" id="4_upgrade"]
-[ext_resource type="AudioStream" uid="uid://des70mm8tlo8s" path="res://hub/bgm_lobby.wav" id="5_21dlm"]
+[ext_resource type="AudioStream" path="res://hub/bgm_lobby.ogg" id="5_21dlm"]
 [ext_resource type="Texture2D" path="res://ui/main_menu/assets/btn_normal.png" id="6_btn_norm"]
 [ext_resource type="Texture2D" path="res://ui/main_menu/assets/btn_hover.png" id="7_btn_hov"]
 [ext_resource type="Texture2D" path="res://ui/main_menu/assets/btn_pressed.png" id="8_btn_prs"]
@@ -15,99 +15,123 @@
 [ext_resource type="Texture2D" path="res://ui/hud/assets/pill_default.png" id="13_pill_def"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_h"]
-size = Vector2(2280, 48)
+size = Vector2(2980, 48)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_wall_v"]
-size = Vector2(48, 1300)
-
-[sub_resource type="CircleShape2D" id="CircleShape2D_reactor_solid"]
-radius = 168.0
-
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_x8tm2"]
-size = Vector2(462.5, 19)
+size = Vector2(48, 1720)
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_lab_door"]
-size = Vector2(150, 130)
+size = Vector2(190, 165)
 
-[sub_resource type="CircleShape2D" id="CircleShape2D_reactor_zone"]
-radius = 170.35551
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_shop_zone"]
+size = Vector2(360, 200)
 
 [node name="Hub" type="Node2D" unique_id=1661616541]
 texture_filter = 1
 script = ExtResource("1_lobby")
 
 [node name="Background" type="ColorRect" parent="." unique_id=788626958]
-offset_left = -1600.0
-offset_top = -1000.0
-offset_right = 1600.0
-offset_bottom = 1000.0
+offset_left = -2000.0
+offset_top = -1200.0
+offset_right = 2000.0
+offset_bottom = 1200.0
 color = Color(0.03, 0.05, 0.09, 1)
 
 [node name="LobbyMapSprite" type="Sprite2D" parent="." unique_id=1538214355]
-scale = Vector2(1.6, 1.6)
+scale = Vector2(2.1429, 2.1429)
 texture = ExtResource("2_map_tex")
 
 [node name="MapBounds" type="StaticBody2D" parent="." unique_id=1633166230]
 
 [node name="WallTop" type="CollisionShape2D" parent="MapBounds" unique_id=952943626]
-position = Vector2(0, -638)
+position = Vector2(0, -834)
 shape = SubResource("RectangleShape2D_wall_h")
 
 [node name="WallBottom" type="CollisionShape2D" parent="MapBounds" unique_id=1996730844]
-position = Vector2(0, 638)
+position = Vector2(0, 834)
 shape = SubResource("RectangleShape2D_wall_h")
 
 [node name="WallLeft" type="CollisionShape2D" parent="MapBounds" unique_id=2140890570]
-position = Vector2(-1124, 0)
+position = Vector2(-1464, 0)
 shape = SubResource("RectangleShape2D_wall_v")
 
 [node name="WallRight" type="CollisionShape2D" parent="MapBounds" unique_id=1689807337]
-position = Vector2(1124, 0)
+position = Vector2(1464, 0)
 shape = SubResource("RectangleShape2D_wall_v")
 
 [node name="LabWallLeft" type="CollisionPolygon2D" parent="MapBounds" unique_id=1475131967]
-polygon = PackedVector2Array(-400, -574.4, -73.6, -574.4, -73.6, -140.8, -400, -140.8)
+polygon = PackedVector2Array(-530, -760, -96, -760, -96, -182, -530, -182)
 
 [node name="LabWallRight" type="CollisionPolygon2D" parent="MapBounds" unique_id=1324780749]
-polygon = PackedVector2Array(73.6, -574.4, 406.4, -574.4, 406.4, -140.8, 73.6, -140.8)
+polygon = PackedVector2Array(96, -760, 530, -760, 530, -182, 96, -182)
 
 [node name="LabWallDoorBack" type="CollisionPolygon2D" parent="MapBounds" unique_id=1431614464]
-polygon = PackedVector2Array(-73.6, -574.4, 73.6, -574.4, 73.6, -185.6, -73.6, -185.6)
+polygon = PackedVector2Array(-96, -760, 96, -760, 96, -226, -96, -226)
 
-[node name="UpgradeDeskTop" type="CollisionPolygon2D" parent="MapBounds" unique_id=1574416190]
-polygon = PackedVector2Array(-774.4, -87, -457.6, -84, -457, 30, -774.4, 76.8)
+[node name="UpgradeConsoleTop" type="CollisionPolygon2D" parent="MapBounds" unique_id=1574416190]
+polygon = PackedVector2Array(-1145, -185, -608, -185, -608, 42, -1145, 42)
 
-[node name="UpgradeRackLeft" type="CollisionPolygon2D" parent="MapBounds" unique_id=1456556951]
-polygon = PackedVector2Array(-774.4, 76.8, -665.6, 76.8, -665.6, 281.6, -774.4, 281.6)
+[node name="UpgradeConduitLeft" type="CollisionPolygon2D" parent="MapBounds" unique_id=1456556951]
+polygon = PackedVector2Array(-1155, 42, -1036, 42, -1036, 398, -1155, 398)
 
-[node name="UpgradeConsoleBottom" type="CollisionPolygon2D" parent="MapBounds" unique_id=833825804]
-polygon = PackedVector2Array(-666, 201, -496, 192, -477, 163, -450, 163, -448, 289.6, -665.6, 289.6)
+[node name="UpgradeWorkbenchBottom" type="CollisionPolygon2D" parent="MapBounds" unique_id=833825804]
+polygon = PackedVector2Array(-1036, 288, -650, 288, -622, 325, -622, 404, -1036, 404)
 
-[node name="ReactorSolidCollider" type="CollisionShape2D" parent="MapBounds" unique_id=1254828688]
-position = Vector2(635, 134)
-shape = SubResource("CircleShape2D_reactor_solid")
+[node name="ShopCounterSolid" type="CollisionPolygon2D" parent="MapBounds" unique_id=1254828688]
+polygon = PackedVector2Array(640, -210, 1135, -210, 1135, 92, 1060, 106, 685, 106, 640, 70)
+
+[node name="ShopCratesRight" type="CollisionPolygon2D" parent="MapBounds" unique_id=24273946]
+polygon = PackedVector2Array(1018, 165, 1140, 165, 1140, 398, 1018, 398)
 
 [node name="CornerTopLeft" type="CollisionPolygon2D" parent="MapBounds" unique_id=1701181621]
-polygon = PackedVector2Array(-1100.8, -614.4, -400, -614.4, -400, -326.4, -540.8, -302.4, -812.8, -270.4, -956.8, -150.4, -964.8, 89.6, -1100.8, 89.6)
+polygon = PackedVector2Array(-1440, -810, -530, -810, -530, -415, -960, -340, -1210, -180, -1240, 160, -1440, 160)
 
 [node name="CornerBottomLeft" type="CollisionPolygon2D" parent="MapBounds" unique_id=147621495]
-polygon = PackedVector2Array(-1100.8, 89.6, -948.8, 113.6, -852.8, 337.6, -684.8, 425.6, -404.8, 433.6, -212.8, 393.6, -268.8, 614.4, -1100.8, 614.4)
+polygon = PackedVector2Array(-1440, 160, -1240, 160, -1170, 445, -830, 560, -295, 565, -295, 810, -1440, 810)
 
 [node name="CornerTopRight" type="CollisionPolygon2D" parent="MapBounds" unique_id=936241781]
-polygon = PackedVector2Array(406.4, -614.4, 1100.8, -614.4, 1100.8, 281.6, 955.2, 249.6, 907.2, 17.6, 795.2, -150.4, 523.2, -214.4, 406.4, -334.4)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="MapBounds" unique_id=24273946]
-position = Vector2(-37, 604.5)
-shape = SubResource("RectangleShape2D_x8tm2")
+polygon = PackedVector2Array(530, -810, 1440, -810, 1440, 360, 1245, 340, 1185, 25, 1020, -230, 650, -320, 530, -440)
 
 [node name="CornerBottomRight" type="CollisionPolygon2D" parent="MapBounds" unique_id=511343260]
-polygon = PackedVector2Array(179.2, 614.4, 411.2, 489.6, 651.2, 465.6, 843.2, 369.6, 955.2, 249.6, 1100.8, 281.6, 1100.8, 614.4)
+polygon = PackedVector2Array(245, 810, 295, 615, 620, 540, 1045, 490, 1245, 340, 1440, 360, 1440, 810)
 
 [node name="SpawnPoint" type="Marker2D" parent="." unique_id=299512879]
-position = Vector2(0, 508)
+position = Vector2(0, 648)
+
+[node name="NPC_UpgradeSpot" type="Marker2D" parent="." unique_id=1982451001]
+position = Vector2(-855, 78)
+
+[node name="SpotBadge" type="Label" parent="NPC_UpgradeSpot"]
+modulate = Color(0.58, 0.90, 1, 0.72)
+offset_left = -95.0
+offset_top = -14.0
+offset_right = 95.0
+offset_bottom = 14.0
+theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.12, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 13
+text = "[ AREA NPC UPGRADE ]"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="NPC_ShopSpot" type="Marker2D" parent="." unique_id=1982451002]
+position = Vector2(855, 62)
+
+[node name="SpotBadge" type="Label" parent="NPC_ShopSpot"]
+modulate = Color(1, 0.88, 0.50, 0.78)
+offset_left = -95.0
+offset_top = -14.0
+offset_right = 95.0
+offset_bottom = 14.0
+theme_override_colors/font_outline_color = Color(0.04, 0.03, 0.08, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 13
+text = "[ AREA NPC SHOP ]"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="LabElevatorDoor" type="Area2D" parent="." unique_id=385858945]
-position = Vector2(0, -142)
+position = Vector2(0, -180)
 collision_layer = 0
 collision_mask = 2
 
@@ -117,57 +141,74 @@ shape = SubResource("RectangleShape2D_lab_door")
 
 [node name="DoorFrameHighlight" type="Line2D" parent="LabElevatorDoor" unique_id=636450774]
 visible = false
-points = PackedVector2Array(-68, -58, 68, -58, 68, 58, -68, 58)
+points = PackedVector2Array(-88, -72, 88, -72, 88, 72, -88, 72)
 closed = true
 width = 2.5
 default_color = Color(0.35, 0.95, 1, 0.55)
 
 [node name="PromptLabel" type="Label" parent="LabElevatorDoor" unique_id=1968059423]
 visible = false
+z_index = 6
 modulate = Color(1, 0.95, 0.55, 1)
 offset_left = -220.0
-offset_top = 64.0
+offset_top = 66.0
 offset_right = 220.0
-offset_bottom = 100.0
+offset_bottom = 102.0
 theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.1, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 20
-text = "[E] Enter Lab Lift (Stage Selector)"
+text = "[E] Masuk Lift Lab (Pilih Level)"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="UpgradeStation" parent="." unique_id=1851677911 instance=ExtResource("4_upgrade")]
-position = Vector2(-565, 144)
+position = Vector2(-835, 160)
 
 [node name="ReactorZone" type="Area2D" parent="." unique_id=1648534918]
-position = Vector2(635, 134)
+position = Vector2(795, 245)
 collision_layer = 0
 collision_mask = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="ReactorZone" unique_id=973329828]
-shape = SubResource("CircleShape2D_reactor_zone")
+shape = SubResource("RectangleShape2D_shop_zone")
 
 [node name="ReactorPulseGlow" type="Polygon2D" parent="ReactorZone" unique_id=469503569]
-position = Vector2(4, -39)
-color = Color(0.15, 0.95, 0.75, 0.16)
-polygon = PackedVector2Array(0, -140, 99, -99, 140, 0, 99, 99, 0, 140, -99, 99, -140, 0, -99, -99)
+position = Vector2(20, -100)
+color = Color(1, 0.78, 0.32, 0.15)
+polygon = PackedVector2Array(-185, -30, 185, -30, 195, 85, -195, 85)
+
+[node name="TitleLabel" type="Label" parent="ReactorZone"]
+z_index = 5
+modulate = Color(1, 0.90, 0.56, 0.95)
+offset_left = -160.0
+offset_top = -486.0
+offset_right = 210.0
+offset_bottom = -454.0
+theme_override_colors/font_outline_color = Color(0.04, 0.03, 0.08, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 20
+text = "ABYSSAL BATTLE SHOP"
+horizontal_alignment = 1
+vertical_alignment = 1
 
 [node name="PromptLabel" type="Label" parent="ReactorZone" unique_id=640994450]
 visible = false
-modulate = Color(0.65, 1, 0.9, 1)
-offset_left = -220.0
-offset_top = 180.0
-offset_right = 220.0
-offset_bottom = 216.0
+z_index = 6
+modulate = Color(1, 0.92, 0.52, 1)
+offset_left = -240.0
+offset_top = 116.0
+offset_right = 240.0
+offset_bottom = 152.0
 theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.1, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 20
-text = "[E] Open Abyssal Battle Shop"
+text = "[E] Buka Abyssal Battle Shop"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="Player" parent="." unique_id=581897266 instance=ExtResource("3_player")]
-position = Vector2(-40, 341)
+z_index = 1
+position = Vector2(0, 648)
 
 [node name="HUD" type="CanvasLayer" parent="." unique_id=37644998]
 script = ExtResource("9_hud_script")
@@ -338,7 +379,7 @@ theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
 theme_override_colors/font_outline_color = Color(0.03, 0.06, 0.11, 1)
 theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 17
-text = "LOBBY (SAFE ZONE) — Unlocked: 1 / 5 [NORMAL]"
+text = "LOBBY (ZONA AMAN) — Terbuka: 1 / 5 [NORMAL]"
 vertical_alignment = 1
 
 [node name="ObjectivePill" type="Control" parent="HUD/TopLeftHUD"]
@@ -370,7 +411,7 @@ theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
 theme_override_colors/font_outline_color = Color(0.03, 0.06, 0.11, 1)
 theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 16
-text = "[WASD] Move   [E] Interact (Lab Door / Upgrade / Battle Shop)   [R] Reset"
+text = "[WASD] Gerak  •  [E] Interaksi (Lift / Shop / Upgrade)  •  [TAB] Inventaris"
 vertical_alignment = 1
 
 [node name="ProfileButton" type="TextureButton" parent="HUD"]
@@ -395,7 +436,7 @@ theme_override_colors/font_color = Color(0.9, 0.98, 1, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.16, 1)
 theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 18
-text = "PROFILE [TAB]"
+text = "PROFIL [TAB]"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -428,5 +469,4 @@ vertical_alignment = 1
 [node name="HubBGM" type="AudioStreamPlayer" parent="." unique_id=1223716854]
 stream = ExtResource("5_21dlm")
 volume_db = -15.0
-autoplay = true
 bus = &"Music"

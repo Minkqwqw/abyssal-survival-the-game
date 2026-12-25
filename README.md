@@ -14,7 +14,7 @@
   5. **Level 5 — Breached Abyssal Core (-2,000m)**: Hazard *Thermal Flame Vent* & arena puncak kedalaman hadal
 - **Sistem Armory & Progresi**:
   - **6 Senjata Opus Ocean-Tech** (*Abyssal Nautilus Pistol*, *Abyssal Jellyfish Shock SMG*, *Abyssal Crustacean Flak Shotgun*, *Cyber-Marlin Rail Sniper*, *Abyssal Shark-Jaw Bazooka*, *Abyssal Angler Photon Laser*), masing-masing dengan scene `.tscn`, spritesheet animasi, peluru/VFX khusus, dan dapat di-upgrade hingga Lv 5.
-  - **4 Battle Gear** pasif (*Rapid Trigger Mod*, *Abyssal Flippers*, *Reinforced Dive Suit*, *Sonar Pearl Collector*) hingga Lv 5.
+  - **8 Battle Gear** pasif (*Abyssal Ammo Belt*, *Hydro Quick-Loader*, *Abyssal Damage Core*, *Reinforced Dive Suit*, *Abyssal Headlight*, *Abyssal Flippers*, *Cryo-Coolant Module*, *Sonar Pearl Collector*) hingga Lv 5.
   - **6 Core Diver Upgrades** (*Max HP*, *Dash Cooldown*, *Attack Damage*, *Move Speed*, *Bullet Speed*, *Pearl Greed*).
   - Pemisahan peran **Battle Shop** (beli senjata & gear), **Upgrade Station** (upgrade stats/senjata/gear), dan **Profile & Inventory** (atur slot Primary/Secondary & equip gear).
 - **3 Save Slots & 3 Tingkat Kesulitan**:
@@ -33,7 +33,7 @@
 | `Klik Kiri` | Menembak (tahan klik untuk Charge pada senjata Laser) |
 | `Space` | Dash (menembus musuh + invulnerable sesaat) |
 | `Q` | Ganti senjata (Primary / Secondary) |
-| `R` | Reload senjata (di Stage) / Reset checkpoint (di Lobby) |
+| `R` | Reload senjata (di Stage) |
 | `E` | Interaksi (Lift Lab, Battle Shop, Upgrade Station, Exit Portal) |
 | `Tab` | Buka / tutup Profile & Inventory (khusus di Lobby) |
 | `ESC` | Pause Menu / Kembali |

@@ -6,7 +6,7 @@
 [ext_resource type="Texture2D" path="res://ui/main_menu/assets/btn_normal.png" id="4_btn_norm"]
 [ext_resource type="Texture2D" path="res://ui/main_menu/assets/btn_hover.png" id="5_btn_hov"]
 [ext_resource type="Texture2D" path="res://ui/main_menu/assets/btn_pressed.png" id="6_btn_prs"]
-[ext_resource type="AudioStream" path="res://ui/main_menu/bgm_main_menu.wav" id="7_victory_bgm"]
+[ext_resource type="AudioStream" path="res://ui/main_menu/bgm_main_menu.ogg" id="7_victory_bgm"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_placeholder_box"]
 bg_color = Color(0.02, 0.06, 0.11, 0.92)
@@ -132,7 +132,7 @@ theme_override_colors/font_color = Color(0.55, 1, 0.92, 1)
 theme_override_colors/font_outline_color = Color(0.01, 0.08, 0.14, 1)
 theme_override_constants/outline_size = 7
 theme_override_font_sizes/font_size = 58
-text = "EXPEDITION COMPLETE"
+text = "EKSPEDISI SELESAI"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -190,8 +190,8 @@ theme_override_styles/panel = SubResource("StyleBoxFlat_summary_box")
 layout_mode = 2
 theme_override_colors/font_color = Color(0.88, 0.97, 1, 0.98)
 theme_override_font_sizes/font_size = 21
-text = "Save: Slot 1    |    Difficulty: NORMAL    |    Waktu Level 5: 00:00
-Abyssal Pearls Tersimpan: 0    |    Senjata Dimiliki: 1 / 12    |    Battle Gear: 0 / 4"
+text = "Save: Slot 1    |    Kesulitan: NORMAL    |    Waktu Level 5: 00:00
+Abyssal Pearls Tersimpan: 0    |    Senjata Dimiliki: 1 / 6    |    Battle Gear: 0 / 4"
 horizontal_alignment = 1
 vertical_alignment = 1
 autowrap_mode = 3
@@ -251,7 +251,7 @@ theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.06, 0.14, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 24
-text = "MAIN MENU"
+text = "MENU UTAMA"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -268,5 +268,4 @@ color = Color(0, 0, 0, 0)
 [node name="VictoryBGM" type="AudioStreamPlayer" parent="."]
 stream = ExtResource("7_victory_bgm")
 volume_db = -14.0
-autoplay = true
 bus = &"Music"

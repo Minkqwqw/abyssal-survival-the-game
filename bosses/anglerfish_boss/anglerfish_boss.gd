@@ -1,6 +1,8 @@
 class_name AnglerfishBoss
 extends CharacterBody2D
 
+const BossFx := preload("res://bosses/boss_fx_helper.gd")
+
 # ============================================================
 # ANGLERFISH BOSS — THE LIGHT DECEIVER (FLOOR 3 BOSS)
 # ============================================================
@@ -28,19 +30,68 @@ enum BossPhase {
 
 var is_anglerfish: bool = true
 
-const ARENA_MIN_X: float = -680.0
-const ARENA_MAX_X: float = 680.0
-const ARENA_MIN_Y: float = -320.0
-const ARENA_MAX_Y: float = 360.0
+const ARENA_MIN_X: float = -920.0
+const ARENA_MAX_X: float = 920.0
+const ARENA_MIN_Y: float = -430.0
+const ARENA_MAX_Y: float = 485.0
 
 const LURE_OFFSET_LEFT := Vector2(-158.0, -29.0)
 const LURE_OFFSET_RIGHT := Vector2(158.0, -29.0)
 const BITE_OFFSET_LEFT := Vector2(-75.0, 15.0)
 const BITE_OFFSET_RIGHT := Vector2(75.0, 15.0)
+const MAX_ACTIVE_ORBS: int = 16
+
+
+class AbyssalLureOrb extends Area2D:
+	var speed: float = 285.0
+	var damage: int = 1
+	var lifetime: float = 2.6
+	var radius: float = 13.0
+	var sprite_texture: Texture2D = null
+	var _elapsed: float = 0.0
+
+	func _ready() -> void:
+		z_index = 14
+		collision_layer = 16
+		collision_mask = 3
+		monitorable = false
+		var shape := CollisionShape2D.new()
+		var circle := CircleShape2D.new()
+		circle.radius = radius
+		shape.shape = circle
+		add_child(shape)
+		if sprite_texture:
+			var spr := Sprite2D.new()
+			spr.texture = sprite_texture
+			var s := (radius * 2.7) / maxf(1.0, float(sprite_texture.get_width()))
+			spr.scale = Vector2(s, s)
+			add_child(spr)
+		body_entered.connect(_on_body_entered)
+
+	func _physics_process(delta: float) -> void:
+		_elapsed += delta
+		if _elapsed >= lifetime:
+			queue_free()
+			return
+		global_position += Vector2.RIGHT.rotated(rotation) * speed * delta
+		if global_position.x < -1080.0 or global_position.x > 1080.0 or global_position.y < -620.0 or global_position.y > 680.0:
+			queue_free()
+
+	func _on_body_entered(body: Node2D) -> void:
+		if body.is_in_group("enemy") or body.is_in_group("boss"):
+			return
+		if body.is_in_group("player") and body.has_method("take_damage"):
+			if body.get("is_dashing") == true:
+				return
+			body.take_damage(damage)
+			queue_free()
+			return
+		if body is StaticBody2D:
+			queue_free()
 
 @export_group("Boss Settings")
 @export var boss_title: String = "THE LIGHT DECEIVER - ABYSSAL EMPEROR"
-@export var max_health: int = 1100
+@export var max_health: int = 1550
 @export var speed: float = 115.0
 @export var contact_damage: int = 2
 @export var damage_cooldown: float = 0.8
@@ -49,8 +100,10 @@ const BITE_OFFSET_RIGHT := Vector2(75.0, 15.0)
 @export_group("Attack Timings")
 @export var lunge_range: float = 260.0
 @export var bite_range: float = 145.0
-@export var lunge_cooldown: float = 4.2
-@export var bite_cooldown: float = 1.5
+@export var lunge_cooldown: float = 5.5
+@export var bite_cooldown: float = 2.0
+@export var lure_orb_cooldown: float = 6.5
+@export var lure_orb_speed: float = 285.0
 @export var teleport_cooldown_time: float = 15.0
 @export var light_off_delay_after_teleport: float = 5.0
 @export var light_off_duration: float = 5.0
@@ -93,6 +146,7 @@ var _action_token: int = 0
 # Timers
 var _lunge_cd: float = 0.0
 var _bite_cd: float = 0.0
+var _lure_orb_cd: float = 2.6
 var _teleport_cd: float = 0.0
 var _post_teleport_light_delay: float = 0.0
 var _light_off_timer: float = 0.0
@@ -101,6 +155,12 @@ var _is_lamp_extinguished: bool = false
 var _body_alpha: float = 0.0
 var _time: float = 0.0
 var _lunge_dir: Vector2 = Vector2.ZERO
+var _base_anim_scale: Vector2 = Vector2.ONE
+var _afterimage_timer: float = 0.0
+var _lunge_telegraph_active: bool = false
+var _lunge_telegraph_timer: float = 0.0
+var _lunge_telegraph_total: float = 0.6
+var _active_orbs: Array[Node] = []
 
 
 func _ready() -> void:
@@ -122,6 +182,7 @@ func _ready() -> void:
 		max_health = GameState.scale_enemy_hp(max_health)
 		contact_damage = GameState.scale_damage(contact_damage)
 		speed = GameState.scale_enemy_speed(speed)
+		lure_orb_speed = GameState.scale_enemy_speed(lure_orb_speed)
 		currency_reward = GameState.scale_currency(currency_reward)
 
 	health = max_health
@@ -131,9 +192,38 @@ func _ready() -> void:
 
 	player = get_tree().get_first_node_in_group("player")
 
+	if anim:
+		_base_anim_scale = anim.scale
+		_configure_animations()
+	BossFx.get_glow_orb_texture(Color(0.76, 0.34, 1.0, 1.0), Color(1.0, 0.92, 0.48, 1.0), 36)
+
 	_init_boss_hud()
 	_update_facing(-1.0)
 	_play_anim("idle")
+
+
+func _configure_animations() -> void:
+	if anim == null or anim.sprite_frames == null:
+		return
+	var frames := anim.sprite_frames
+	for one_shot in [&"attack", &"skill", &"hit", &"death"]:
+		if frames.has_animation(one_shot):
+			frames.set_animation_loop(one_shot, false)
+	for looping in [&"idle", &"walk"]:
+		if frames.has_animation(looping):
+			frames.set_animation_loop(looping, true)
+	BossFx.tune_animation_speeds(anim, {
+		"idle": 5.5,
+		"walk": 7.5,
+		"attack": 9.0,
+		"skill": 7.5,
+		"hit": 10.0,
+		"death": 4.5,
+	})
+
+
+func _exit_tree() -> void:
+	_cleanup_orbs()
 
 
 func _init_boss_hud() -> void:
@@ -242,9 +332,18 @@ func _physics_process(delta: float) -> void:
 	if _player_damage_lock > 0.0:
 		_player_damage_lock = maxf(_player_damage_lock - delta, 0.0)
 
-	_lunge_cd = maxf(_lunge_cd - delta, 0.0)
-	_bite_cd = maxf(_bite_cd - delta, 0.0)
-	_teleport_cd = maxf(_teleport_cd - delta, 0.0)
+	var is_busy := _is_attacking or _is_lunging or _is_teleport_recovering or _is_phase_transitioning
+	if not is_busy:
+		_lunge_cd = maxf(_lunge_cd - delta, 0.0)
+		_bite_cd = maxf(_bite_cd - delta, 0.0)
+		_lure_orb_cd = maxf(_lure_orb_cd - delta, 0.0)
+	if not _is_phase_transitioning and not _is_teleport_recovering:
+		_teleport_cd = maxf(_teleport_cd - delta, 0.0)
+	if _lunge_telegraph_active:
+		_lunge_telegraph_timer = maxf(_lunge_telegraph_timer - delta, 0.0)
+		queue_redraw()
+	if lure_light and lure_light.enabled and not _is_phase_transitioning and not _lunge_telegraph_active:
+		lure_light.energy = 1.2 + 0.18 * sin(_time * 4.2)
 
 	if player == null or not is_instance_valid(player):
 		player = get_tree().get_first_node_in_group("player")
@@ -277,15 +376,20 @@ func _physics_process(delta: float) -> void:
 		return
 
 	if _is_lunging:
-		var lunge_mult := 3.3 if current_phase == BossPhase.PHASE_2_ABYSS else 2.8
+		var lunge_mult := 3.1 if current_phase == BossPhase.PHASE_2_ABYSS else 2.7
 		velocity = _lunge_dir * (speed * lunge_mult)
 		if not _is_hit:
 			_play_anim("attack")
+		_afterimage_timer += delta
+		if _afterimage_timer >= 0.06:
+			_afterimage_timer = 0.0
+			BossFx.spawn_afterimage(anim, Color(0.72, 0.36, 1.0, 0.52 * maxf(_body_alpha, 0.35)), 0.24)
 		move_and_slide()
+		_clamp_to_arena()
 		# Saat lunge dash menabrak player, berikan damage charge kuat
 		if player and is_instance_valid(player):
 			if global_position.distance_to(player.global_position) <= 90.0:
-				_damage_player(contact_damage + 2, 0.7)
+				_damage_player(contact_damage + 1, 0.7)
 		_check_contact_damage()
 		return
 
@@ -295,10 +399,13 @@ func _physics_process(delta: float) -> void:
 		_check_contact_damage()
 		return
 
-	# Pilih aksi serangan jika siap
+	# Pilih aksi serangan jika siap (Bite -> Lure Orb Pulse -> Lunge)
 	var dist_to_player := global_position.distance_to(player.global_position)
 	if dist_to_player <= bite_range and _bite_cd <= 0.0:
 		_execute_bite_attack()
+		return
+	elif dist_to_player > bite_range * 0.9 and _lure_orb_cd <= 0.0:
+		_execute_lure_orb_skill()
 		return
 	elif dist_to_player <= lunge_range and _lunge_cd <= 0.0:
 		_execute_lunge_attack()
@@ -360,9 +467,11 @@ func _enter_phase_two() -> void:
 	_is_attacking = false
 	_is_lunging = false
 	_is_teleport_recovering = false
+	_lunge_telegraph_active = false
 	velocity = Vector2.ZERO
+	queue_redraw()
 
-	_trigger_phase_banner("PHASE 2: THE ABYSS")
+	_trigger_phase_banner("FASE 2: KEGELAPAN ABISAL")
 	BossHudHelper.set_phase2_immune(self, health_bar, true, 145.0, health, max_health)
 	# Kurangi jarak pandang player
 	FloorDarkness.set_abyss_vision_active(true, 1.8)
@@ -407,6 +516,9 @@ func _process_phase_mechanics(delta: float) -> void:
 			_light_off_timer = light_off_duration
 			if lure_light:
 				lure_light.enabled = false
+			BossFx.spawn_callout(self, "LENTERA PADAM!", Color(0.76, 0.48, 1.0, 1.0))
+			if is_instance_valid(SfxManager):
+				SfxManager.play("laser_overheat", -12.0, 0.68, 0.78)
 	elif _is_lamp_extinguished:
 		_light_off_timer = maxf(_light_off_timer - delta, 0.0)
 		if _light_off_timer <= 0.0:
@@ -445,6 +557,12 @@ func _execute_abyssal_teleport() -> void:
 	_clamp_to_arena()
 	velocity = Vector2.ZERO
 
+	var scene_root := get_tree().current_scene
+	if scene_root:
+		BossFx.spawn_impact_ring(scene_root, global_position, 130.0, Color(0.74, 0.38, 1.0, 1.0), 6.0, 0.30)
+	if is_instance_valid(SfxManager):
+		SfxManager.play("boss_phase2", -12.0, 1.25, 1.40)
+
 	if player and is_instance_valid(player):
 		_update_facing(global_position.direction_to(player.global_position).x)
 
@@ -455,12 +573,14 @@ func _execute_abyssal_teleport() -> void:
 	if lure_light:
 		lure_light.enabled = true
 
-	# Jeda singkat setelah teleportasi agar pemain dapat bereaksi
+	# Jeda singkat setelah teleportasi agar pemain dapat bereaksi, lalu lepaskan Lure Orbs
 	_is_teleport_recovering = true
 	_play_anim("idle", true)
-	await get_tree().create_timer(1.2).timeout
+	await get_tree().create_timer(1.0).timeout
 	if is_instance_valid(self) and not _is_dying:
 		_is_teleport_recovering = false
+		if not _is_phase_transitioning and player and is_instance_valid(player):
+			_fire_lure_orb_fan(3)
 
 
 func _get_opposite_side_arena_point() -> Vector2:
@@ -502,33 +622,128 @@ func _trigger_phase_banner(phase_name: String) -> void:
 
 
 # ============================================================
-# ATTACK SEQUENCES (LUNGE & BITE)
+# ATTACK & SKILL SEQUENCES (LUNGE, BITE, ABYSSAL LURE ORBS)
 # ============================================================
+
+func _execute_lure_orb_skill() -> void:
+	_is_attacking = true
+	_action_token += 1
+	var token := _action_token
+	var is_p2 := current_phase == BossPhase.PHASE_2_ABYSS
+	_lure_orb_cd = lure_orb_cooldown * (0.85 if is_p2 else 1.0)
+	if player and is_instance_valid(player):
+		_update_facing(global_position.direction_to(player.global_position).x)
+	velocity = Vector2.ZERO
+
+	_play_anim("skill", true)
+	if anim:
+		BossFx.squash_stretch(anim, _base_anim_scale, Vector2(0.86, 1.16), 0.12, 0.20)
+	if lure_light:
+		lure_light.energy = 2.4
+		lure_light.color = Color(1.0, 0.88, 0.42)
+
+	await get_tree().create_timer(0.45 if is_p2 else 0.52).timeout
+	if not is_instance_valid(self) or _is_dying or token != _action_token:
+		return
+
+	_fire_lure_orb_fan(5 if is_p2 else 3)
+	if anim:
+		BossFx.squash_stretch(anim, _base_anim_scale, Vector2(1.16, 0.88), 0.06, 0.16)
+	if lure_light:
+		lure_light.energy = 1.25
+		lure_light.color = Color(0.78, 0.45, 1.0)
+
+	await get_tree().create_timer(0.38).timeout
+	if is_instance_valid(self) and token == _action_token:
+		_lure_orb_cd = lure_orb_cooldown * (0.85 if is_p2 else 1.0)
+		_lunge_cd = maxf(_lunge_cd, 1.3)
+		_is_attacking = false
+
+
+func _fire_lure_orb_fan(count: int) -> void:
+	var scene_root := get_tree().current_scene
+	if scene_root == null or player == null or not is_instance_valid(player):
+		return
+
+	var origin := lure_light.global_position if lure_light else global_position
+	var base_ang := (player.global_position - origin).angle()
+	var spread_step := deg_to_rad(18.0 if count >= 5 else 20.0)
+	var half := float(count - 1) * 0.5
+	var orb_tex := BossFx.get_glow_orb_texture(Color(0.76, 0.34, 1.0, 1.0), Color(1.0, 0.92, 0.48, 1.0), 36)
+	var dmg := GameState.scale_damage(1) if is_instance_valid(GameState) else 1
+
+	for idx in range(_active_orbs.size() - 1, -1, -1):
+		if not is_instance_valid(_active_orbs[idx]):
+			_active_orbs.remove_at(idx)
+
+	for i in range(count):
+		while _active_orbs.size() >= MAX_ACTIVE_ORBS:
+			var oldest: Node = _active_orbs.pop_front()
+			if is_instance_valid(oldest):
+				oldest.queue_free()
+		var ang := base_ang + (float(i) - half) * spread_step
+		var orb := AbyssalLureOrb.new()
+		orb.speed = lure_orb_speed * (1.10 if current_phase == BossPhase.PHASE_2_ABYSS else 1.0)
+		orb.damage = dmg
+		orb.sprite_texture = orb_tex
+		scene_root.add_child(orb)
+		orb.global_position = origin
+		orb.global_rotation = ang
+		_active_orbs.append(orb)
+
+	BossFx.spawn_impact_ring(scene_root, origin, 78.0, Color(0.86, 0.52, 1.0, 1.0), 5.0, 0.24)
+	if is_instance_valid(SfxManager):
+		SfxManager.play("laser", -11.0, 0.88, 1.02)
+
+
+func _cleanup_orbs() -> void:
+	for o in _active_orbs:
+		if is_instance_valid(o):
+			o.queue_free()
+	_active_orbs.clear()
+
 
 func _execute_lunge_attack() -> void:
 	_is_attacking = true
 	_action_token += 1
 	var token := _action_token
 	var is_p2 := current_phase == BossPhase.PHASE_2_ABYSS
-	_lunge_cd = lunge_cooldown * (0.75 if is_p2 else 1.0)
+	_lunge_cd = lunge_cooldown * (0.82 if is_p2 else 1.0)
 	_lunge_dir = global_position.direction_to(player.global_position)
 	_update_facing(_lunge_dir.x)
 	velocity = Vector2.ZERO
 
-	# Telegraph: animasi skill (windup) + lentera berkedip terang sebagai peringatan
+	# Telegraph: animasi skill + garis incaran menyala + lentera terang
+	var windup := 0.52 if is_p2 else 0.62
+	_lunge_telegraph_active = true
+	_lunge_telegraph_total = windup
+	_lunge_telegraph_timer = windup
+	queue_redraw()
 	_play_anim("skill", true)
+	if anim:
+		BossFx.squash_stretch(anim, _base_anim_scale, Vector2(0.86, 1.15), 0.14, 0.22)
 	if lure_light:
-		lure_light.energy = 2.2
+		lure_light.energy = 2.4
 		lure_light.color = Color(1.0, 0.85, 0.3)
 
-	await get_tree().create_timer(0.48 if is_p2 else 0.6).timeout
+	await get_tree().create_timer(windup).timeout
 	if not is_instance_valid(self) or _is_dying or token != _action_token:
 		return
 
-	# Lunge forward — animasi attack saat melesat
+	_lunge_telegraph_active = false
+	queue_redraw()
+
+	# Lunge forward — animasi attack + afterimage + SFX saat melesat
 	_is_attacking = false
 	_is_lunging = true
-	_play_anim("attack")
+	_afterimage_timer = 0.0
+	_play_anim("attack", true)
+	if anim:
+		BossFx.squash_stretch(anim, _base_anim_scale, Vector2(1.22, 0.84), 0.06, 0.16)
+	if is_instance_valid(SfxManager):
+		SfxManager.play("bazooka", -11.0, 0.90, 1.04)
+	if is_instance_valid(GameState):
+		GameState.shake_camera(5.5, 0.18)
 
 	if lure_light:
 		lure_light.energy = 1.3
@@ -538,6 +753,9 @@ func _execute_lunge_attack() -> void:
 	if not is_instance_valid(self) or token != _action_token:
 		return
 
+	_lunge_cd = lunge_cooldown * (0.85 if is_p2 else 1.0)
+	_lure_orb_cd = maxf(_lure_orb_cd, 1.3)
+	_bite_cd = maxf(_bite_cd, 1.0)
 	_is_lunging = false
 
 
@@ -546,35 +764,49 @@ func _execute_bite_attack() -> void:
 	_action_token += 1
 	var token := _action_token
 	var is_p2 := current_phase == BossPhase.PHASE_2_ABYSS
-	_bite_cd = bite_cooldown * (0.8 if is_p2 else 1.0)
+	_bite_cd = bite_cooldown * (0.85 if is_p2 else 1.0)
 	var dir := global_position.direction_to(player.global_position)
 	_update_facing(dir.x)
 	velocity = Vector2.ZERO
 
 	_play_anim("attack", true)
+	if anim:
+		BossFx.squash_stretch(anim, _base_anim_scale, Vector2(0.90, 1.14), 0.08, 0.14)
 
 	# Jeda windup rahang terbuka
-	await get_tree().create_timer(0.22 if is_p2 else 0.25).timeout
+	await get_tree().create_timer(0.24 if is_p2 else 0.26).timeout
 	if not is_instance_valid(self) or _is_dying or token != _action_token:
 		return
+
+	var bite_pos := bite_area.global_position if bite_area else (global_position + dir * 70.0)
+	var scene_root := get_tree().current_scene
+	if scene_root:
+		BossFx.spawn_jaw_chomp(scene_root, bite_pos, dir, 72.0, Color(0.82, 0.36, 1.0, 1.0))
+	if anim:
+		BossFx.squash_stretch(anim, _base_anim_scale, Vector2(1.20, 0.86), 0.05, 0.15)
+	if is_instance_valid(SfxManager):
+		SfxManager.play("shotgun", -10.0, 0.72, 0.84)
+	if is_instance_valid(GameState):
+		GameState.shake_camera(6.0, 0.16)
 
 	# Cek gigitan: via BiteArea
 	var hit := false
 	if bite_area:
 		for body in bite_area.get_overlapping_bodies():
 			if body.is_in_group("player"):
-				_damage_player(contact_damage + 2, 0.6)
+				_damage_player(contact_damage + 1, 0.6)
 				hit = true
 				break
 
 	# Cadangan jika player berada dekat di depan mulut boss
 	if not hit and player and is_instance_valid(player):
-		var bite_pos := bite_area.global_position if bite_area else global_position
 		if bite_pos.distance_to(player.global_position) <= 95.0 or global_position.distance_to(player.global_position) <= 105.0:
-			_damage_player(contact_damage + 2, 0.6)
+			_damage_player(contact_damage + 1, 0.6)
 
-	await get_tree().create_timer(0.3 if is_p2 else 0.35).timeout
+	await get_tree().create_timer(0.32 if is_p2 else 0.35).timeout
 	if is_instance_valid(self) and token == _action_token:
+		_bite_cd = bite_cooldown * (0.85 if is_p2 else 1.0)
+		_lunge_cd = maxf(_lunge_cd, 1.0)
 		_is_attacking = false
 
 
@@ -653,15 +885,19 @@ func die() -> void:
 	if _is_dying:
 		return
 	_is_dying = true
+	_action_token += 1
 	_is_attacking = false
 	_is_lunging = false
 	_is_teleport_recovering = false
+	_lunge_telegraph_active = false
 	_is_hit = false
 	_post_teleport_light_delay = 0.0
 	_light_off_timer = 0.0
 	_is_lamp_extinguished = false
 
 	velocity = Vector2.ZERO
+	queue_redraw()
+	_cleanup_orbs()
 
 	# Nonaktifkan area dan tabrakan
 	if hit_area:
@@ -671,7 +907,9 @@ func die() -> void:
 	if collision_shape:
 		collision_shape.set_deferred("disabled", true)
 
-	_play_anim("death", true)
+	var canvas := get_node_or_null("CanvasLayer")
+	if canvas:
+		canvas.visible = false
 
 	# Pulihkan radius penglihatan saat boss mati
 	FloorDarkness.set_abyss_vision_active(false, 1.5)
@@ -679,11 +917,33 @@ func die() -> void:
 	if is_instance_valid(GameState) and currency_reward > 0:
 		GameState.add_currency(currency_reward)
 
+	var visual := _get_visual_node()
+	if visual:
+		visual.modulate = Color.WHITE
+	if anim and _has_anim("death"):
+		_play_anim("death", true)
+		await anim.animation_finished
+		await get_tree().create_timer(0.25).timeout
+
 	boss_died.emit()
 
-	# Efek kematian (tunggu animasi death berjalan lalu fade out dan queue_free)
-	await get_tree().create_timer(0.9).timeout
 	if is_instance_valid(self):
 		var tween := create_tween()
-		tween.tween_property(self, "modulate:a", 0.0, 1.0)
+		tween.tween_property(self, "modulate:a", 0.0, 0.55)
 		tween.tween_callback(queue_free)
+
+
+func _draw() -> void:
+	if not _lunge_telegraph_active or _lunge_telegraph_total <= 0.0:
+		return
+	var prog := clampf(1.0 - (_lunge_telegraph_timer / _lunge_telegraph_total), 0.0, 1.0)
+	var fwd := _lunge_dir.normalized()
+	var perp := Vector2(-fwd.y, fwd.x)
+	var dist := 300.0 if current_phase == BossPhase.PHASE_2_ABYSS else 255.0
+	var half_w := 38.0
+	var cur_w := lerpf(8.0, half_w, prog)
+	var outer := PackedVector2Array([perp * half_w, fwd * dist + perp * half_w, fwd * dist - perp * half_w, -perp * half_w])
+	var inner := PackedVector2Array([perp * cur_w, fwd * dist + perp * cur_w, fwd * dist - perp * cur_w, -perp * cur_w])
+	draw_colored_polygon(outer, Color(0.74, 0.30, 1.0, 0.16))
+	draw_colored_polygon(inner, Color(1.0, 0.85, 0.35, 0.30))
+	draw_polyline(PackedVector2Array([outer[0], outer[1], outer[2], outer[3], outer[0]]), Color(0.95, 0.78, 1.0, 0.90), 3.0)

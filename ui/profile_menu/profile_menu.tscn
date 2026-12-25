@@ -92,7 +92,7 @@ theme_override_colors/font_color = Color(0.86, 0.98, 1, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.07, 0.14, 1)
 theme_override_constants/outline_size = 5
 theme_override_font_sizes/font_size = 32
-text = "PLAYER PROFILE & INVENTORY"
+text = "PROFIL & INVENTARIS PENYELAM"
 vertical_alignment = 1
 
 [node name="HeaderPearlBar" type="HBoxContainer" parent="CenterRoot/PanelBg"]
@@ -181,7 +181,7 @@ autowrap_mode = 3
 layout_mode = 2
 theme_override_colors/font_color = Color(0.8, 0.92, 1, 0.95)
 theme_override_font_sizes/font_size = 15
-text = "Floor Terbuka: 1 / 5"
+text = "Level Terbuka: 1 / 5"
 
 [node name="StatsCard" type="PanelContainer" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol"]
 layout_mode = 2
@@ -270,7 +270,7 @@ custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 19
-text = "SENJATA (WEAPONS)"
+text = "SENJATA"
 
 [node name="TabGearBtn" type="Button" parent="CenterRoot/PanelBg/BodySplit/RightInventoryCol/MainTabsRow"]
 custom_minimum_size = Vector2(0, 48)

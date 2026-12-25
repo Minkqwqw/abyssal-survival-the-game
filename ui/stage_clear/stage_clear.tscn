@@ -3,12 +3,25 @@
 [sub_resource type="GDScript" id="GDScript_stage_clear"]
 script/source = "extends CanvasLayer
 
+var _custom_title: String = \"\"
+var _custom_sub: String = \"\"
+
+
+func setup(title_text: String, sub_text: String) -> void:
+	_custom_title = title_text
+	_custom_sub = sub_text
+
+
 func _ready() -> void:
 	var panel := $BannerPanel
+	if not _custom_title.is_empty():
+		$BannerPanel/TitleLabel.text = _custom_title
+	if not _custom_sub.is_empty():
+		$BannerPanel/SubLabel.text = _custom_sub
 	panel.modulate.a = 0.0
 	var tween := create_tween()
 	tween.tween_property(panel, \"modulate:a\", 1.0, 0.35)
-	tween.tween_interval(3.0)
+	tween.tween_interval(3.2)
 	tween.tween_property(panel, \"modulate:a\", 0.0, 0.6)
 	await tween.finished
 	queue_free()
@@ -21,9 +34,9 @@ script = SubResource("GDScript_stage_clear")
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -260.0
+offset_left = -320.0
 offset_top = 110.0
-offset_right = 260.0
+offset_right = 320.0
 offset_bottom = 195.0
 grow_horizontal = 2
 color = Color(0.06, 0.18, 0.14, 0.92)
@@ -32,10 +45,10 @@ color = Color(0.06, 0.18, 0.14, 0.92)
 layout_mode = 0
 offset_left = 10.0
 offset_top = 14.0
-offset_right = 510.0
+offset_right = 630.0
 offset_bottom = 44.0
 modulate = Color(0.55, 1, 0.85, 1)
-text = "=== STAGE CLEARED! ==="
+text = "=== STAGE SELESAI! ==="
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -43,9 +56,9 @@ vertical_alignment = 1
 layout_mode = 0
 offset_left = 10.0
 offset_top = 46.0
-offset_right = 510.0
+offset_right = 630.0
 offset_bottom = 74.0
 modulate = Color(1, 0.92, 0.55, 1)
-text = "Exit Portal is now UNLOCKED — Proceed North [E]"
+text = "Pintu Keluar TERBUKA — Menuju Utara & Tekan [E]"
 horizontal_alignment = 1
 vertical_alignment = 1

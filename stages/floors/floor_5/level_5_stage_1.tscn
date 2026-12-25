@@ -17,58 +17,59 @@ border_color = Color(0.95, 0.3, 0.45, 1)
 map_texture = ExtResource("2_maptex")
 
 [node name="MapSprite" parent="MapEnvironment" parent_id_path=PackedInt32Array(1849588407) index="0" unique_id=356050885]
-scale = Vector2(0.8, 0.8)
+scale = Vector2(1.08, 1.08)
 texture = ExtResource("2_maptex")
 
 [node name="WallColliderRight" parent="MapBounds" parent_id_path=PackedInt32Array(1797647342) index="4" unique_id=1235625760]
-polygon = PackedVector2Array(0, -415, 85, -415, 85, -380, 575, -380, 805, -175, 805, 195, 575, 405, 95, 405, 95, 535, 0, 535, 0, 680, 1180, 680, 1180, -680, 0, -680)
+polygon = PackedVector2Array(0, -560.25, 114.75, -560.25, 114.75, -513, 776.25, -513, 1086.75, -236.25, 1086.75, 263.25, 776.25, 546.75, 128.25, 546.75, 128.25, 722.25, 0, 722.25, 0, 918, 1593, 918, 1593, -918, 0, -918)
 
 [node name="WallColliderLeft" parent="MapBounds" parent_id_path=PackedInt32Array(1797647342) index="5" unique_id=1333919729]
-polygon = PackedVector2Array(0, 535, -95, 535, -95, 405, -575, 405, -805, 195, -805, -175, -575, -380, -85, -380, -85, -415, 0, -415, 0, -680, -1180, -680, -1180, 680, 0, 680)
+polygon = PackedVector2Array(0, 722.25, -128.25, 722.25, -128.25, 546.75, -776.25, 546.75, -1086.75, 263.25, -1086.75, -236.25, -776.25, -513, -114.75, -513, -114.75, -560.25, 0, -560.25, 0, -918, -1593, -918, -1593, 918, 0, 918)
 
 [node name="BoundsOutline" parent="MapBounds" parent_id_path=PackedInt32Array(1797647342) index="6" unique_id=202134430]
-points = PackedVector2Array(0, -415, 85, -415, 85, -380, 575, -380, 805, -175, 805, 195, 575, 405, 95, 405, 95, 535, 0, 535, -95, 535, -95, 405, -575, 405, -805, 195, -805, -175, -575, -380, -85, -380, -85, -415)
+points = PackedVector2Array(0, -560.25, 114.75, -560.25, 114.75, -513, 776.25, -513, 1086.75, -236.25, 1086.75, 263.25, 776.25, 546.75, 128.25, 546.75, 128.25, 722.25, 0, 722.25, -128.25, 722.25, -128.25, 546.75, -776.25, 546.75, -1086.75, 263.25, -1086.75, -236.25, -776.25, -513, -114.75, -513, -114.75, -560.25)
 default_color = Color(0.95, 0.3, 0.45, 1)
 
 [node name="SpawnPoint" parent="." index="4" unique_id=1513603431]
-position = Vector2(0, 480)
+position = Vector2(0, 648)
 
 [node name="ExitPortal" parent="." index="5" unique_id=1587504879]
-position = Vector2(0, -388)
-custom_title = "EXIT TO STAGE 2"
+position = Vector2(0, -635.85)
+custom_title = "KELUAR KE STAGE 2"
+door_size = Vector2(162, 121.5)
 
 [node name="Player" parent="." index="6" unique_id=518390423]
-position = Vector2(0, 480)
+position = Vector2(0, 648)
 
 [node name="EnemySpawner" parent="." index="7" unique_id=82845576]
 enemy_scene_list = Array[PackedScene]([ExtResource("8_shark"), ExtResource("6_jellyred"), ExtResource("3_jelly"), ExtResource("5_crab")])
 enemy_count_list = Array[int]([10, 9, 9, 8])
-default_area_rect = Rect2(-520, -270, 1040, 570)
+default_area_rect = Rect2(-702, -364.5, 1404, 769.5)
 
 [node name="FlameVent1" parent="." index="8" instance=ExtResource("4_flame")]
-position = Vector2(-690, -278)
+position = Vector2(-931.5, -375.3)
 rotation = 0.3824
-stream_length = 540.0
-stream_width = 76.0
+stream_length = 729.0
+stream_width = 87.4
 start_offset = 0.0
 
 [node name="FlameVent2" parent="." index="9" instance=ExtResource("4_flame")]
-position = Vector2(690, -278)
+position = Vector2(931.5, -375.3)
 rotation = 2.7592
-stream_length = 540.0
-stream_width = 76.0
+stream_length = 729.0
+stream_width = 87.4
 start_offset = 1.6
 
 [node name="FlameVent3" parent="." index="10" instance=ExtResource("4_flame")]
-position = Vector2(-690, 300)
+position = Vector2(-931.5, 405)
 rotation = -0.4101
-stream_length = 540.0
-stream_width = 76.0
+stream_length = 729.0
+stream_width = 87.4
 start_offset = 3.2
 
 [node name="FlameVent4" parent="." index="11" instance=ExtResource("4_flame")]
-position = Vector2(690, 300)
+position = Vector2(931.5, 405)
 rotation = -2.7315
-stream_length = 540.0
-stream_width = 76.0
+stream_length = 729.0
+stream_width = 87.4
 start_offset = 4.8

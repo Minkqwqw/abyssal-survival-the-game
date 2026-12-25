@@ -24,6 +24,15 @@ var _hit_bodies: Array[int] = []
 var _is_hit: bool = false
 var _is_destroyed: bool = false
 
+# Distance-based damage scaling (Pistol, SMG, Shotgun)
+var _close_range: float = 0.0
+var _close_damage_mult: float = 1.0
+var _falloff_start: float = 0.0
+var _falloff_end: float = 0.0
+var _min_damage_mult: float = 1.0
+var _spawn_origin: Vector2 = Vector2.ZERO
+var _has_spawn_origin: bool = false
+
 
 class SplashWaveVFX extends Node2D:
 	var max_radius: float = 100.0
@@ -55,6 +64,14 @@ func configure(cfg: Dictionary) -> void:
 	pierce_remaining = int(cfg.get("pierce", 0))
 	splash_radius = float(cfg.get("splash_radius", 0.0))
 	bullet_tint = cfg.get("color", Color.WHITE)
+	_close_range = float(cfg.get("close_range", 0.0))
+	_close_damage_mult = float(cfg.get("close_damage_mult", 1.0))
+	_falloff_start = float(cfg.get("falloff_start", 0.0))
+	_falloff_end = float(cfg.get("falloff_end", 0.0))
+	_min_damage_mult = float(cfg.get("min_damage_mult", 1.0))
+	if cfg.has("spawn_origin"):
+		_spawn_origin = cfg["spawn_origin"] as Vector2
+		_has_spawn_origin = true
 	if not use_scene_scale:
 		var sc := float(cfg.get("scale", 0.5))
 		scale = Vector2(sc, sc)
@@ -67,6 +84,10 @@ func _ready() -> void:
 			damage = GameState.apply_damage_upgrade(damage)
 		if GameState.has_method("get_bullet_speed_bonus"):
 			speed += GameState.get_bullet_speed_bonus()
+
+	if not _has_spawn_origin:
+		_spawn_origin = global_position
+		_has_spawn_origin = true
 
 	# Cari AnimatedSprite2D.
 	bullet_sprite = _find_animated_sprite()
@@ -122,8 +143,9 @@ func _on_body_entered(body: Node2D) -> void:
 			return
 		_hit_bodies.append(bid)
 
-		var direct_style := "heavy" if (damage >= 70 or splash_radius > 0.0) else "normal"
-		_apply_damage_to_body(body, damage, direct_style)
+		var final_dmg := _compute_distance_damage(body.global_position)
+		var direct_style := "heavy" if (final_dmg >= 70 or splash_radius > 0.0) else "normal"
+		_apply_damage_to_body(body, final_dmg, direct_style)
 
 		if splash_radius > 0.0:
 			_trigger_splash_explosion(body)
@@ -146,6 +168,23 @@ func _on_body_entered(body: Node2D) -> void:
 	_destroy()
 
 
+func _compute_distance_damage(target_pos: Vector2) -> int:
+	if _close_damage_mult == 1.0 and _min_damage_mult == 1.0:
+		return damage
+	var dist := _spawn_origin.distance_to(target_pos)
+	var mult := 1.0
+	if _close_range > 0.0 and _close_damage_mult > 1.0 and dist < _falloff_start:
+		if dist <= _close_range:
+			mult = _close_damage_mult
+		elif _falloff_start > _close_range:
+			var close_t := clampf((dist - _close_range) / (_falloff_start - _close_range), 0.0, 1.0)
+			mult = lerpf(_close_damage_mult, 1.0, close_t)
+	elif _falloff_start > 0.0 and _falloff_end > _falloff_start and _min_damage_mult < 1.0 and dist > _falloff_start:
+		var far_t := clampf((dist - _falloff_start) / (_falloff_end - _falloff_start), 0.0, 1.0)
+		mult = lerpf(1.0, _min_damage_mult, far_t)
+	return maxi(1, roundi(float(damage) * mult))
+
+
 func _apply_damage_to_body(body: Node2D, base_dmg: int, text_style: String = "normal") -> void:
 	if body == null or not is_instance_valid(body) or not body.has_method("take_damage"):
 		return
@@ -166,10 +205,16 @@ func _apply_damage_to_body(body: Node2D, base_dmg: int, text_style: String = "no
 		hit_damage = maxi(base_dmg, maxi(enemy_hp, 999999))
 		display_dmg = maxi(base_dmg, enemy_hp)
 	DAMAGE_NUMBER.spawn_damage(body, display_dmg, text_style)
+	if is_instance_valid(SfxManager):
+		SfxManager.play("enemy_hit", -14.0, 0.90, 1.12, 55)
 	body.take_damage(hit_damage)
 
 
 func _trigger_splash_explosion(direct_body: Node2D) -> void:
+	if is_instance_valid(SfxManager):
+		SfxManager.play("explosion", -7.0, 0.92, 1.08, 60)
+	if is_instance_valid(GameState) and GameState.has_method("shake_camera"):
+		GameState.shake_camera(11.5, 0.28)
 	var scene_root := get_tree().current_scene
 	if scene_root:
 		if explosion_vfx_scene != null:

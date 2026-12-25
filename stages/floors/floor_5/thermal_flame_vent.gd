@@ -5,7 +5,7 @@ enum State { DORMANT, WARNING, ERUPTING }
 
 @export var stream_length: float = 460.0
 @export var stream_width: float = 76.0
-@export var nozzle_radius: float = 30.0
+@export var nozzle_radius: float = 48.0
 @export var initial_delay: float = 2.0
 @export var cooldown_between_vents: float = 2.6
 @export var warning_time: float = 1.4
@@ -27,6 +27,12 @@ var _coord_timer: float = 0.0
 var _coord_waiting_initial: bool = true
 var _pick_queue: Array[ThermalFlameVent] = []
 var _last_vent: ThermalFlameVent = null
+var _outer_rock_poly: PackedVector2Array = PackedVector2Array()
+var _mid_cone_poly: PackedVector2Array = PackedVector2Array()
+var _crater_rim_poly: PackedVector2Array = PackedVector2Array()
+var _side_boulders: Array[Dictionary] = []
+var _vein_paths: Array[PackedVector2Array] = []
+var _ambient_bubbles: Array[Dictionary] = []
 
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
 @onready var flame_particles: CPUParticles2D = get_node_or_null("FlameParticles")
@@ -40,6 +46,7 @@ func _ready() -> void:
 	body_exited.connect(_on_body_exited)
 
 	_configure_stream_geometry()
+	_build_volcano_geometry()
 
 	_state_timer = 0.0
 	_coord_timer = 0.0
@@ -57,14 +64,14 @@ func _configure_stream_geometry() -> void:
 	if flame_particles:
 		var life := maxf(0.35, flame_particles.lifetime)
 		var base_speed := stream_length / life
-		flame_particles.position = Vector2(14.0, 0.0)
+		flame_particles.position = Vector2(20.0, 0.0)
 		flame_particles.direction = Vector2(1.0, 0.0)
 		flame_particles.gravity = Vector2.ZERO
 		flame_particles.initial_velocity_min = base_speed * 0.82
 		flame_particles.initial_velocity_max = base_speed * 1.12
 
 	if smoke_particles:
-		smoke_particles.position = Vector2(12.0, 0.0)
+		smoke_particles.position = Vector2(18.0, 0.0)
 		smoke_particles.direction = Vector2(1.0, 0.0)
 		smoke_particles.gravity = Vector2.ZERO
 
@@ -88,7 +95,89 @@ func _process(delta: float) -> void:
 	if _is_coordinator():
 		_process_coordinator(delta)
 
+	_update_ambient_bubbles(delta)
 	queue_redraw()
+
+
+func _build_volcano_geometry() -> void:
+	var r := nozzle_radius
+	_outer_rock_poly.clear()
+	_mid_cone_poly.clear()
+	_crater_rim_poly.clear()
+	_side_boulders.clear()
+	_vein_paths.clear()
+	_ambient_bubbles.clear()
+
+	# 1. Dasar batu basal vulkanik bergerigi (14 sisi tidak simetris agar tampak alami)
+	var outer_mults: Array[float] = [1.08, 1.24, 1.12, 1.28, 1.18, 1.32, 1.16, 1.26, 1.10, 1.22, 1.15, 1.28, 1.12, 1.20]
+	for i in range(outer_mults.size()):
+		var ang := TAU * float(i) / float(outer_mults.size())
+		var rad := r * outer_mults[i]
+		# Sedikit memanjang ke belakang (-X) sehingga kawah terasa mencondong ke arah semburan (+X)
+		var pt := Vector2(cos(ang) * rad - r * 0.14, sin(ang) * rad * 1.06)
+		_outer_rock_poly.append(pt)
+
+	# 2. Lereng kerucut tengah gunung api
+	var mid_mults: Array[float] = [0.84, 0.92, 0.80, 0.94, 0.86, 0.90, 0.82, 0.92, 0.84, 0.88, 0.82, 0.90]
+	for i in range(mid_mults.size()):
+		var ang := TAU * float(i) / float(mid_mults.size()) + 0.12
+		var rad := r * mid_mults[i]
+		_mid_cone_poly.append(Vector2(cos(ang) * rad - r * 0.04, sin(ang) * rad * 0.98))
+
+	# 3. Bibir kawah (caldera rim) bergerigi
+	var rim_mults: Array[float] = [0.56, 0.62, 0.54, 0.60, 0.55, 0.63, 0.54, 0.59, 0.56, 0.61]
+	for i in range(rim_mults.size()):
+		var ang := TAU * float(i) / float(rim_mults.size())
+		var rad := r * rim_mults[i]
+		_crater_rim_poly.append(Vector2(cos(ang) * rad + r * 0.06, sin(ang) * rad * 0.88))
+
+	# 4. Bongkahan batu vulkanik kecil di sekitar lereng
+	var boulder_specs := [
+		{"ang": -2.35, "dist": 1.18, "rad": 0.24},
+		{"ang": 2.40, "dist": 1.14, "rad": 0.22},
+		{"ang": -1.45, "dist": 1.20, "rad": 0.19},
+		{"ang": 1.50, "dist": 1.22, "rad": 0.20},
+		{"ang": -0.78, "dist": 1.08, "rad": 0.16},
+		{"ang": 0.82, "dist": 1.08, "rad": 0.17},
+	]
+	for bs in boulder_specs:
+		var a := float(bs["ang"])
+		var d := r * float(bs["dist"])
+		var br := r * float(bs["rad"])
+		_side_boulders.append({
+			"pos": Vector2(cos(a) * d - r * 0.10, sin(a) * d),
+			"rad": br,
+		})
+
+	# 5. Retakan magma bercabang menuruni lereng gunung berapi
+	var vein_angles := [-2.55, -1.70, -0.85, 0.0, 0.85, 1.75, 2.50]
+	for i in range(vein_angles.size()):
+		var ang := float(vein_angles[i])
+		var jitter := 0.22 if (i % 2 == 0) else -0.22
+		var p0 := Vector2(cos(ang) * r * 0.42 + r * 0.06, sin(ang) * r * 0.38)
+		var p1 := Vector2(cos(ang + jitter * 0.6) * r * 0.72, sin(ang + jitter * 0.6) * r * 0.70)
+		var p2 := Vector2(cos(ang - jitter * 0.4) * r * 1.02 - r * 0.06, sin(ang - jitter * 0.4) * r * 0.98)
+		_vein_paths.append(PackedVector2Array([p0, p1, p2]))
+
+	# 6. Gelembung hidrotermal bawah laut yang terus keluar dari kawah
+	for i in range(7):
+		_ambient_bubbles.append({
+			"t": float(i) / 7.0,
+			"speed": randf_range(0.55, 0.95),
+			"lateral": randf_range(-0.42, 0.42) * r,
+			"size": randf_range(2.8, 5.8),
+			"reach": randf_range(0.95, 1.85) * r,
+		})
+
+
+func _update_ambient_bubbles(delta: float) -> void:
+	var rate_mult := 2.4 if current_state == State.WARNING else (3.6 if current_state == State.ERUPTING else 1.0)
+	for b in _ambient_bubbles:
+		b["t"] = float(b["t"]) + delta * float(b["speed"]) * rate_mult
+		if float(b["t"]) >= 1.0:
+			b["t"] = 0.0
+			b["lateral"] = randf_range(-0.42, 0.42) * nozzle_radius
+			b["size"] = randf_range(2.8, 6.2)
 
 
 func trigger_eruption() -> void:
@@ -181,8 +270,12 @@ func _change_state(new_state: State) -> void:
 	_state_timer = 0.0
 	_update_state_visuals()
 
-	# Jika baru masuk ke ERUPTING, beri damage langsung ke siapa pun yang sudah ada di jalur semburan
+	# Jika baru masuk ke ERUPTING, beri damage langsung + SFX & getaran kamera ringan
 	if current_state == State.ERUPTING:
+		if is_instance_valid(SfxManager):
+			SfxManager.play("explosion", -12.0, 0.68, 0.80, 120)
+		if is_instance_valid(GameState) and GameState.has_method("shake_camera"):
+			GameState.shake_camera(4.2, 0.22)
 		_damage_timer = 0.0
 		for body: Node2D in _targets_inside:
 			if is_instance_valid(body) and body.has_method("take_damage"):
@@ -270,49 +363,162 @@ func _draw() -> void:
 			var extend_t := clampf(_state_timer / 0.16, 0.0, 1.0)
 			var retract_t := clampf((eruption_time - _state_timer) / 0.14, 0.0, 1.0)
 			var len_factor := minf(extend_t, retract_t)
-			var cur_len := maxf(32.0, stream_length * len_factor)
+			var cur_len := maxf(36.0, stream_length * len_factor)
 
-			# Lapisan luar api merah-oranye bergelombang
-			var outer_flame := _build_stream_polygon(cur_len, half_w * 0.52, half_w * 1.08, 6.5)
-			draw_colored_polygon(outer_flame, Color(0.98, 0.28, 0.04, 0.82))
+			# Halo uap panas bawah laut di luar semburan
+			var steam_halo := _build_stream_polygon(cur_len * 1.04, half_w * 0.66, half_w * 1.24, 8.0)
+			draw_colored_polygon(steam_halo, Color(0.95, 0.22, 0.08, 0.24))
 
-			# Lapisan tengah api oranye-kuning terang
-			var mid_flame := _build_stream_polygon(cur_len * 0.92, half_w * 0.34, half_w * 0.72, 4.5)
-			draw_colored_polygon(mid_flame, Color(1.0, 0.68, 0.12, 0.9))
+			# Lapisan luar api magma merah-oranye bergelombang
+			var outer_flame := _build_stream_polygon(cur_len, half_w * 0.54, half_w * 1.06, 6.5)
+			draw_colored_polygon(outer_flame, Color(0.98, 0.26, 0.04, 0.85))
+
+			# Lapisan tengah api oranye-emas terang
+			var mid_flame := _build_stream_polygon(cur_len * 0.92, half_w * 0.36, half_w * 0.72, 4.5)
+			draw_colored_polygon(mid_flame, Color(1.0, 0.66, 0.10, 0.92))
 
 			# Inti api putih-kuning pijar
 			var core_flame := _build_stream_polygon(cur_len * 0.78, half_w * 0.18, half_w * 0.36, 2.5)
-			draw_colored_polygon(core_flame, Color(1.0, 0.96, 0.72, 0.95))
+			draw_colored_polygon(core_flame, Color(1.0, 0.97, 0.76, 0.96))
+
+			# Cincin gelombang kavitasi bawah laut melesat sepanjang semburan
+			var ring_spacing := 110.0
+			var ring_scroll := fmod(_time * 420.0, ring_spacing)
+			var rx := 42.0 + ring_scroll
+			while rx < cur_len - 28.0:
+				var rt := clampf(rx / maxf(1.0, stream_length), 0.0, 1.0)
+				var rh := lerpf(half_w * 0.45, half_w * 0.92, sqrt(rt))
+				var ra := (1.0 - rt * 0.55) * 0.68
+				draw_line(Vector2(rx, -rh), Vector2(rx + 8.0, 0.0), Color(1.0, 0.92, 0.55, ra), 2.8, true)
+				draw_line(Vector2(rx + 8.0, 0.0), Vector2(rx, rh), Color(1.0, 0.92, 0.55, ra), 2.8, true)
+				draw_circle(Vector2(rx - 6.0, -rh * 0.85), 4.2, Color(0.75, 0.96, 1.0, ra * 0.65))
+				draw_circle(Vector2(rx - 6.0, rh * 0.85), 4.2, Color(0.75, 0.96, 1.0, ra * 0.65))
+				rx += ring_spacing
 
 			# Garis pijar tepi semburan
 			var edge := outer_flame.duplicate()
 			edge.append(outer_flame[0])
 			draw_polyline(edge, Color(1.0, 0.78, 0.22, 0.85), 2.5, true)
 
-	# 2. Mulut kawah / ventilasi gunung api di sisi dinding map (0, 0)
+	# 2. Gunung berapi bawah laut (kerucut basal, retakan magma, kawah mendidih & gelembung hidrotermal)
 	_draw_nozzle()
 
 
 func _draw_nozzle() -> void:
-	var center := Vector2.ZERO
-	draw_circle(center, nozzle_radius, Color(0.14, 0.08, 0.09, 0.95))
-	draw_arc(center, nozzle_radius, 0.0, TAU, 24, Color(0.36, 0.18, 0.14, 0.95), 3.5)
+	if _outer_rock_poly.is_empty():
+		_build_volcano_geometry()
+
+	var r := nozzle_radius
+	var shake := Vector2.ZERO
+	if current_state == State.WARNING:
+		var intensity := lerpf(0.8, 3.4, clampf(_state_timer / maxf(0.1, warning_time), 0.0, 1.0))
+		shake = Vector2(sin(_time * 48.0) * intensity, cos(_time * 54.0) * intensity)
+	elif current_state == State.ERUPTING:
+		shake = Vector2(sin(_time * 62.0) * 2.2, cos(_time * 58.0) * 2.2)
+
+	var crater_center := Vector2(r * 0.06, 0.0) + shake
+
+	# A. Bayangan dasar & aura panas bawah laut di sekitar kaki gunung api
+	var aura_col := Color(0.95, 0.26, 0.06, 0.14)
+	if current_state == State.WARNING:
+		var wp := 0.5 + 0.5 * sin(_time * 14.0)
+		aura_col = Color(1.0, 0.42, 0.08, 0.22 + wp * 0.20)
+	elif current_state == State.ERUPTING:
+		aura_col = Color(1.0, 0.52, 0.12, 0.42)
+	draw_circle(Vector2(-r * 0.08, 0.0), r * 1.48, aura_col)
+	draw_circle(Vector2(-r * 0.10, 4.0), r * 1.32, Color(0.03, 0.02, 0.05, 0.70))
+
+	# B. Bongkahan batu basal samping
+	for b in _side_boulders:
+		var bp: Vector2 = b["pos"] + shake * 0.4
+		var br: float = float(b["rad"])
+		draw_circle(bp + Vector2(2.0, 3.0), br, Color(0.04, 0.03, 0.06, 0.72))
+		draw_circle(bp, br, Color(0.16, 0.12, 0.18, 0.98))
+		draw_arc(bp, br, -2.3, 0.7, 10, Color(0.36, 0.26, 0.32, 0.85), 2.0, true)
+
+	# C. Badan utama gunung berapi (lapisan basal luar -> lereng kerucut tengah)
+	var shifted_outer := _offset_poly(_outer_rock_poly, shake * 0.5)
+	var shifted_mid := _offset_poly(_mid_cone_poly, shake * 0.8)
+	var shifted_rim := _offset_poly(_crater_rim_poly, shake)
+
+	draw_colored_polygon(shifted_outer, Color(0.11, 0.08, 0.13, 0.98))
+	var outer_outline := shifted_outer.duplicate()
+	outer_outline.append(shifted_outer[0])
+	draw_polyline(outer_outline, Color(0.30, 0.20, 0.24, 0.95), 3.0, true)
+
+	draw_colored_polygon(shifted_mid, Color(0.18, 0.12, 0.16, 0.98))
+	var mid_outline := shifted_mid.duplicate()
+	mid_outline.append(shifted_mid[0])
+	draw_polyline(mid_outline, Color(0.44, 0.25, 0.22, 0.90), 2.5, true)
+
+	# D. Retakan magma bercabang menuruni lereng
+	var vein_col := Color(0.92, 0.30, 0.06, 0.65)
+	var vein_core := Color(1.0, 0.62, 0.14, 0.55)
+	var vein_w := 3.2
+	if current_state == State.WARNING:
+		var pulse := 0.5 + 0.5 * sin(_time * 14.0)
+		vein_col = Color(1.0, 0.44 + pulse * 0.26, 0.08, 0.95)
+		vein_core = Color(1.0, 0.90, 0.45, 0.75 + pulse * 0.25)
+		vein_w = 4.2
+	elif current_state == State.ERUPTING:
+		vein_col = Color(1.0, 0.56, 0.10, 1.0)
+		vein_core = Color(1.0, 0.96, 0.68, 0.95)
+		vein_w = 4.8
+
+	for vp in _vein_paths:
+		var svp := _offset_poly(vp, shake * 0.7)
+		draw_polyline(svp, vein_col, vein_w, true)
+		draw_polyline(svp, vein_core, vein_w * 0.45, true)
+
+	# E. Bibir kawah (caldera rim) & kolam magma mendidih di pusat
+	draw_colored_polygon(shifted_rim, Color(0.24, 0.13, 0.14, 0.98))
+	var rim_outline := shifted_rim.duplicate()
+	rim_outline.append(shifted_rim[0])
+	draw_polyline(rim_outline, vein_col if current_state != State.DORMANT else Color(0.54, 0.28, 0.20, 0.95), 3.0, true)
+
+	var throat_r := r * 0.42
+	draw_circle(crater_center, throat_r, Color(0.08, 0.02, 0.03, 0.98))
 
 	match current_state:
 		State.DORMANT:
-			_draw_cracks(center, Color(0.9, 0.32, 0.08, 0.55), 2.0)
-
+			var simmer := 0.5 + 0.5 * sin(_time * 3.8)
+			draw_circle(crater_center, throat_r * (0.76 + simmer * 0.08), Color(0.88, 0.26, 0.05, 0.85))
+			draw_circle(crater_center + Vector2(2.0, 0.0), throat_r * 0.42, Color(1.0, 0.66, 0.16, 0.80))
 		State.WARNING:
-			var pulse: float = sin(_time * 14.0) * 0.5 + 0.5
-			draw_circle(center, nozzle_radius * (0.45 + pulse * 0.22), Color(1.0, 0.38, 0.08, 0.55))
-			_draw_cracks(center, Color(1.0, 0.52 + pulse * 0.35, 0.12, 0.95), 2.8)
-			draw_arc(center, nozzle_radius, 0.0, TAU, 24, Color(1.0, 0.55, 0.15, 0.9), 3.5)
-
+			var wp := 0.5 + 0.5 * sin(_time * 16.0)
+			draw_circle(crater_center, throat_r * (0.88 + wp * 0.18), Color(1.0, 0.42, 0.06, 0.95))
+			draw_circle(crater_center + Vector2(3.0, 0.0), throat_r * (0.52 + wp * 0.14), Color(1.0, 0.92, 0.46, 0.95))
+			# Cincin tekanan meluas dari kawah
+			var ring_t := fmod(_time * 2.2, 1.0)
+			draw_arc(crater_center, lerpf(throat_r, r * 1.45, ring_t), 0.0, TAU, 24, Color(1.0, 0.68, 0.18, (1.0 - ring_t) * 0.85), 3.0, true)
 		State.ERUPTING:
-			var fire_pulse: float = sin(_time * 22.0) * 0.5 + 0.5
-			draw_circle(center, nozzle_radius * (0.78 + fire_pulse * 0.15), Color(1.0, 0.45, 0.08, 0.9))
-			draw_circle(center + Vector2(6.0, 0.0), nozzle_radius * 0.45, Color(1.0, 0.92, 0.45, 0.95))
-			draw_arc(center, nozzle_radius * 1.05, 0.0, TAU, 24, Color(1.0, 0.8, 0.22, 0.95), 4.0)
+			var fp := 0.5 + 0.5 * sin(_time * 24.0)
+			draw_circle(crater_center, throat_r * (1.05 + fp * 0.18), Color(1.0, 0.50, 0.08, 0.98))
+			draw_circle(crater_center + Vector2(8.0, 0.0), throat_r * 0.65, Color(1.0, 0.97, 0.72, 0.98))
+			draw_arc(crater_center, r * 0.78, -1.2, 1.2, 18, Color(1.0, 0.88, 0.35, 0.92), 4.0, true)
+
+	# F. Gelembung hidrotermal bawah laut keluar dari mulut kawah
+	for b in _ambient_bubbles:
+		var bt := float(b["t"])
+		var bx := lerpf(r * 0.18, float(b["reach"]), bt)
+		var by := float(b["lateral"]) * (0.35 + bt * 0.95) + sin(_time * 5.0 + bt * 6.0) * 3.5
+		var br := float(b["size"]) * (0.65 + 0.55 * bt)
+		var ba := sin(bt * PI) * (0.82 if current_state != State.DORMANT else 0.52)
+		var bpos := crater_center + Vector2(bx, by)
+		var bfill := Color(1.0, 0.65, 0.28, ba * 0.40) if current_state != State.DORMANT else Color(0.55, 0.88, 1.0, ba * 0.30)
+		var brim := Color(1.0, 0.92, 0.65, ba * 0.90) if current_state != State.DORMANT else Color(0.78, 0.96, 1.0, ba * 0.78)
+		draw_circle(bpos, br, bfill)
+		draw_arc(bpos, br, 0.0, TAU, 12, brim, 1.4, false)
+
+
+func _offset_poly(src: PackedVector2Array, delta_v: Vector2) -> PackedVector2Array:
+	if delta_v == Vector2.ZERO:
+		return src
+	var res := PackedVector2Array()
+	res.resize(src.size())
+	for i in range(src.size()):
+		res[i] = src[i] + delta_v
+	return res
 
 
 func _build_stream_polygon(length: float, start_half_w: float, end_half_w: float, wave_amp: float) -> PackedVector2Array:
@@ -347,12 +553,3 @@ func _build_stream_polygon(length: float, start_half_w: float, end_half_w: float
 	for i in range(bot_pts.size() - 1, -1, -1):
 		poly.append(bot_pts[i])
 	return poly
-
-
-func _draw_cracks(center: Vector2, color: Color, width: float) -> void:
-	for i in range(4):
-		var ang: float = float(i) * (TAU / 4.0) + 0.35
-		var mid: Vector2 = center + Vector2(cos(ang), sin(ang)) * (nozzle_radius * 0.5)
-		var end_pt: Vector2 = center + Vector2(cos(ang + 0.25), sin(ang + 0.25)) * (nozzle_radius * 0.85)
-		draw_line(center, mid, color, width)
-		draw_line(mid, end_pt, color, width * 0.75)

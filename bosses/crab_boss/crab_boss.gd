@@ -1,20 +1,23 @@
 extends CharacterBody2D
 
+const BossFx := preload("res://bosses/boss_fx_helper.gd")
+
 signal boss_died
 signal health_changed(current: int, maximum: int)
 
 enum State { IDLE, SCUTTLE, MELEE_SLASH, WINDUP, CHARGE, SHOOT, RADIAL_SKILL, STUNNED, PHASE_TRANSITION, DEAD }
 
 const FACING_HYSTERESIS: float = 0.15
+const MAX_ACTIVE_PROJECTILES: int = 28
 
 # Batas aman arena (mengikuti poligon heksagonal/oktagonal MapBounds di Stage 3 agar boss tidak pernah keluar map)
-const ARENA_MIN_X: float = -820.0
-const ARENA_MAX_X: float = 820.0
-const ARENA_MIN_Y: float = -395.0
-const ARENA_MAX_Y: float = 435.0
+const ARENA_MIN_X: float = -1105.0
+const ARENA_MAX_X: float = 1105.0
+const ARENA_MIN_Y: float = -530.0
+const ARENA_MAX_Y: float = 585.0
 
 @export var boss_title: String = "ARMORED CRAB SOVEREIGN"
-@export var max_health: int = 800
+@export var max_health: int = 1150
 @export var scuttle_speed: float = 95.0
 @export var charge_speed: float = 600.0
 @export var contact_damage: int = 1
@@ -28,6 +31,7 @@ const ARENA_MAX_Y: float = 435.0
 @export var charge_damage: int = 2                 # damage ke player saat tertabrak dash
 @export var charge_hit_radius: float = 95.0        # jarak (piksel) dari pusat boss yang dihitung kena dash
 @export var charge_recoil: float = 320.0           # boss terpental ke belakang setelah menabrak player
+@export var charge_cooldown: float = 5.5           # jeda cooldown sebelum boleh charge lagi
 
 @export_group("Kontak Badan")
 @export var contact_radius: float = 80.0           # cadangan kalau HitArea kecil/tidak mengenai player
@@ -37,10 +41,11 @@ const ARENA_MAX_Y: float = 435.0
 @export var melee_trigger_range: float = 195.0
 @export var melee_slash_offset: float = 72.0       # titik pusat sabetan di depan boss (menghadap player)
 @export var melee_slash_reach: float = 150.0       # radius sabetan dari titik pusat
-@export var melee_cooldown: float = 1.6
+@export var melee_cooldown: float = 2.2
 
 @export_group("Bubble Barrage")
 @export var barrage_duration: float = 3.5          # lama fase menembak (detik)
+@export var barrage_cooldown: float = 6.5          # jeda cooldown sebelum barrage berikutnya
 @export var fire_interval_min: float = 0.06        # jeda antar gelembung (detik)
 @export var fire_interval_max: float = 0.18
 @export var aim_jitter_deg: float = 35.0           # penyimpangan dari arah player
@@ -53,6 +58,7 @@ const ARENA_MAX_Y: float = 435.0
 @export var radial_waves_phase_1: int = 1
 @export var radial_waves_phase_2: int = 3
 @export var radial_blade_speed: float = 310.0
+@export var radial_cooldown: float = 7.5           # jeda cooldown sebelum radial skill berikutnya
 
 @export_group("Phase 2 Transition")
 @export var phase_transition_duration: float = 2.5
@@ -85,11 +91,20 @@ var _action_token: int = 0
 var _hit_anim_token: int = 0
 var _hit_anim_playing: bool = false
 var _melee_cd: float = 0.0
+var _charge_cd: float = 1.5
+var _barrage_cd: float = 2.0
+var _radial_cd: float = 3.0
 var _damage_lock: float = 0.0        # jeda antar damage ke player (menggantikan can_damage)
 var _charge_hit_done: bool = false   # dash hanya melukai sekali per serbuan
 var _is_dying: bool = false
 var _is_invulnerable: bool = false
 var _is_phase_transitioning: bool = false
+var _afterimage_timer: float = 0.0
+var _telegraph_mode: String = ""       # "", "charge", "slash", "radial"
+var _telegraph_timer: float = 0.0
+var _telegraph_total: float = 0.5
+var _telegraph_dir: Vector2 = Vector2.DOWN
+var _active_projectiles: Array[Node] = []
 
 
 func _ready() -> void:
@@ -163,6 +178,18 @@ func _configure_animation_loops() -> void:
 	for loop_anim in ["idle", "walk", "move", "down", "left", "right", "up", "charge_left", "charge_right"]:
 		if frames.has_animation(loop_anim):
 			frames.set_animation_loop(loop_anim, true)
+	BossFx.tune_animation_speeds(anim, {
+		"idle": 5.5,
+		"walk": 8.0,
+		"attack": 9.0,
+		"skill": 7.5,
+		"hit": 10.0,
+		"death": 4.5,
+	})
+
+
+func _exit_tree() -> void:
+	_cleanup_projectiles()
 
 
 func _physics_process(delta: float) -> void:
@@ -170,9 +197,16 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2.ZERO
 		return
 
-	_melee_cd = maxf(_melee_cd - delta, 0.0)
+	if state == State.SCUTTLE:
+		_melee_cd = maxf(_melee_cd - delta, 0.0)
+		_charge_cd = maxf(_charge_cd - delta, 0.0)
+		_barrage_cd = maxf(_barrage_cd - delta, 0.0)
+		_radial_cd = maxf(_radial_cd - delta, 0.0)
 	_damage_lock = maxf(_damage_lock - delta, 0.0)
 	knockback = knockback.move_toward(Vector2.ZERO, 900.0 * delta)
+	if not _telegraph_mode.is_empty():
+		_telegraph_timer = maxf(_telegraph_timer - delta, 0.0)
+		queue_redraw()
 
 	if player == null or not is_instance_valid(player):
 		player = get_tree().get_first_node_in_group("player")
@@ -196,8 +230,13 @@ func _physics_process(delta: float) -> void:
 				_attack_melee_slash()
 				return
 		State.CHARGE:
-			var active_charge_speed := charge_speed * (1.25 if phase == 2 else 1.0)
+			var active_charge_speed := charge_speed * (1.22 if phase == 2 else 1.0)
 			velocity = charge_dir * active_charge_speed
+			_afterimage_timer += delta
+			if _afterimage_timer >= 0.055:
+				_afterimage_timer = 0.0
+				var tint := Color(1.0, 0.38, 0.55, 0.55) if phase == 2 else Color(1.0, 0.85, 0.35, 0.48)
+				BossFx.spawn_afterimage(anim, tint, 0.22)
 		_:
 			# Diam total (pusing, windup, menembak). Tidak boleh akumulasi dengan knockback di bawah.
 			velocity = Vector2.ZERO
@@ -210,12 +249,12 @@ func _physics_process(delta: float) -> void:
 	if state == State.CHARGE:
 		_check_charge_hit()
 
-	# Kalau menabrak dinding arena saat charge, langsung pusing sebentar
+	# Kalau menabrak dinding arena saat charge, langsung pusing sebentar + impact shockwave
 	if state == State.CHARGE and get_slide_collision_count() > 0:
 		for i in get_slide_collision_count():
 			var col := get_slide_collision(i)
 			if col and not (col.get_collider() is CharacterBody2D):
-				_stun(0.75)
+				_on_charge_wall_impact()
 				break
 
 	_update_directional_animation()
@@ -293,7 +332,21 @@ func _clamp_within_arena_bounds() -> void:
 	if clamped_x != global_position.x or clamped_y != global_position.y:
 		global_position = Vector2(clamped_x, clamped_y)
 		if state == State.CHARGE:
-			_stun(0.75)
+			_on_charge_wall_impact()
+
+
+func _on_charge_wall_impact() -> void:
+	var scene_root := get_tree().current_scene
+	if scene_root:
+		BossFx.spawn_impact_ring(scene_root, global_position, 155.0 if phase == 2 else 120.0, Color(1.0, 0.55, 0.28, 1.0), 8.0, 0.30)
+	if is_instance_valid(GameState):
+		GameState.shake_camera(9.5 if phase == 2 else 7.0, 0.24)
+	if is_instance_valid(SfxManager):
+		SfxManager.play("explosion", -8.0, 0.85, 0.96)
+	BossFx.squash_stretch(_get_visual_node(), _get_phase_scale(), Vector2(1.22, 0.78), 0.06, 0.18)
+	if phase == 2:
+		_spawn_charge_burst_ring()
+	_stun(0.75)
 
 
 # ---------- Pengambilan Keputusan AI Boss ----------
@@ -308,7 +361,7 @@ func _choose_next_action() -> void:
 	state = State.SCUTTLE
 	scuttle_side = [-1.0, 1.0].pick_random()
 
-	var wait := 1.45 if phase == 1 else 0.85
+	var wait := 1.55 if phase == 1 else 1.15
 	await get_tree().create_timer(wait).timeout
 	if not _is_token_valid(token):
 		return
@@ -317,13 +370,26 @@ func _choose_next_action() -> void:
 		_attack_melee_slash()
 		return
 
-	var roll := randf()
-	if roll < 0.36:
-		_attack_charge()
-	elif roll < 0.70:
-		_attack_bubbles()
-	else:
-		_attack_radial_skill()
+	var available_skills: Array[String] = []
+	if _charge_cd <= 0.0:
+		available_skills.append("charge")
+	if _barrage_cd <= 0.0:
+		available_skills.append("bubbles")
+	if _radial_cd <= 0.0:
+		available_skills.append("radial")
+
+	if available_skills.is_empty():
+		_choose_next_action()
+		return
+
+	var chosen: String = available_skills.pick_random()
+	match chosen:
+		"charge":
+			_attack_charge()
+		"bubbles":
+			_attack_bubbles()
+		_:
+			_attack_radial_skill()
 
 
 func _is_token_valid(token: int) -> bool:
@@ -351,7 +417,7 @@ func _attack_melee_slash() -> void:
 
 	_action_token += 1
 	var token := _action_token
-	_melee_cd = melee_cooldown * (0.75 if phase == 2 else 1.0)
+	_melee_cd = melee_cooldown * (0.85 if phase == 2 else 1.0)
 
 	state = State.MELEE_SLASH
 	velocity = Vector2.ZERO
@@ -364,10 +430,27 @@ func _attack_melee_slash() -> void:
 			anim.flip_h = face_left
 	_play_anim(slash_anim, true)
 
+	var slash_dir := global_position.direction_to(player.global_position) if (player and is_instance_valid(player)) else facing_dir
+	_telegraph_mode = "slash"
+	_telegraph_dir = slash_dir
+	_telegraph_total = 0.28
+	_telegraph_timer = 0.28
+	queue_redraw()
+	BossFx.squash_stretch(_get_visual_node(), _get_phase_scale(), Vector2(0.88, 1.14), 0.10, 0.16)
+
 	# Frame windup singkat sebelum capit mengayun (0.28 detik)
 	await get_tree().create_timer(0.28).timeout
 	if not _is_token_valid(token):
 		return
+
+	_telegraph_mode = ""
+	queue_redraw()
+	BossFx.squash_stretch(_get_visual_node(), _get_phase_scale(), Vector2(1.18, 0.86), 0.06, 0.15)
+	if is_instance_valid(SfxManager):
+		SfxManager.play("shotgun", -10.0, 0.85, 0.96)
+	var scene_root := get_tree().current_scene
+	if scene_root:
+		BossFx.spawn_slash_arc(scene_root, global_position, slash_dir, melee_slash_reach, Color(1.0, 0.35, 0.45, 1.0), Color(1.0, 0.95, 0.72, 1.0), 0.95, 0.22)
 
 	# Aktifkan hitbox sabetan sabit di depan boss (ke arah player)
 	_trigger_slash_hitbox()
@@ -376,9 +459,9 @@ func _attack_melee_slash() -> void:
 		var base_ang := (player.global_position - global_position).angle()
 		if phase == 2:
 			for offset_deg in [-18.0, 0.0, 18.0]:
-				_spawn_projectile(base_ang + deg_to_rad(offset_deg), 440.0, "crescent")
+				_spawn_projectile(base_ang + deg_to_rad(offset_deg), 420.0, "crescent")
 		else:
-			_spawn_projectile(base_ang, 380.0, "crescent")
+			_spawn_projectile(base_ang, 370.0, "crescent")
 
 	await get_tree().create_timer(0.38).timeout
 	if not _is_token_valid(token):
@@ -417,6 +500,7 @@ func _attack_charge() -> void:
 
 	_action_token += 1
 	var token := _action_token
+	_charge_cd = charge_cooldown * (0.85 if phase == 2 else 1.0)
 	state = State.WINDUP
 	velocity = Vector2.ZERO
 	_update_facing_to_player()
@@ -428,38 +512,42 @@ func _attack_charge() -> void:
 			anim.flip_h = face_left
 	_play_anim(prep_anim, true)
 
-	# Peringatan: berkedip kuning keemasan sebelum menyerbu
-	var target_node: Node2D = _get_visual_node()
-
-	if target_node != null:
-		var tween := create_tween()
-		tween.tween_property(
-			target_node,
-			"modulate",
-			Color(1.0, 0.92, 0.25),
-			0.22
-		)
-		tween.tween_property(
-			target_node,
-			"modulate",
-			Color.WHITE,
-			0.22
-		)
-		await tween.finished
-	else:
-		await get_tree().create_timer(0.44).timeout
-
-	if not _is_token_valid(token):
-		return
-
+	# Kunci arah serbuan dan tampilkan jalur telegraph jelas di lantai
 	if player and is_instance_valid(player):
 		charge_dir = global_position.direction_to(player.global_position)
 		face_left = charge_dir.x < 0.0
 	else:
 		charge_dir = Vector2.DOWN
 
+	var windup_dur := 0.46 if phase == 2 else 0.52
+	_telegraph_mode = "charge"
+	_telegraph_dir = charge_dir
+	_telegraph_total = windup_dur
+	_telegraph_timer = windup_dur
+	queue_redraw()
+	BossFx.squash_stretch(_get_visual_node(), _get_phase_scale(), Vector2(1.18, 0.80), 0.14, 0.20)
+
+	# Peringatan: berkedip kuning keemasan sebelum menyerbu
+	var target_node: Node2D = _get_visual_node()
+	if target_node != null:
+		var tween := create_tween()
+		tween.tween_property(target_node, "modulate", Color(1.0, 0.92, 0.25), windup_dur * 0.5)
+		tween.tween_property(target_node, "modulate", Color.WHITE, windup_dur * 0.5)
+		await tween.finished
+	else:
+		await get_tree().create_timer(windup_dur).timeout
+
+	if not _is_token_valid(token):
+		return
+
+	_telegraph_mode = ""
+	queue_redraw()
+	_afterimage_timer = 0.0
 	_charge_hit_done = false
 	state = State.CHARGE
+	if is_instance_valid(SfxManager):
+		SfxManager.play("bazooka", -10.0, 1.05, 1.18)
+	BossFx.squash_stretch(_get_visual_node(), _get_phase_scale(), Vector2(1.24, 0.82), 0.06, 0.16)
 	var charge_anim := "charge_left" if face_left else "charge_right"
 	if not _has_anim(charge_anim):
 		charge_anim = "attack" if _has_anim("attack") else "walk"
@@ -467,21 +555,27 @@ func _attack_charge() -> void:
 			anim.flip_h = face_left
 	_play_anim(charge_anim, true)
 
-	var dash_time := 0.62 if phase == 1 else 0.72
+	var dash_time := 0.62 if phase == 1 else 0.70
 	await get_tree().create_timer(dash_time).timeout
 	if not _is_token_valid(token):
 		return
 
 	if state == State.CHARGE:
 		if phase == 2:
+			var scene_root := get_tree().current_scene
+			if scene_root:
+				BossFx.spawn_impact_ring(scene_root, global_position, 145.0, Color(1.0, 0.40, 0.65, 1.0), 7.0, 0.26)
+			if is_instance_valid(GameState):
+				GameState.shake_camera(7.5, 0.20)
 			_spawn_charge_burst_ring()
 		_stun(0.45 if phase == 2 else 0.55)
 
 
 func _spawn_charge_burst_ring() -> void:
-	for i in 4:
-		var ang := (TAU * float(i) / 4.0) + PI * 0.25
-		_spawn_projectile(ang, bubble_speed_max * 0.9, "crescent")
+	var count := 6 if phase == 2 else 4
+	for i in count:
+		var ang := (TAU * float(i) / float(count)) + PI * 0.25
+		_spawn_projectile(ang, bubble_speed_max * 0.88, "crescent")
 
 
 ## Dipanggil tiap frame saat CHARGE. Melukai player sekali per serbuan, lalu boss terpental.
@@ -505,6 +599,10 @@ func _check_charge_hit() -> void:
 
 	_charge_hit_done = true
 	_damage_player(charge_damage, 0.6)
+	if is_instance_valid(GameState):
+		GameState.shake_camera(9.0, 0.22)
+	if is_instance_valid(SfxManager):
+		SfxManager.play("explosion", -8.0, 0.90, 1.02)
 
 	# Terpental ke belakang supaya tidak menempel pada player
 	knockback = -charge_dir * charge_recoil
@@ -535,6 +633,7 @@ func _attack_bubbles() -> void:
 
 	_action_token += 1
 	var token := _action_token
+	_barrage_cd = barrage_cooldown * (0.85 if phase == 2 else 1.0)
 
 	state = State.SHOOT
 	velocity = Vector2.ZERO
@@ -558,9 +657,10 @@ func _attack_bubbles() -> void:
 	if not _is_token_valid(token):
 		return
 
-	var duration := barrage_duration * (1.35 if phase == 2 else 1.0)
-	var interval_scale := 0.62 if phase == 2 else 1.0
+	var duration := 2.6 if phase == 2 else 2.2
+	var step_interval := 0.18 if phase == 2 else 0.22
 	var elapsed := 0.0
+	var sweep_idx := 0
 
 	while elapsed < duration:
 		if not _is_token_valid(token):
@@ -568,11 +668,11 @@ func _attack_bubbles() -> void:
 		if player == null or not is_instance_valid(player):
 			break
 
-		_fire_random_bubble()
+		_fire_sweeping_bubble(sweep_idx)
+		sweep_idx += 1
 
-		var wait := randf_range(fire_interval_min, fire_interval_max) * interval_scale
-		await get_tree().create_timer(wait).timeout
-		elapsed += wait
+		await get_tree().create_timer(step_interval).timeout
+		elapsed += step_interval
 
 	if not _is_token_valid(token):
 		return
@@ -582,23 +682,19 @@ func _attack_bubbles() -> void:
 		_choose_next_action()
 
 
-func _fire_random_bubble() -> void:
+func _fire_sweeping_bubble(step_idx: int) -> void:
 	var origin := mouth.global_position if mouth else global_position
-	var angle: float
-
-	if randf() < random_shot_chance:
-		angle = randf() * TAU
-	else:
-		var to_player := (player.global_position - origin).angle()
-		angle = to_player + deg_to_rad(randf_range(-aim_jitter_deg, aim_jitter_deg))
-
-	var spd := randf_range(bubble_speed_min, bubble_speed_max) * (1.15 if phase == 2 else 1.0)
-	# Di Fase 2, tembakkan 2 proyektil sekaligus dan tingkatkan peluang sabit energi
-	var mode := "crescent" if (phase == 2 and randf() < 0.45) else "bubble"
+	var to_player := (player.global_position - origin).angle()
+	# Pola menyapu terarah kiri-kanan (lebih rapi, mudah dibaca, dan bebas lag)
+	var sweep_offset := sin(float(step_idx) * 0.85) * deg_to_rad(28.0)
+	var angle := to_player + sweep_offset
+	var spd := randf_range(bubble_speed_min, bubble_speed_max * 0.92) * (1.08 if phase == 2 else 1.0)
+	var mode := "crescent" if (phase == 2 and step_idx % 3 == 0) else "bubble"
 	_spawn_projectile(angle, spd, mode)
-	if phase == 2:
-		var extra_angle := angle + deg_to_rad(randf_range(-16.0, 16.0))
-		_spawn_projectile(extra_angle, spd * 0.95, "bubble")
+	if phase == 2 and step_idx % 2 == 0:
+		_spawn_projectile(to_player - sweep_offset * 0.75, spd * 0.94, "bubble")
+	if is_instance_valid(SfxManager):
+		SfxManager.play("smg", -18.0, 0.72, 0.88, 120)
 
 
 # ---------- Serangan 4: Ocean Sovereign Radial Skill (8-Way Crescent Ring) ----------
@@ -609,6 +705,7 @@ func _attack_radial_skill() -> void:
 
 	_action_token += 1
 	var token := _action_token
+	_radial_cd = radial_cooldown * (0.85 if phase == 2 else 1.0)
 
 	state = State.RADIAL_SKILL
 	velocity = Vector2.ZERO
@@ -619,7 +716,12 @@ func _attack_radial_skill() -> void:
 
 	_play_anim("skill", true)
 
-	# Efek aura merah muda menyala saat memanggil lingkaran sihir (sesuai referensi 169978.png)
+	# Efek aura merah muda menyala + lingkaran sihir telegraph saat memanggil skill radial
+	_telegraph_mode = "radial"
+	_telegraph_total = 0.50
+	_telegraph_timer = 0.50
+	queue_redraw()
+	BossFx.squash_stretch(_get_visual_node(), _get_phase_scale(), Vector2(1.14, 0.88), 0.16, 0.22)
 	var target_node: Node2D = _get_visual_node()
 	if target_node:
 		var tween := create_tween()
@@ -632,20 +734,30 @@ func _attack_radial_skill() -> void:
 	if not _is_token_valid(token):
 		return
 
-	var waves := radial_waves_phase_2 if phase == 2 else radial_waves_phase_1
-	var blade_count := radial_blade_count + (4 if phase == 2 else 0)
+	_telegraph_mode = ""
+	queue_redraw()
+
+	var waves := 2 if phase == 2 else radial_waves_phase_1
+	var blade_count := radial_blade_count + (2 if phase == 2 else 0)
 	var base_angle := 0.0
 	if player and is_instance_valid(player):
 		base_angle = (player.global_position - global_position).angle()
 
+	var scene_root := get_tree().current_scene
 	for w in waves:
 		if not _is_token_valid(token):
 			return
+		if scene_root:
+			BossFx.spawn_impact_ring(scene_root, global_position, 150.0, Color(1.0, 0.35, 0.68, 1.0), 6.0, 0.24)
+		if is_instance_valid(SfxManager):
+			SfxManager.play("laser", -11.0, 0.82, 0.94)
+		if is_instance_valid(GameState):
+			GameState.shake_camera(5.5, 0.16)
 		var offset_angle := base_angle + (w * (PI / float(blade_count)))
 		for i in blade_count:
 			var ang := offset_angle + (TAU * float(i) / float(blade_count))
-			_spawn_projectile(ang, radial_blade_speed * (1.25 if phase == 2 else 1.0), "crescent")
-		await get_tree().create_timer(0.34 if phase == 2 else 0.42).timeout
+			_spawn_projectile(ang, radial_blade_speed * (1.14 if phase == 2 else 1.0), "crescent")
+		await get_tree().create_timer(0.42 if phase == 2 else 0.45).timeout
 
 	if not _is_token_valid(token):
 		return
@@ -658,6 +770,14 @@ func _attack_radial_skill() -> void:
 func _spawn_projectile(angle: float, proj_speed: float, mode: String = "bubble") -> void:
 	if bubble_scene == null or not is_inside_tree():
 		return
+
+	for idx in range(_active_projectiles.size() - 1, -1, -1):
+		if not is_instance_valid(_active_projectiles[idx]):
+			_active_projectiles.remove_at(idx)
+	while _active_projectiles.size() >= MAX_ACTIVE_PROJECTILES:
+		var oldest: Node = _active_projectiles.pop_front()
+		if is_instance_valid(oldest):
+			oldest.queue_free()
 
 	var proj := bubble_scene.instantiate()
 	proj.speed = proj_speed
@@ -672,6 +792,14 @@ func _spawn_projectile(angle: float, proj_speed: float, mode: String = "bubble")
 	scene_root.add_child(proj)
 	proj.global_position = mouth.global_position if mouth else global_position
 	proj.global_rotation = angle
+	_active_projectiles.append(proj)
+
+
+func _cleanup_projectiles() -> void:
+	for p in _active_projectiles:
+		if is_instance_valid(p):
+			p.queue_free()
+	_active_projectiles.clear()
 
 
 # ---------- Damage ke Player ----------
@@ -779,6 +907,8 @@ func _enter_phase_two() -> void:
 	var token := _action_token
 
 	state = State.PHASE_TRANSITION
+	_telegraph_mode = ""
+	queue_redraw()
 	velocity = Vector2.ZERO
 	knockback = Vector2.ZERO
 	if slash_area:
@@ -792,7 +922,7 @@ func _enter_phase_two() -> void:
 	)
 
 	if boss_title_label:
-		boss_title_label.text = "%s (PHASE 2)" % boss_title
+		boss_title_label.text = "%s (FASE 2: AMUKAN)" % boss_title
 		boss_title_label.modulate = Color(1.0, 0.55, 0.68)
 	BossHudHelper.set_phase2_immune(self, health_bar, true, 120.0, health, max_health)
 
@@ -822,6 +952,9 @@ func _enter_phase_two() -> void:
 	_is_phase_transitioning = false
 	_is_invulnerable = false
 	BossHudHelper.set_phase2_immune(self, health_bar, false, 120.0, health, max_health)
+	_charge_cd = 1.0
+	_barrage_cd = 2.0
+	_radial_cd = 2.5
 	_choose_next_action()
 
 
@@ -848,6 +981,9 @@ func die() -> void:
 	_is_dying = true
 	_action_token += 1   # Batalkan seluruh coroutine serangan yang sedang menunggu timer
 	state = State.DEAD
+	_telegraph_mode = ""
+	queue_redraw()
+	_cleanup_projectiles()
 	velocity = Vector2.ZERO
 	knockback = Vector2.ZERO
 	_damage_lock = 9999.0   # boss yang sedang kalah tidak boleh melukai player
@@ -915,3 +1051,31 @@ func _anim_length(anim_name: String) -> float:
 	for i in frames.get_frame_count(anim_name):
 		total += frames.get_frame_duration(anim_name, i)
 	return total / fps
+
+
+# ---------- Visual Telegraph (_draw) ----------
+
+func _draw() -> void:
+	if _telegraph_mode.is_empty() or _telegraph_total <= 0.0:
+		return
+	var prog := clampf(1.0 - (_telegraph_timer / _telegraph_total), 0.0, 1.0)
+	match _telegraph_mode:
+		"charge":
+			var fwd := _telegraph_dir.normalized()
+			var perp := Vector2(-fwd.y, fwd.x)
+			var dist := 420.0 if phase == 2 else 360.0
+			var half_w := 44.0
+			var cur_w := lerpf(10.0, half_w, prog)
+			var outer := PackedVector2Array([perp * half_w, fwd * dist + perp * half_w, fwd * dist - perp * half_w, -perp * half_w])
+			var inner := PackedVector2Array([perp * cur_w, fwd * dist + perp * cur_w, fwd * dist - perp * cur_w, -perp * cur_w])
+			draw_colored_polygon(outer, Color(1.0, 0.65, 0.15, 0.16))
+			draw_colored_polygon(inner, Color(1.0, 0.35, 0.18, 0.34))
+			draw_polyline(PackedVector2Array([outer[0], outer[1], outer[2], outer[3], outer[0]]), Color(1.0, 0.82, 0.25, 0.90), 3.0)
+		"slash":
+			var ang := _telegraph_dir.angle()
+			draw_arc(Vector2.ZERO, melee_slash_reach * prog, ang - 0.85, ang + 0.85, 20, Color(1.0, 0.32, 0.38, 0.82), 5.0, false)
+		"radial":
+			var r := lerpf(60.0, 145.0, prog)
+			draw_circle(Vector2.ZERO, r, Color(1.0, 0.25, 0.60, 0.16 * prog))
+			draw_arc(Vector2.ZERO, r, 0.0, TAU, 32, Color(1.0, 0.45, 0.78, 0.92), 3.5, false)
+			draw_arc(Vector2.ZERO, r * 0.72, prog * TAU, prog * TAU + PI * 1.3, 24, Color(1.0, 0.90, 0.55, 0.85), 2.5, false)

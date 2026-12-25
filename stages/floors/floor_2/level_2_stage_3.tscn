@@ -5,7 +5,7 @@
 [ext_resource type="PackedScene" uid="uid://bdr0s2pd10c5p" path="res://enemies/jellyfish/jellyfish_red.tscn" id="3_jellyred"]
 [ext_resource type="PackedScene" uid="uid://sqjadr2pt7ky" path="res://enemies/jellyfish/jellyfish_blue.tscn" id="4_jellyblue"]
 [ext_resource type="PackedScene" path="res://bosses/jellyfish_boss/jellyfish_boss.tscn" id="5_boss"]
-[ext_resource type="AudioStream" uid="uid://de5bloltam2bh" path="res://stages/floors/floor_2/bgm_floor_2.wav" id="6_qq5p4"]
+[ext_resource type="AudioStream" path="res://stages/floors/floor_2/bgm_floor_2.ogg" id="6_qq5p4"]
 [ext_resource type="PackedScene" uid="uid://bwh1rlp00l202" path="res://stages/floors/floor_2/whirlpool.tscn" id="7_whirl"]
 [ext_resource type="PackedScene" uid="uid://u4ihw5astl2w" path="res://enemies/crab/crab.tscn" id="8_crab"]
 
@@ -21,43 +21,44 @@ boss_scene = ExtResource("5_boss")
 boss_spawn_point = NodePath("BossSpawnPoint")
 
 [node name="MapSprite" parent="MapEnvironment" parent_id_path=PackedInt32Array(1849588407) index="0" unique_id=356050885]
-scale = Vector2(0.8, 0.8)
+scale = Vector2(1.08, 1.08)
 texture = ExtResource("2_maptex")
 
 [node name="WallColliderRight" parent="MapBounds" parent_id_path=PackedInt32Array(1797647342) index="4" unique_id=1235625760]
-polygon = PackedVector2Array(0, -455, 80, -455, 80, -430, 210, -430, 500, -325, 665, -155, 665, 165, 500, 340, 205, 455, 85, 455, 85, 570, 0, 570, 0, 680, 1180, 680, 1180, -680, 0, -680)
+polygon = PackedVector2Array(0, -614.25, 108, -614.25, 108, -580.5, 283.5, -580.5, 675, -438.75, 897.75, -209.25, 897.75, 222.75, 675, 459, 276.75, 614.25, 114.75, 614.25, 114.75, 769.5, 0, 769.5, 0, 918, 1593, 918, 1593, -918, 0, -918)
 
 [node name="WallColliderLeft" parent="MapBounds" parent_id_path=PackedInt32Array(1797647342) index="5" unique_id=1333919729]
-polygon = PackedVector2Array(0, 570, -85, 570, -85, 455, -205, 455, -500, 340, -665, 165, -665, -155, -500, -325, -210, -430, -80, -430, -80, -455, 0, -455, 0, -680, -1180, -680, -1180, 680, 0, 680)
+polygon = PackedVector2Array(0, 769.5, -114.75, 769.5, -114.75, 614.25, -276.75, 614.25, -675, 459, -897.75, 222.75, -897.75, -209.25, -675, -438.75, -283.5, -580.5, -108, -580.5, -108, -614.25, 0, -614.25, 0, -918, -1593, -918, -1593, 918, 0, 918)
 
 [node name="BoundsOutline" parent="MapBounds" parent_id_path=PackedInt32Array(1797647342) index="6" unique_id=202134430]
-points = PackedVector2Array(0, -455, 80, -455, 80, -430, 210, -430, 500, -325, 665, -155, 665, 165, 500, 340, 205, 455, 85, 455, 85, 570, 0, 570, -85, 570, -85, 455, -205, 455, -500, 340, -665, 165, -665, -155, -500, -325, -210, -430, -80, -430, -80, -455)
+points = PackedVector2Array(0, -614.25, 108, -614.25, 108, -580.5, 283.5, -580.5, 675, -438.75, 897.75, -209.25, 897.75, 222.75, 675, 459, 276.75, 614.25, 114.75, 614.25, 114.75, 769.5, 0, 769.5, -114.75, 769.5, -114.75, 614.25, -276.75, 614.25, -675, 459, -897.75, 222.75, -897.75, -209.25, -675, -438.75, -283.5, -580.5, -108, -580.5, -108, -614.25)
 default_color = Color(0.95, 0.45, 0.45, 1)
 
 [node name="BossSpawnPoint" type="Marker2D" parent="." index="4" unique_id=197760672]
-position = Vector2(0, -120)
+position = Vector2(0, -162)
 
 [node name="SpawnPoint" parent="." index="5" unique_id=1513603431]
-position = Vector2(0, 515)
+position = Vector2(0, 695.25)
 
 [node name="ExitPortal" parent="." index="6" unique_id=1587504879]
-position = Vector2(0, -425)
+position = Vector2(0, -685.8)
 target_stage_id = 3
-custom_title = "COMPLETE LEVEL (LOBBY)"
+custom_title = "SELESAI LEVEL (LOBBY)"
+door_size = Vector2(170.1, 140.4)
 
 [node name="Player" parent="." index="7" unique_id=518390423]
-position = Vector2(0, 515)
+position = Vector2(0, 695.25)
 
 [node name="EnemySpawner" parent="." index="8" unique_id=82845576]
-enemy_scene_list = Array[PackedScene]([ExtResource("8_crab"), ExtResource("4_jellyblue"), ExtResource("3_jellyred")])
-enemy_count_list = Array[int]([8, 8, 8])
-default_area_rect = Rect2(-440, -260, 880, 540)
+enemy_scene_list = Array[PackedScene]([])
+enemy_count_list = Array[int]([])
+default_area_rect = Rect2(-594, -351, 1188, 729)
 
 [node name="StageBGM" parent="." index="10" unique_id=1199101990]
 stream = ExtResource("6_qq5p4")
 
 [node name="WhirlpoolLeft" parent="." index="11" instance=ExtResource("7_whirl")]
-position = Vector2(-210, 50)
+position = Vector2(-283.5, 67.5)
 
 [node name="WhirlpoolRight" parent="." index="12" instance=ExtResource("7_whirl")]
-position = Vector2(210, 50)
+position = Vector2(283.5, 67.5)

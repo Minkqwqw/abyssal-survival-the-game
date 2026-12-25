@@ -3,10 +3,10 @@ extends Node2D
 
 signal arena_entered
 
-const VIEWBOX_LEFT: int = -1101
-const VIEWBOX_RIGHT: int = 1101
-const VIEWBOX_TOP: int = -614
-const VIEWBOX_BOTTOM: int = 614
+const VIEWBOX_LEFT: int = -1486
+const VIEWBOX_RIGHT: int = 1486
+const VIEWBOX_TOP: int = -829
+const VIEWBOX_BOTTOM: int = 829
 
 @export_range(1, 5) var level_id_override: int = 0
 @export_range(1, 3) var stage_id: int = 1
@@ -74,6 +74,84 @@ var _local_elapsed_seconds: float = 0.0
 var _last_displayed_second: int = -1
 
 
+class StageAtmosphereVFX extends Node2D:
+	var theme_color: Color = Color(0.35, 0.92, 1.0, 1.0)
+	var accent_color: Color = Color(0.65, 1.0, 0.95, 1.0)
+	var half_w: float = 1320.0
+	var half_h: float = 720.0
+	var _particles: Array[Dictionary] = []
+	var _elapsed: float = 0.0
+	var _redraw_accum: float = 0.0
+
+	func _ready() -> void:
+		z_index = 4
+		for i in range(28):
+			_particles.append({
+				"pos": Vector2(randf_range(-half_w, half_w), randf_range(-half_h, half_h)),
+				"vy": randf_range(-28.0, -11.0),
+				"vx": randf_range(-8.0, 8.0),
+				"r": randf_range(2.2, 6.2),
+				"phase": randf_range(0.0, TAU),
+				"is_bubble": (i % 2 == 0),
+			})
+
+	func _process(delta: float) -> void:
+		_elapsed += delta
+		for p in _particles:
+			var pos: Vector2 = p["pos"]
+			pos.x += (float(p["vx"]) + sin(_elapsed * 1.4 + float(p["phase"])) * 7.0) * delta
+			pos.y += float(p["vy"]) * delta
+			if pos.y < -half_h:
+				pos.y = half_h
+				pos.x = randf_range(-half_w, half_w)
+			if pos.x < -half_w:
+				pos.x = half_w
+			elif pos.x > half_w:
+				pos.x = -half_w
+			p["pos"] = pos
+		_redraw_accum += delta
+		if _redraw_accum >= 0.04:
+			_redraw_accum = 0.0
+			queue_redraw()
+
+	func _draw() -> void:
+		for p in _particles:
+			var pos: Vector2 = p["pos"]
+			var r: float = float(p["r"])
+			var pulse := 0.55 + 0.45 * sin(_elapsed * 2.2 + float(p["phase"]))
+			if bool(p["is_bubble"]):
+				draw_circle(pos, r, Color(theme_color.r, theme_color.g, theme_color.b, 0.14 * pulse))
+				draw_arc(pos, r, 0.0, TAU, 12, Color(accent_color.r, accent_color.g, accent_color.b, 0.34 * pulse), 1.2, false)
+			else:
+				draw_circle(pos, r * 1.45, Color(theme_color.r, theme_color.g, theme_color.b, 0.10 * pulse))
+				draw_circle(pos, r * 0.65, Color(accent_color.r, accent_color.g, accent_color.b, 0.38 * pulse))
+
+
+class SupplyRefillVFX extends Node2D:
+	var _elapsed: float = 0.0
+	var _duration: float = 0.72
+
+	func _ready() -> void:
+		z_index = 25
+
+	func _process(delta: float) -> void:
+		_elapsed += delta
+		if _elapsed >= _duration:
+			queue_free()
+			return
+		queue_redraw()
+
+	func _draw() -> void:
+		var t := clampf(_elapsed / _duration, 0.0, 1.0)
+		var ease_out := 1.0 - pow(1.0 - t, 2.0)
+		var alpha := 1.0 - t
+		var r1 := lerpf(18.0, 118.0, ease_out)
+		var r2 := lerpf(10.0, 82.0, ease_out)
+		draw_circle(Vector2.ZERO, r2, Color(0.28, 1.0, 0.72, 0.16 * alpha))
+		draw_arc(Vector2.ZERO, r1, 0.0, TAU, 40, Color(0.35, 1.0, 0.75, 0.92 * alpha), 4.0 * (1.0 - t * 0.5), true)
+		draw_arc(Vector2.ZERO, r2, 0.0, TAU, 32, Color(0.42, 0.94, 1.0, 0.85 * alpha), 2.8 * (1.0 - t * 0.4), true)
+
+
 func _ready() -> void:
 	if is_instance_valid(StageManager):
 		StageManager.current_stage_id = stage_id
@@ -133,12 +211,14 @@ func _ready() -> void:
 	if exit_portal:
 		exit_portal.portal_mode = exit_portal.PortalMode.STAGE_EXIT
 		exit_portal.target_stage_id = stage_id
+		if exit_portal.has_method("apply_level_theme"):
+			exit_portal.apply_level_theme(active_level, stage_id >= StageManager.TOTAL_STAGES)
 		if exit_portal.has_method("set_exit_unlocked"):
 			exit_portal.set_exit_unlocked(false)
 		else:
 			exit_portal._update_visuals()
 
-	_set_objective_text("Defeat all enemies in the area!", "default")
+	_set_objective_text("", "default")
 
 	if player:
 		if spawn_point:
@@ -154,6 +234,12 @@ func _ready() -> void:
 				1,
 				player.max_health
 			)
+		# Auto-reload magasin dari cadangan peluru yang tersisa setiap masuk stage baru
+		if GameState.has_method("auto_reload_all_weapons_mag"):
+			GameState.auto_reload_all_weapons_mag()
+
+	if player and player.has_method("sync_equipped_weapon_ammo"):
+		player.sync_equipped_weapon_ammo()
 
 	if not player.health_changed.is_connected(_on_player_health_changed):
 		player.health_changed.connect(_on_player_health_changed)
@@ -184,7 +270,14 @@ func _ready() -> void:
 	_update_stage_header(active_level)
 
 	var spawner := get_node_or_null("EnemySpawner")
-	if spawner:
+	if _is_boss_only_stage():
+		if spawner:
+			if arena_entered.is_connected(Callable(spawner, "_on_arena_entered")):
+				arena_entered.disconnect(Callable(spawner, "_on_arena_entered"))
+			spawner.set_process(false)
+		_update_enemy_counter_hud(0, 0, false)
+		_set_objective_text("Lewati garis kuning untuk menantang Boss!", "alert")
+	elif spawner:
 		# Jika spawner menggunakan enemy_scene_list (sistem baru), skip scaling lama
 		var uses_new_system: bool = "enemy_scene_list" in spawner and not spawner.enemy_scene_list.is_empty()
 		if not uses_new_system:
@@ -192,11 +285,45 @@ func _ready() -> void:
 				spawner.enemy_count += (active_level - 1) * 3
 			if active_level > 1 and "max_enemies" in spawner:
 				spawner.max_enemies += (active_level - 1) * 3
+		if spawner.has_signal("enemy_count_changed") and not spawner.enemy_count_changed.is_connected(_on_enemy_count_changed):
+			spawner.enemy_count_changed.connect(_on_enemy_count_changed)
 		spawner.stage_cleared.connect(_on_waves_cleared)
+		var init_total: int = spawner.get_total_enemies() if spawner.has_method("get_total_enemies") else 0
+		if init_total > 0:
+			_update_enemy_counter_hud(init_total, init_total, true)
+			_set_objective_text("Lewati garis kuning untuk mulai bertarung!", "default")
+		else:
+			_update_enemy_counter_hud(0, 0, false)
 	else:
+		_update_enemy_counter_hud(0, 0, false)
 		_on_waves_cleared()
 
+	_setup_stage_atmosphere(active_level)
 	_setup_trigger_line()
+	if combat_active and _is_boss_only_stage() and not boss_spawned:
+		_spawn_boss()
+
+
+func _setup_stage_atmosphere(active_level: int) -> void:
+	var atmo := StageAtmosphereVFX.new()
+	atmo.name = "StageAtmosphereVFX"
+	match active_level:
+		1:
+			atmo.theme_color = Color(0.28, 0.90, 0.96, 1.0)
+			atmo.accent_color = Color(0.75, 1.0, 0.98, 1.0)
+		2:
+			atmo.theme_color = Color(1.0, 0.38, 0.32, 1.0)
+			atmo.accent_color = Color(1.0, 0.80, 0.58, 1.0)
+		3:
+			atmo.theme_color = Color(0.72, 0.40, 1.0, 1.0)
+			atmo.accent_color = Color(0.92, 0.78, 1.0, 1.0)
+		4:
+			atmo.theme_color = Color(0.36, 0.98, 0.42, 1.0)
+			atmo.accent_color = Color(0.86, 1.0, 0.58, 1.0)
+		5:
+			atmo.theme_color = Color(1.0, 0.28, 0.56, 1.0)
+			atmo.accent_color = Color(1.0, 0.74, 0.32, 1.0)
+	add_child(atmo)
 
 
 func _process(delta: float) -> void:
@@ -263,6 +390,7 @@ func _set_objective_text(text: String, state: String = "default") -> void:
 		stage_hud.set_objective(text, state)
 	elif objective_label:
 		objective_label.text = text
+		objective_label.visible = not text.strip_edges().is_empty()
 		match state:
 			"alert":
 				objective_label.modulate = Color(1.0, 0.55, 0.45)
@@ -329,11 +457,26 @@ func is_player_in_safe_zone() -> bool:
 	return player.global_position.y > trigger_line_y
 
 
+func _is_boss_only_stage() -> bool:
+	return stage_id == StageManager.TOTAL_STAGES and boss_scene != null
+
+
 func start_combat() -> void:
 	if combat_active:
 		return
 	combat_active = true
 	arena_entered.emit()
+
+	if _is_boss_only_stage():
+		_spawn_boss()
+	else:
+		var spawner := get_node_or_null("EnemySpawner")
+		if spawner and spawner.has_method("get_remaining_enemies") and spawner.has_method("get_total_enemies"):
+			var rem: int = spawner.get_remaining_enemies()
+			var tot: int = spawner.get_total_enemies()
+			if tot > 0 and rem > 0 and not boss_spawned:
+				_update_enemy_counter_hud(rem, tot, true)
+				_set_objective_text("", "default")
 
 	for enemy in get_tree().get_nodes_in_group("enemy"):
 		if is_instance_valid(enemy) and enemy.has_method("aggro"):
@@ -357,7 +500,7 @@ func _setup_trigger_line() -> void:
 			var min_y := 9999.0
 			var found_x := 96.0
 			for pt in collider.polygon:
-				if pt.x >= 40.0 and pt.x <= 180.0 and pt.y > 250.0 and pt.y < spawn_point.position.y:
+				if pt.x >= 50.0 and pt.x <= 240.0 and pt.y > 300.0 and pt.y < spawn_point.position.y:
 					if pt.y < min_y:
 						min_y = pt.y
 						found_x = pt.x
@@ -367,8 +510,8 @@ func _setup_trigger_line() -> void:
 				found_opening = true
 
 		if not found_opening:
-			trigger_line_y = spawn_point.position.y - 60.0
-			_trigger_neck_x = 96.0
+			trigger_line_y = spawn_point.position.y - 80.0
+			_trigger_neck_x = 130.0
 
 	if show_trigger_line_visual:
 		_create_trigger_line_visual()
@@ -379,14 +522,22 @@ func _create_trigger_line_visual() -> void:
 		return
 	_trigger_line_node = Line2D.new()
 	_trigger_line_node.name = "TriggerLineVisual"
-	_trigger_line_node.width = 4.0
-	_trigger_line_node.default_color = Color(1.0, 0.82, 0.25, 0.85)
-	var half_w := _trigger_neck_x + 10.0
-	_trigger_line_node.points = PackedVector2Array([
+	_trigger_line_node.width = 5.0
+	_trigger_line_node.default_color = Color(1.0, 0.86, 0.28, 0.92)
+	var half_w := _trigger_neck_x + 12.0
+	var pts := PackedVector2Array([
 		Vector2(-half_w, trigger_line_y),
 		Vector2(half_w, trigger_line_y)
 	])
+	_trigger_line_node.points = pts
 	_trigger_line_node.z_index = 10
+
+	var glow := Line2D.new()
+	glow.width = 16.0
+	glow.default_color = Color(1.0, 0.78, 0.20, 0.28)
+	glow.points = pts
+	glow.z_index = -1
+	_trigger_line_node.add_child(glow)
 	add_child(_trigger_line_node)
 
 
@@ -401,6 +552,19 @@ func _configure_player_camera() -> void:
 		cam.limit_bottom = VIEWBOX_BOTTOM
 		cam.limit_smoothed = true
 		cam.position_smoothing_enabled = true
+
+
+func _update_enemy_counter_hud(remaining: int, total: int, show_counter: bool = true) -> void:
+	if stage_hud and stage_hud.has_method("set_enemy_counter"):
+		stage_hud.set_enemy_counter(remaining, total, show_counter)
+
+
+func _on_enemy_count_changed(remaining: int, total: int) -> void:
+	if boss_spawned:
+		return
+	_update_enemy_counter_hud(remaining, total, total > 0)
+	if combat_active and remaining > 0:
+		_set_objective_text("", "default")
 
 
 func _on_waves_cleared() -> void:
@@ -424,7 +588,8 @@ func _spawn_boss() -> void:
 
 	boss_spawned = true
 
-	_set_objective_text("WARNING: Stage 3 Boss Approaching! Defeat the Boss!", "alert")
+	_update_enemy_counter_hud(0, 0, false)
+	_set_objective_text("PERINGATAN: Boss Stage 3 Muncul! Kalahkan Boss!", "alert")
 
 	var boss := boss_scene.instantiate()
 	add_child(boss)
@@ -432,36 +597,117 @@ func _spawn_boss() -> void:
 	if boss_spawn_point:
 		boss.global_position = boss_spawn_point.global_position
 	else:
-		boss.global_position = Vector2(0, -120)
+		boss.global_position = Vector2(0, -162)
 
 	if boss.has_signal("boss_died"):
 		boss.boss_died.connect(_on_boss_died)
 
 
 func _on_boss_died() -> void:
+	if is_instance_valid(SfxManager):
+		SfxManager.play("boss_death", -6.0, 0.98, 1.02)
 	if is_instance_valid(GameState):
+		GameState.shake_camera(14.0, 0.55)
 		var lvl_mult: int = maxi(1, StageManager.current_level_id if is_instance_valid(StageManager) else 1)
 		GameState.add_currency(GameState.scale_currency(15 * stage_id * lvl_mult))
 	_unlock_exit_portal()
+
+
+func _grant_stage_clear_supply_reward(play_sfx: bool = true) -> int:
+	var heal_amount: int = GameState.STAGE_CLEAR_HEAL_HP if is_instance_valid(GameState) else 2
+	var healed_hp := 0
+	if player and is_instance_valid(player):
+		if player.has_method("heal"):
+			healed_hp = player.heal(heal_amount)
+		else:
+			var prev_hp: int = player.health
+			player.health = clampi(player.health + heal_amount, 0, player.max_health)
+			healed_hp = maxi(0, player.health - prev_hp)
+			_on_player_health_changed(player.health)
+		if is_instance_valid(GameState):
+			GameState.player_current_health = player.health
+
+	var gained_ammo_map: Dictionary = {}
+	if is_instance_valid(GameState) and GameState.has_method("add_stage_clear_ammo_supply"):
+		gained_ammo_map = GameState.add_stage_clear_ammo_supply()
+	if player and is_instance_valid(player) and player.has_method("sync_equipped_weapon_ammo"):
+		player.sync_equipped_weapon_ammo()
+
+	var active_wid := GameState.get_active_weapon_id() if is_instance_valid(GameState) else ""
+	var active_ammo_gained := int(gained_ammo_map.get(active_wid, 0))
+
+	if play_sfx and is_instance_valid(SfxManager):
+		SfxManager.play("supply_refill", -7.0, 0.98, 1.03)
+
+	if player and is_instance_valid(player):
+		var vfx := SupplyRefillVFX.new()
+		vfx.global_position = player.global_position
+		add_child(vfx)
+		_spawn_supply_popup(player.global_position, healed_hp, active_ammo_gained)
+
+	return healed_hp
+
+
+func _spawn_supply_popup(world_pos: Vector2, healed_hp: int, ammo_gained: int = 0) -> void:
+	var holder := Node2D.new()
+	holder.z_index = 45
+	holder.global_position = world_pos + Vector2(0.0, -76.0)
+
+	var hp_part := "+%d HP" % healed_hp if healed_hp > 0 else "HP PENUH"
+	var ammo_part := "+%d AMMO" % ammo_gained if ammo_gained > 0 else "AMMO SUPPLY"
+
+	var lbl := Label.new()
+	lbl.text = "%s & %s!" % [hp_part, ammo_part]
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.position = Vector2(-210.0, -20.0)
+	lbl.size = Vector2(420.0, 40.0)
+	lbl.add_theme_font_size_override("font_size", 22)
+	lbl.add_theme_color_override("font_color", Color(0.45, 1.0, 0.78, 1.0))
+	lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.08, 0.08, 1.0))
+	lbl.add_theme_constant_override("outline_size", 5)
+	holder.add_child(lbl)
+	add_child(holder)
+
+	var tw := holder.create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(holder, "global_position:y", holder.global_position.y - 54.0, 1.45).set_ease(Tween.EASE_OUT)
+	tw.tween_property(holder, "modulate:a", 0.0, 0.55).set_delay(0.95)
+	tw.chain().tween_callback(holder.queue_free)
 
 
 func _unlock_exit_portal() -> void:
 	if exit_portal and exit_portal.has_method("set_exit_unlocked"):
 		exit_portal.set_exit_unlocked(true)
 
-	var clear_msg := ""
+	# Berikan supply pemulihan (+2 HP & tambahan ammo) hanya setelah Stage 1 & 2 (Stage 3/Boss tidak perlu)
 	if stage_id < StageManager.TOTAL_STAGES:
-		clear_msg = "Stage Cleared! Approach North Exit Door (2-5m) & Press [E] to Stage %d" % (stage_id + 1)
+		_grant_stage_clear_supply_reward(true)
+
+	var clear_msg := ""
+	var banner_title := "=== STAGE %d SELESAI! ===" % stage_id
+	var banner_sub := "Supply Diterima: +2 HP & Tambahan Ammo! — Menuju Utara [E]"
+	if stage_id < StageManager.TOTAL_STAGES:
+		var next_stage := stage_id + 1
+		var next_tag := "Stage %d (Boss)" % next_stage if next_stage == StageManager.TOTAL_STAGES else "Stage %d" % next_stage
+		clear_msg = "Stage %d Selesai! (+2 HP & Tambahan Ammo) Dekati Pintu Utara & Tekan [E] ke %s" % [stage_id, next_tag]
+		if next_stage == StageManager.TOTAL_STAGES:
+			banner_sub = "Supply Boss: +2 HP & Tambahan Ammo! — Menuju Utara [E]"
 	elif _get_active_level() >= StageManager.TOTAL_LEVELS:
-		clear_msg = "Final Boss Defeated! Approach North Exit Door (2-5m) & Press [E] to Finish Expedition"
+		clear_msg = "Boss Terakhir Dikalahkan! Dekati Pintu Utara & Tekan [E] untuk Akhiri Ekspedisi"
+		banner_title = "=== BOSS TERAKHIR DIKALAHKAN! ==="
+		banner_sub = "Pintu Akhir TERBUKA — Menuju Utara [E]"
 	else:
-		clear_msg = "Level Complete! Approach North Exit Door (2-5m) & Press [E] to Return to Lobby"
+		clear_msg = "Level Selesai! Dekati Pintu Utara & Tekan [E] untuk Kembali ke Lobby"
+		banner_title = "=== LEVEL SELESAI! ==="
+		banner_sub = "Pintu ke Lobby TERBUKA — Menuju Utara [E]"
 	_set_objective_text(clear_msg, "selected")
 
 	if ResourceLoader.exists(STAGE_CLEAR_UI_PATH):
 		var clear_scene := load(STAGE_CLEAR_UI_PATH) as PackedScene
 		if clear_scene:
 			var clear_ui := clear_scene.instantiate()
+			if clear_ui.has_method("setup"):
+				clear_ui.setup(banner_title, banner_sub)
 			add_child(clear_ui)
 
 
@@ -517,7 +763,9 @@ func _on_player_died() -> void:
 		_active_options_menu.queue_free()
 		_active_options_menu = null
 
-	if stage_bgm and stage_bgm.playing:
+	if is_instance_valid(BgmManager):
+		BgmManager.fade_volume(-28.0, 0.6)
+	elif stage_bgm and stage_bgm.playing:
 		var bgm_tween := create_tween()
 		bgm_tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 		bgm_tween.tween_property(stage_bgm, "volume_db", -28.0, 0.6)
@@ -538,12 +786,9 @@ func _on_player_died() -> void:
 # ============================================================
 
 func _setup_stage_bgm(active_level: int) -> void:
-	if stage_bgm == null:
-		push_warning("BaseStage: Node StageBGM tidak ditemukan!")
-		return
-
-	# Hentikan musik sebelumnya.
-	stage_bgm.stop()
+	# Hentikan node lokal agar tidak bertabrakan dengan BgmManager persisten
+	if stage_bgm != null:
+		stage_bgm.stop()
 
 	var selected_bgm: AudioStream = null
 
@@ -573,10 +818,11 @@ func _setup_stage_bgm(active_level: int) -> void:
 		push_warning("BaseStage: BGM untuk Level %d belum di-assign!" % active_level)
 		return
 
-	# Atur dan mainkan musik.
-	stage_bgm.stream = selected_bgm
-	stage_bgm.bus = &"Music"
-	stage_bgm.volume_db = bgm_volume_db
-	stage_bgm.play()
-
-	print("Playing BGM: Level ", active_level)
+	# Putar lewat BgmManager agar lagu tetap berlanjut mulus dari Stage 1 -> 2 -> 3 dan loop otomatis.
+	if is_instance_valid(BgmManager):
+		BgmManager.play_bgm(selected_bgm, bgm_volume_db)
+	elif stage_bgm != null:
+		stage_bgm.stream = selected_bgm
+		stage_bgm.bus = &"Music"
+		stage_bgm.volume_db = bgm_volume_db
+		stage_bgm.play()
