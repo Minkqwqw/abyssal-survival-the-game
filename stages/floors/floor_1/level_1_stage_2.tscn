@@ -10,31 +10,32 @@ stage_title = "Level 1 - Stage 2: Submerged Radar Wing"
 map_texture = ExtResource("2_maptex")
 
 [node name="MapSprite" parent="MapEnvironment" parent_id_path=PackedInt32Array(1849588407) index="0" unique_id=356050885]
-scale = Vector2(0.8, 0.8)
+scale = Vector2(1.08, 1.08)
 texture = ExtResource("2_maptex")
 
 [node name="WallColliderRight" parent="MapBounds" parent_id_path=PackedInt32Array(1797647342) index="4" unique_id=1235625760]
-polygon = PackedVector2Array(0, -430, 95, -430, 95, -375, 510, -375, 510, -185, 875, -185, 875, 175, 510, 175, 510, 450, 100, 450, 100, 560, 0, 560, 0, 680, 1180, 680, 1180, -680, 0, -680)
+polygon = PackedVector2Array(0, -580.5, 128.25, -580.5, 128.25, -506.25, 688.5, -506.25, 688.5, -249.75, 1181.25, -249.75, 1181.25, 236.25, 688.5, 236.25, 688.5, 607.5, 135, 607.5, 135, 756, 0, 756, 0, 918, 1593, 918, 1593, -918, 0, -918)
 
 [node name="WallColliderLeft" parent="MapBounds" parent_id_path=PackedInt32Array(1797647342) index="5" unique_id=1333919729]
-polygon = PackedVector2Array(0, 560, -100, 560, -100, 450, -510, 450, -510, 175, -875, 175, -875, -185, -510, -185, -510, -375, -95, -375, -95, -430, 0, -430, 0, -680, -1180, -680, -1180, 680, 0, 680)
+polygon = PackedVector2Array(0, 756, -135, 756, -135, 607.5, -688.5, 607.5, -688.5, 236.25, -1181.25, 236.25, -1181.25, -249.75, -688.5, -249.75, -688.5, -506.25, -128.25, -506.25, -128.25, -580.5, 0, -580.5, 0, -918, -1593, -918, -1593, 918, 0, 918)
 
 [node name="BoundsOutline" parent="MapBounds" parent_id_path=PackedInt32Array(1797647342) index="6" unique_id=202134430]
-points = PackedVector2Array(0, -430, 95, -430, 95, -375, 510, -375, 510, -185, 875, -185, 875, 175, 510, 175, 510, 450, 100, 450, 100, 560, 0, 560, -100, 560, -100, 450, -510, 450, -510, 175, -875, 175, -875, -185, -510, -185, -510, -375, -95, -375, -95, -430)
+points = PackedVector2Array(0, -580.5, 128.25, -580.5, 128.25, -506.25, 688.5, -506.25, 688.5, -249.75, 1181.25, -249.75, 1181.25, 236.25, 688.5, 236.25, 688.5, 607.5, 135, 607.5, 135, 756, 0, 756, -135, 756, -135, 607.5, -688.5, 607.5, -688.5, 236.25, -1181.25, 236.25, -1181.25, -249.75, -688.5, -249.75, -688.5, -506.25, -128.25, -506.25, -128.25, -580.5)
 default_color = Color(0.25, 0.78, 0.48, 1)
 
 [node name="SpawnPoint" parent="." index="4" unique_id=1513603431]
-position = Vector2(0, 508)
+position = Vector2(0, 685.8)
 
 [node name="ExitPortal" parent="." index="5" unique_id=1587504879]
-position = Vector2(0, -402)
+position = Vector2(0, -680.4)
 target_stage_id = 2
-custom_title = "EXIT TO STAGE 3"
+custom_title = "KELUAR KE STAGE 3"
+door_size = Vector2(183.6, 170.1)
 
 [node name="Player" parent="." index="6" unique_id=518390423]
-position = Vector2(0, 508)
+position = Vector2(0, 685.8)
 
 [node name="EnemySpawner" parent="." index="7" unique_id=82845576]
 enemy_count = 20
 max_enemies = 20
-default_area_rect = Rect2(-440, -290, 880, 640)
+default_area_rect = Rect2(-594, -391.5, 1188, 864)

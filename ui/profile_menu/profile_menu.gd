@@ -88,7 +88,7 @@ func _ready() -> void:
 func _input(event: InputEvent) -> void:
 	if not visible:
 		return
-	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_TAB:
+	if event.is_action_pressed("inventory"):
 		_close()
 		get_viewport().set_input_as_handled()
 
@@ -279,7 +279,7 @@ func _refresh_profile() -> void:
 	if diver_rank_label:
 		diver_rank_label.text = "OPUS — %s" % rank_name
 	if progress_label:
-		progress_label.text = "Floor Terbuka: %d / %d\nDifficulty: %s\nSenjata Dimiliki: %d / %d" % [
+		progress_label.text = "Level Terbuka: %d / %d\nKesulitan: %s\nSenjata Dimiliki: %d / %d" % [
 			max_lvl,
 			total_lvl,
 			GameState.get_difficulty_name(),
@@ -289,10 +289,12 @@ func _refresh_profile() -> void:
 
 	var max_hp := 5 + GameState.get_max_health_bonus()
 	var move_spd := 250.0 + GameState.get_move_speed_bonus()
-	var dash_cd := 2.0 * GameState.get_dash_cooldown_multiplier()
+	var dash_cd := 0.60 * GameState.get_dash_cooldown_multiplier()
 	var hit_imm := 1.0 + GameState.get_hit_immunity_bonus()
 	var pearl_pct := roundi((GameState.get_pearl_bonus_multiplier() - 1.0) * 100.0)
-	var fire_bonus_pct := roundi((1.0 - GameState.get_fire_rate_multiplier()) * 100.0)
+	var reload_bonus_pct := roundi((1.0 - GameState.get_reload_time_multiplier()) * 100.0)
+	var ammo_bonus_pct := roundi((GameState.get_ammo_capacity_multiplier() - 1.0) * 100.0)
+	var vision_bonus := roundi(GameState.get_vision_radius_bonus())
 	var active_w := GameState.get_active_weapon_stats()
 	var total_dmg := GameState.apply_damage_upgrade(int(active_w["damage"]))
 	var dmg_extra := ""
@@ -303,21 +305,24 @@ func _refresh_profile() -> void:
 	elif int(active_w["burst_count"]) > 1:
 		dmg_extra = " x%d burst" % int(active_w["burst_count"])
 	var dmg_pct := roundi((GameState.get_attack_damage_multiplier() - 1.0) * 100.0)
+	var vision_str := "  |  Pandang Lv.3: +%dpx" % vision_bonus if vision_bonus > 0 else ""
 
 	if stats_label:
 		stats_label.text = (
-			"Max HP: %d  |  Move Speed: %.0f\n"
-			+ "Dash CD: %.2fs  |  Hit Immune: %.2fs\n"
-			+ "Fire Rate: +%d%%  |  DMG: +%d%%  |  Pearls: +%d%%\n"
+			"Max HP: %d  |  Move Speed: %.0f  |  Dash CD: %.2fs\n"
+			+ "Hit Immune: %.2fs  |  Reload: +%d%%  |  Ammo: +%d%%\n"
+			+ "DMG: +%d%%  |  Pearls: +%d%%%s\n"
 			+ "DMG Aktif: %d%s  |  Peluru: %s"
 		) % [
 			max_hp,
 			move_spd,
 			dash_cd,
 			hit_imm,
-			fire_bonus_pct,
+			reload_bonus_pct,
+			ammo_bonus_pct,
 			dmg_pct,
 			pearl_pct,
+			vision_str,
 			total_dmg,
 			dmg_extra,
 			"Instan (Laser)" if bool(active_w.get("is_laser", false)) else ("%.0f px/s" % (float(active_w["bullet_speed"]) + GameState.get_bullet_speed_bonus())),
@@ -708,11 +713,12 @@ func _add_weapon_card(w: Dictionary, owned: bool) -> void:
 	else:
 		stat_parts.append("DMG %d" % int(eff["damage"]))
 		if int(eff.get("mag_size", 0)) > 0:
-			var max_a := int(eff.get("max_ammo", -1))
-			if max_a < 0:
-				stat_parts.append("Mag %d (∞)" % int(eff.get("mag_size", 0)))
+			var eff_mag := GameState.get_effective_mag_size(wid)
+			var eff_max := GameState.get_effective_max_ammo(wid)
+			if eff_max < 0:
+				stat_parts.append("Mag %d (∞)" % eff_mag)
 			else:
-				stat_parts.append("Mag %d / Maks %d" % [int(eff.get("mag_size", 0)), max_a])
+				stat_parts.append("Mag %d / Maks %d" % [eff_mag, eff_max])
 		stat_parts.append("CD %.2fs" % float(eff["fire_rate"]))
 		if int(eff["pellets"]) > 1:
 			stat_parts.append("%dx Peluru" % int(eff["pellets"]))

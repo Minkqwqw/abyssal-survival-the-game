@@ -55,7 +55,7 @@ theme_override_colors/font_color = Color(0.85, 0.98, 1, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.16, 1)
 theme_override_constants/outline_size = 5
 theme_override_font_sizes/font_size = 28
-text = "GAMEPLAY MENU"
+text = "MENU PAUSE"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -112,7 +112,7 @@ theme_override_colors/font_color = Color(0.9, 0.98, 1, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.16, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 23
-text = "RESUME"
+text = "LANJUTKAN"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -136,7 +136,7 @@ theme_override_colors/font_color = Color(0.9, 0.98, 1, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.16, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 23
-text = "HOW TO PLAY"
+text = "PANDUAN"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -160,7 +160,7 @@ theme_override_colors/font_color = Color(0.9, 0.98, 1, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.16, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 23
-text = "SETTINGS"
+text = "PENGATURAN"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -184,7 +184,7 @@ theme_override_colors/font_color = Color(0.9, 0.98, 1, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.16, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 23
-text = "LOBBY"
+text = "KEMBALI KE LOBBY"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -208,30 +208,6 @@ theme_override_colors/font_color = Color(0.9, 0.98, 1, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.16, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 23
-text = "MAIN MENU"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="ExitGameButton" type="TextureButton" parent="CenterRoot/PanelFrame/ButtonColumn" unique_id=951596513]
-custom_minimum_size = Vector2(360, 76)
-layout_mode = 2
-texture_normal = ExtResource("4_btn_norm")
-texture_pressed = ExtResource("6_btn_prs")
-texture_hover = ExtResource("5_btn_hov")
-ignore_texture_size = true
-stretch_mode = 0
-
-[node name="BtnLabel" type="Label" parent="CenterRoot/PanelFrame/ButtonColumn/ExitGameButton" unique_id=1994032291]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-theme_override_colors/font_color = Color(1, 0.85, 0.85, 1)
-theme_override_colors/font_outline_color = Color(0.16, 0.02, 0.04, 1)
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 23
-text = "EXIT GAME"
+text = "MENU UTAMA"
 horizontal_alignment = 1
 vertical_alignment = 1

@@ -5,7 +5,7 @@ const LEVEL_INFO: Array[Dictionary] = [
 		"level": 1,
 		"name": "LEVEL 1",
 		"subtitle": "Sunken Bio-Lab",
-		"depth": "Depth: -200m",
+		"depth": "Kedalaman: -200m",
 		"accent": Color(0.30, 0.88, 0.96, 1.0),
 		"desc": "Laboratorium penelitian bawah laut yang tenggelam dengan tabung spesimen & kubah radar."
 	},
@@ -13,7 +13,7 @@ const LEVEL_INFO: Array[Dictionary] = [
 		"level": 2,
 		"name": "LEVEL 2",
 		"subtitle": "Crimson Reef",
-		"depth": "Depth: -450m",
+		"depth": "Kedalaman: -450m",
 		"accent": Color(0.95, 0.40, 0.42, 1.0),
 		"desc": "Sektor baja berkarat yang ditumbuhi terumbu karang merah menyala dan anemon raksasa."
 	},
@@ -21,7 +21,7 @@ const LEVEL_INFO: Array[Dictionary] = [
 		"level": 3,
 		"name": "LEVEL 3",
 		"subtitle": "Amethyst Cavern",
-		"depth": "Depth: -800m",
+		"depth": "Kedalaman: -800m",
 		"accent": Color(0.72, 0.38, 1.0, 1.0),
 		"desc": "Gua batu gelap yang diterangi gugusan kristal ungu bioluminesen di kedalaman laut."
 	},
@@ -29,7 +29,7 @@ const LEVEL_INFO: Array[Dictionary] = [
 		"level": 4,
 		"name": "LEVEL 4",
 		"subtitle": "Biohazard Dump",
-		"depth": "Depth: -1,250m",
+		"depth": "Kedalaman: -1,250m",
 		"accent": Color(0.32, 0.96, 0.38, 1.0),
 		"desc": "Fasilitas limbah beracun penuh drum biohazard bocor, lumpur hijau neon, dan ventilasi asam."
 	},
@@ -37,7 +37,7 @@ const LEVEL_INFO: Array[Dictionary] = [
 		"level": 5,
 		"name": "LEVEL 5",
 		"subtitle": "Breached Abyssal Core",
-		"depth": "Depth: -2,000m",
+		"depth": "Kedalaman: -2,000m",
 		"accent": Color(0.92, 0.24, 0.62, 1.0),
 		"desc": "Inti laboratorium terdalam yang jebol oleh tentakel raksasa, alarm merah, listrik liar, dan magma."
 	}
@@ -93,7 +93,7 @@ func _update_header() -> void:
 	var pearls := GameState.currency if is_instance_valid(GameState) else 0
 	var max_lvl := StageManager.max_unlocked_level if is_instance_valid(StageManager) else 1
 	var diff_name: String = GameState.get_difficulty_name() if is_instance_valid(GameState) else "NORMAL"
-	subtitle_info_label.text = "Select Destination Floor (Level 1 - 5)   |   Unlocked: %d / 5   |   Abyssal Pearls: %d   |   Difficulty: %s" % [max_lvl, pearls, diff_name]
+	subtitle_info_label.text = "Pilih Tujuan Kedalaman (Level 1 - 5)   |   Terbuka: %d / 5   |   Abyssal Pearls: %d   |   Kesulitan: %s" % [max_lvl, pearls, diff_name]
 
 
 func _setup_level_cards() -> void:
@@ -129,11 +129,11 @@ func _setup_level_cards() -> void:
 			if level_lbl:
 				level_lbl.modulate = Color(1.0, 1.0, 1.0, 1.0)
 			if status_lbl:
-				status_lbl.text = "UNLOCKED"
+				status_lbl.text = "TERBUKA"
 				status_lbl.modulate = Color(0.55, 1.0, 0.85, 1.0)
 			if select_btn:
 				select_btn.disabled = false
-				select_btn.text = "DEPLOY"
+				select_btn.text = "MULAI MISI"
 				_style_flat_button(select_btn, Color(accent.r * 0.22, accent.g * 0.24, accent.b * 0.28, 0.95), accent)
 		else:
 			if top_bar:
@@ -143,11 +143,11 @@ func _setup_level_cards() -> void:
 			if level_lbl:
 				level_lbl.modulate = Color(0.55, 0.58, 0.65, 1.0)
 			if status_lbl:
-				status_lbl.text = "LOCKED (Clear Lv.%d)" % (lvl - 1)
+				status_lbl.text = "TERKUNCI (Selesaikan Lv.%d)" % (lvl - 1)
 				status_lbl.modulate = Color(0.95, 0.45, 0.45, 0.9)
 			if select_btn:
 				select_btn.disabled = true
-				select_btn.text = "LOCKED"
+				select_btn.text = "TERKUNCI"
 				_style_flat_button(select_btn, Color(0.05, 0.07, 0.11, 0.7), Color(0.3, 0.34, 0.4, 0.5))
 
 		if select_btn:
@@ -161,7 +161,7 @@ func _update_preview(lvl: int) -> void:
 	var idx := clampi(lvl - 1, 0, LEVEL_INFO.size() - 1)
 	var info: Dictionary = LEVEL_INFO[idx]
 	var unlocked: bool = StageManager.is_level_unlocked(lvl) if is_instance_valid(StageManager) else (lvl == 1)
-	var status_tag := "READY FOR DEPLOYMENT" if unlocked else "SECTOR LOCKED"
+	var status_tag := "SIAP DIJELAJAHI" if unlocked else "SEKTOR TERKUNCI"
 	if preview_title_label:
 		preview_title_label.text = "%s — %s  [%s]" % [info["name"].to_upper(), info["subtitle"], status_tag]
 		preview_title_label.modulate = info["accent"] if unlocked else Color(0.7, 0.72, 0.78, 1.0)

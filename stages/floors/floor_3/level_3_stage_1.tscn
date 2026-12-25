@@ -18,33 +18,34 @@ border_color = Color(0.65, 0.35, 0.95, 1)
 map_texture = ExtResource("2_maptex")
 
 [node name="MapSprite" parent="MapEnvironment" index="0"]
-scale = Vector2(0.8, 0.8)
+scale = Vector2(1.08, 1.08)
 texture = ExtResource("2_maptex")
 
 [node name="WallColliderRight" parent="MapBounds" index="4"]
-polygon = PackedVector2Array(0, -415, 95, -415, 95, -370, 485, -370, 740, -140, 740, 145, 485, 405, 95, 405, 95, 515, 0, 515, 0, 680, 1180, 680, 1180, -680, 0, -680)
+polygon = PackedVector2Array(0, -560.25, 128.25, -560.25, 128.25, -499.5, 654.75, -499.5, 999, -189, 999, 195.75, 654.75, 546.75, 128.25, 546.75, 128.25, 695.25, 0, 695.25, 0, 918, 1593, 918, 1593, -918, 0, -918)
 
 [node name="WallColliderLeft" parent="MapBounds" index="5"]
-polygon = PackedVector2Array(0, 515, -95, 515, -95, 405, -485, 405, -740, 145, -740, -140, -485, -370, -95, -370, -95, -415, 0, -415, 0, -680, -1180, -680, -1180, 680, 0, 680)
+polygon = PackedVector2Array(0, 695.25, -128.25, 695.25, -128.25, 546.75, -654.75, 546.75, -999, 195.75, -999, -189, -654.75, -499.5, -128.25, -499.5, -128.25, -560.25, 0, -560.25, 0, -918, -1593, -918, -1593, 918, 0, 918)
 
 [node name="BoundsOutline" parent="MapBounds" index="6"]
-points = PackedVector2Array(0, -415, 95, -415, 95, -370, 485, -370, 740, -140, 740, 145, 485, 405, 95, 405, 95, 515, 0, 515, -95, 515, -95, 405, -485, 405, -740, 145, -740, -140, -485, -370, -95, -370, -95, -415)
+points = PackedVector2Array(0, -560.25, 128.25, -560.25, 128.25, -499.5, 654.75, -499.5, 999, -189, 999, 195.75, 654.75, 546.75, 128.25, 546.75, 128.25, 695.25, 0, 695.25, -128.25, 695.25, -128.25, 546.75, -654.75, 546.75, -999, 195.75, -999, -189, -654.75, -499.5, -128.25, -499.5, -128.25, -560.25)
 default_color = Color(0.65, 0.35, 0.95, 1)
 
 [node name="SpawnPoint" parent="." index="4"]
-position = Vector2(0, 465)
+position = Vector2(0, 627.75)
 
 [node name="ExitPortal" parent="." index="5"]
-position = Vector2(0, -388)
+position = Vector2(0, -621)
 target_stage_id = 1
-custom_title = "EXIT TO STAGE 2"
+custom_title = "KELUAR KE STAGE 2"
+door_size = Vector2(170.1, 132.3)
 
 [node name="Player" parent="." index="6"]
-position = Vector2(0, 465)
+position = Vector2(0, 627.75)
 
 [node name="EnemySpawner" parent="." index="7"]
 enemy_scene_list = Array[PackedScene]([ExtResource("5_angler"), ExtResource("6_crab"), ExtResource("3_jelly"), ExtResource("7_jellyred")])
 enemy_count_list = Array[int]([8, 6, 7, 7])
-default_area_rect = Rect2(-460, -270, 920, 560)
+default_area_rect = Rect2(-621, -364.5, 1242, 756)
 
 [node name="FloorDarkness" parent="." index="8" instance=ExtResource("4_dark")]

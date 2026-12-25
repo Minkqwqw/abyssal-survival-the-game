@@ -24,6 +24,9 @@ var _transitioning: bool = false
 
 func _ready() -> void:
 	get_tree().paused = false
+	var victory_bgm := get_node_or_null("VictoryBGM") as AudioStreamPlayer
+	if victory_bgm and is_instance_valid(BgmManager):
+		BgmManager.play_from_node(victory_bgm)
 	_apply_bg_theme()
 	_refresh_summary()
 
@@ -86,7 +89,7 @@ func _refresh_summary() -> void:
 		var total_weapons := WeaponCatalog.WEAPONS.size()
 		var total_gear := WeaponCatalog.BATTLE_GEAR.size()
 		summary_label.text = (
-			"Save: %s    |    Difficulty: %s    |    Waktu Level 5: %02d:%02d\n"
+			"Save: %s    |    Kesulitan: %s    |    Waktu Level 5: %02d:%02d\n"
 			+ "Abyssal Pearls Tersimpan: %d    |    Senjata Dimiliki: %d / %d    |    Battle Gear: %d / %d"
 		) % [slot_text, diff_name, mins, secs, pearls, weapon_count, total_weapons, gear_count, total_gear]
 

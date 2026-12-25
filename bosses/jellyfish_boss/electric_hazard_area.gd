@@ -23,6 +23,7 @@ var is_active: bool = false
 var _elapsed_time: float = 0.0
 var _tick_timer: float = 0.0
 var _anim_time: float = 0.0
+var _draw_accum: float = 0.0
 var _circle_shape: CircleShape2D
 var _targets_inside: Array[Node2D] = []
 var _is_fading: bool = false
@@ -32,6 +33,7 @@ func _ready() -> void:
 	collision_layer = 16
 	collision_mask = 2 # Hanya mendeteksi Player (layer 2)
 	monitoring = true
+	monitorable = false
 
 	# Pastikan ada CollisionShape2D dengan CircleShape2D
 	if collision_shape == null:
@@ -73,7 +75,10 @@ func setup(
 
 func _process(delta: float) -> void:
 	_anim_time += delta
-	queue_redraw()
+	_draw_accum += delta
+	if _draw_accum >= 0.066:
+		_draw_accum = 0.0
+		queue_redraw()
 
 	if telegraph_time > 0.0:
 		telegraph_time -= delta
@@ -110,6 +115,8 @@ func _activate_hazard() -> void:
 func _deal_tick_damage() -> void:
 	for body in _targets_inside.duplicate():
 		if is_instance_valid(body) and body.has_method("take_damage"):
+			if body.get("is_dashing") == true:
+				continue
 			body.take_damage(damage)
 		else:
 			_targets_inside.erase(body)
@@ -120,7 +127,7 @@ func _on_body_entered(body: Node2D) -> void:
 		return
 	if body.is_in_group("player") and not _targets_inside.has(body):
 		_targets_inside.append(body)
-		if body.has_method("take_damage"):
+		if body.has_method("take_damage") and body.get("is_dashing") != true:
 			body.take_damage(damage)
 
 
@@ -144,7 +151,7 @@ func _draw() -> void:
 		var pulse: float = 0.4 + 0.35 * sin(_anim_time * 14.0)
 		var warn_color := Color(hazard_color.r, hazard_color.g, hazard_color.b, pulse * 0.5)
 		draw_circle(Vector2.ZERO, radius, warn_color)
-		draw_arc(Vector2.ZERO, radius, 0.0, TAU, 32, Color(hazard_color.r, hazard_color.g, hazard_color.b, 0.9), 2.5)
+		draw_arc(Vector2.ZERO, radius, 0.0, TAU, 24, Color(hazard_color.r, hazard_color.g, hazard_color.b, 0.9), 2.5, false)
 		return
 
 	# Area aktif (medan listrik dan sambaran percikan petir)
@@ -154,13 +161,13 @@ func _draw() -> void:
 
 	# Lingkaran batas luar
 	var border_color := Color(hazard_color.r, hazard_color.g, hazard_color.b, 0.8)
-	draw_arc(Vector2.ZERO, radius, 0.0, TAU, 32, border_color, 2.0)
+	draw_arc(Vector2.ZERO, radius, 0.0, TAU, 24, border_color, 2.0, false)
 
 	# Efek percikan busur listrik di dalam radius
-	var spark_count := 4
+	var spark_count := 3
 	for i in range(spark_count):
 		var angle_seed := (i * (TAU / spark_count)) + (_anim_time * 4.0)
-		var r_dist := radius * (0.3 + 0.6 * absf(sin(_anim_time * 6.0 + i)))
+		var r_dist := radius * (0.35 + 0.5 * absf(sin(_anim_time * 5.5 + i)))
 		var spark_pt := Vector2(cos(angle_seed), sin(angle_seed)) * r_dist
-		var spark_end := spark_pt + Vector2(randf_range(-10.0, 10.0), randf_range(-10.0, 10.0))
+		var spark_end := spark_pt + Vector2(cos(angle_seed + 1.2), sin(angle_seed + 1.2)) * 9.0
 		draw_line(spark_pt, spark_end, Color(1.0, 1.0, 1.0, 0.85), 1.5)

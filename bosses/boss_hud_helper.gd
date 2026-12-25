@@ -206,6 +206,12 @@ static func set_phase2_immune(
 	if boss == null or not is_instance_valid(boss):
 		return
 
+	if active:
+		if is_instance_valid(SfxManager):
+			SfxManager.play("boss_phase2", -7.0, 0.96, 1.04, 400)
+		if is_instance_valid(GameState) and GameState.has_method("shake_camera"):
+			GameState.shake_camera(10.5, 0.42)
+
 	var existing := boss.get_node_or_null("Phase2ImmuneAura")
 	if active:
 		if existing == null:
@@ -226,6 +232,8 @@ static func spawn_immune_popup(boss: Node2D, custom_text: String = "IMMUNE!") ->
 	if now - last_ms < 220:
 		return
 	boss.set_meta("last_immune_popup_ms", now)
+	if is_instance_valid(SfxManager):
+		SfxManager.play("boss_immune", -12.0, 0.95, 1.08, 180)
 
 	var scene_root := boss.get_tree().current_scene
 	if scene_root == null:

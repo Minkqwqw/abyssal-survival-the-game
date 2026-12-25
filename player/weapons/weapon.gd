@@ -33,6 +33,39 @@ var max_charge_time: float = 3.0
 var _vfx_pulse: float = 0.0
 
 
+class MuzzleFlashVFX extends Node2D:
+	var tint: Color = Color(0.45, 0.95, 1.0, 1.0)
+	var radius: float = 16.0
+	var _elapsed: float = 0.0
+	var _duration: float = 0.075
+
+	func _process(delta: float) -> void:
+		_elapsed += delta
+		if _elapsed >= _duration:
+			queue_free()
+			return
+		queue_redraw()
+
+	func _draw() -> void:
+		var t := clampf(_elapsed / _duration, 0.0, 1.0)
+		var alpha := 1.0 - t
+		var r := lerpf(radius, radius * 1.45, t)
+		# Glow luar
+		draw_circle(Vector2.ZERO, r * 1.15, Color(tint.r, tint.g, tint.b, 0.35 * alpha))
+		# Bintang kilatan moncong ke arah tembakan (+X lokal)
+		var star := PackedVector2Array([
+			Vector2(r * 1.9, 0.0),
+			Vector2(r * 0.45, r * 0.42),
+			Vector2(0.0, r * 0.95),
+			Vector2(-r * 0.35, r * 0.25),
+			Vector2(-r * 0.35, -r * 0.25),
+			Vector2(0.0, -r * 0.95),
+			Vector2(r * 0.45, -r * 0.42),
+		])
+		draw_colored_polygon(star, Color(tint.r, tint.g, tint.b, 0.92 * alpha))
+		draw_circle(Vector2(r * 0.2, 0.0), r * 0.45 * (1.0 - t * 0.4), Color(1.0, 1.0, 1.0, 0.96 * alpha))
+
+
 class LaserBeamVFX extends Node2D:
 	var start_pos: Vector2 = Vector2.ZERO
 	var end_pos: Vector2 = Vector2.ZERO
@@ -183,9 +216,14 @@ func _refresh_weapon_visuals() -> void:
 	var lvl := GameState.get_weapon_level(wid) if is_instance_valid(GameState) else 1
 	_active_stats = WeaponCatalog.get_weapon_effective_stats(wid, maxi(1, lvl))
 
-	mag_size = int(_active_stats.get("mag_size", 0))
-	max_total_ammo = int(_active_stats.get("max_ammo", -1))
-	reload_duration = float(_active_stats.get("reload_time", 1.2))
+	if is_instance_valid(GameState) and GameState.has_method("get_effective_mag_size"):
+		mag_size = GameState.get_effective_mag_size(wid)
+		max_total_ammo = GameState.get_effective_max_ammo(wid)
+	else:
+		mag_size = int(_active_stats.get("mag_size", 0))
+		max_total_ammo = int(_active_stats.get("max_ammo", -1))
+	var reload_mult := GameState.get_reload_time_multiplier() if (is_instance_valid(GameState) and GameState.has_method("get_reload_time_multiplier")) else 1.0
+	reload_duration = float(_active_stats.get("reload_time", 1.2)) * reload_mult
 	max_charge_time = maxf(0.5, float(_active_stats.get("laser_max_charge_time", 3.0)))
 
 	if mag_size > 0:
@@ -268,6 +306,37 @@ func start_reload() -> void:
 		return
 	is_reloading = true
 	reload_time_left = reload_duration
+	if is_instance_valid(SfxManager):
+		SfxManager.play("reload", -11.0, 0.96, 1.05)
+
+
+func refill_ammo() -> void:
+	is_reloading = false
+	reload_time_left = 0.0
+	rotation = 0.0
+	cancel_charge()
+	if mag_size > 0:
+		current_ammo = mag_size
+		reserve_ammo = -1 if has_unlimited_reserve() else maxi(0, max_total_ammo - mag_size)
+		_sync_ammo_to_state()
+
+
+func sync_ammo_from_state() -> void:
+	is_reloading = false
+	reload_time_left = 0.0
+	rotation = 0.0
+	cancel_charge()
+	var wid := _get_resolved_weapon_id()
+	if is_instance_valid(GameState) and GameState.has_method("get_effective_mag_size"):
+		mag_size = GameState.get_effective_mag_size(wid)
+		max_total_ammo = GameState.get_effective_max_ammo(wid)
+	if mag_size > 0:
+		if is_instance_valid(GameState) and GameState.has_method("get_weapon_ammo"):
+			current_ammo = GameState.get_weapon_ammo(wid)
+			reserve_ammo = GameState.get_weapon_reserve_ammo(wid)
+		else:
+			current_ammo = mag_size
+			reserve_ammo = -1 if has_unlimited_reserve() else maxi(0, max_total_ammo - mag_size)
 
 
 func update_trigger(is_held: bool, delta: float) -> void:
@@ -330,18 +399,16 @@ func _release_charged_laser(add_shot_heat: bool) -> void:
 		return
 	can_shoot = false
 
-	_fire_laser_beam(ratio)
-
 	if add_shot_heat and is_instance_valid(GameState):
 		var shot_heat := float(_active_stats.get("laser_shot_heat", 22.0)) * lerpf(0.65, 1.45, ratio)
 		var overheat_cd := float(_active_stats.get("laser_overheat_cooldown", 12.0))
 		GameState.add_laser_heat(shot_heat, overheat_cd)
 
+	_fire_laser_beam(ratio)
+
 	if not is_inside_tree():
 		return
 	var effective_rate: float = float(_active_stats.get("fire_rate", fire_rate))
-	if is_instance_valid(GameState) and GameState.has_method("get_fire_rate_multiplier"):
-		effective_rate *= GameState.get_fire_rate_multiplier()
 
 	await get_tree().create_timer(maxf(0.12, effective_rate)).timeout
 	if is_instance_valid(self):
@@ -364,9 +431,16 @@ func shoot() -> void:
 	if mag_size > 0 and current_ammo <= 0:
 		if can_reload():
 			start_reload()
+		elif is_instance_valid(SfxManager):
+			SfxManager.play("empty_click", -12.0, 0.95, 1.05, 220)
 		return
 
 	can_shoot = false
+
+	# Kurangi peluru magasin sebelum tembakan agar supply refill saat stage clear tidak tertimpa
+	if mag_size > 0:
+		current_ammo = maxi(0, current_ammo - 1)
+		_sync_ammo_to_state()
 
 	var burst_count: int = maxi(1, int(_active_stats.get("burst_count", 1)))
 	var burst_delay: float = float(_active_stats.get("burst_delay", 0.06))
@@ -381,17 +455,12 @@ func shoot() -> void:
 	if not is_instance_valid(self) or not is_inside_tree():
 		return
 
-	# Kurangi peluru magasin & otomatis reload saat habis (jika masih ada cadangan)
-	if mag_size > 0:
-		current_ammo = maxi(0, current_ammo - 1)
-		_sync_ammo_to_state()
-		if current_ammo <= 0 and can_reload():
-			start_reload()
+	# Otomatis reload saat peluru magasin habis (jika masih ada cadangan)
+	if mag_size > 0 and current_ammo <= 0 and can_reload():
+		start_reload()
 
-	# Cooldown menembak (dipengaruhi senjata & Rapid Trigger Mod)
+	# Cooldown menembak murni sesuai fire_rate dasar senjata (tidak dipengaruhi item/upgrade)
 	var effective_rate: float = float(_active_stats.get("fire_rate", fire_rate))
-	if is_instance_valid(GameState) and GameState.has_method("get_fire_rate_multiplier"):
-		effective_rate *= GameState.get_fire_rate_multiplier()
 
 	await get_tree().create_timer(maxf(0.07, effective_rate)).timeout
 	if is_instance_valid(self):
@@ -484,7 +553,10 @@ func _fire_laser_beam(charge_ratio: float = 0.0) -> void:
 	vfx.z_index = 14
 	scene_root.add_child(vfx)
 
-	_play_recoil_and_sfx(lerpf(1.60, 1.12, charge_ratio))
+	if is_instance_valid(GameState) and GameState.has_method("shake_camera"):
+		GameState.shake_camera(lerpf(3.0, 12.5, charge_ratio), lerpf(0.12, 0.30, charge_ratio))
+
+	_play_recoil_and_sfx(lerpf(1.14, 0.84, charge_ratio), false)
 
 
 func _apply_laser_damage(body: Node2D, base_dmg: int, text_style: String = "normal") -> void:
@@ -505,6 +577,8 @@ func _apply_laser_damage(body: Node2D, base_dmg: int, text_style: String = "norm
 		hit_damage = maxi(base_dmg, maxi(enemy_hp, 999999))
 		display_dmg = maxi(base_dmg, enemy_hp)
 	DAMAGE_NUMBER.spawn_damage(body, display_dmg, text_style)
+	if is_instance_valid(SfxManager):
+		SfxManager.play("enemy_hit", -14.0, 0.92, 1.10, 55)
 	body.take_damage(hit_damage)
 
 
@@ -512,6 +586,13 @@ func _fire_volley() -> void:
 	var pellets: int = maxi(1, int(_active_stats.get("pellets", 1)))
 	var spread_deg: float = float(_active_stats.get("spread_deg", spread_degrees))
 	var base_dmg: int = int(_active_stats.get("damage", 1))
+
+	var scene_root := get_tree().current_scene
+	if scene_root == null or muzzle == null:
+		return
+
+	var shooter := get_tree().get_first_node_in_group("player") as Node2D
+	var origin_pos := shooter.global_position if (shooter and is_instance_valid(shooter)) else muzzle.global_position
 
 	var bullet_cfg := {
 		"damage": base_dmg,
@@ -521,11 +602,13 @@ func _fire_volley() -> void:
 		"splash_radius": float(_active_stats.get("splash_radius", 0.0)),
 		"color": _active_stats.get("bullet_color", Color.WHITE),
 		"scale": float(_active_stats.get("bullet_scale", 0.5)),
+		"close_range": float(_active_stats.get("close_range", 0.0)),
+		"close_damage_mult": float(_active_stats.get("close_damage_mult", 1.0)),
+		"falloff_start": float(_active_stats.get("falloff_start", 0.0)),
+		"falloff_end": float(_active_stats.get("falloff_end", 0.0)),
+		"min_damage_mult": float(_active_stats.get("min_damage_mult", 1.0)),
+		"spawn_origin": origin_pos,
 	}
-
-	var scene_root := get_tree().current_scene
-	if scene_root == null or muzzle == null:
-		return
 
 	for i in range(pellets):
 		var bullet := bullet_scene.instantiate()
@@ -546,35 +629,59 @@ func _fire_volley() -> void:
 	_play_recoil_and_sfx()
 
 
-func _play_recoil_and_sfx(pitch_override: float = -1.0) -> void:
+func _play_recoil_and_sfx(pitch_override: float = -1.0, spawn_muzzle_flash: bool = true) -> void:
 	if anim_sprite and anim_sprite.sprite_frames and anim_sprite.sprite_frames.has_animation(&"shoot"):
 		anim_sprite.stop()
 		anim_sprite.play(&"shoot")
 
+	var cat := String(_active_stats.get("category", "pistol"))
+
+	# Muzzle flash VFX pada ujung moncong senjata
+	if spawn_muzzle_flash and muzzle != null:
+		var scene_root := get_tree().current_scene
+		if scene_root:
+			var flash := MuzzleFlashVFX.new()
+			flash.tint = _active_stats.get("bullet_color", Color(0.45, 0.95, 1.0, 1.0))
+			match cat:
+				"bazooka":
+					flash.radius = 24.0
+				"shotgun", "sniper":
+					flash.radius = 19.0
+				"smg":
+					flash.radius = 12.0
+				_:
+					flash.radius = 14.0
+			flash.z_index = 13
+			scene_root.add_child(flash)
+			flash.global_position = muzzle.global_position
+			flash.global_rotation = muzzle.global_rotation
+
+	# Screen shake ringan sesuai bobot senjata
+	if is_instance_valid(GameState) and GameState.has_method("shake_camera"):
+		match cat:
+			"bazooka":
+				GameState.shake_camera(5.6, 0.16)
+			"sniper":
+				GameState.shake_camera(4.6, 0.14)
+			"shotgun":
+				GameState.shake_camera(3.6, 0.11)
+			"smg":
+				GameState.shake_camera(1.1, 0.05)
+			"pistol":
+				GameState.shake_camera(1.4, 0.06)
+
 	# Recoil halus pada senjata
-	position = _base_pos - Vector2(6.0, 0.0)
+	var recoil_px := 10.0 if cat in ["bazooka", "shotgun", "sniper"] else 6.0
+	position = _base_pos - Vector2(recoil_px, 0.0)
 	var recoil_tween := create_tween()
 	recoil_tween.tween_property(self, "position", _base_pos, 0.09)
 
-	# Memainkan sound efek tembakan dengan pitch variasi per kategori
+	# Memainkan sound efek tembakan unik per kategori dengan variasi pitch natural
 	if shoot_sound and shoot_sound.stream:
 		if pitch_override > 0.0:
 			shoot_sound.pitch_scale = pitch_override
 		else:
-			var cat := String(_active_stats.get("category", "pistol"))
-			match cat:
-				"smg":
-					shoot_sound.pitch_scale = randf_range(1.12, 1.26)
-				"shotgun":
-					shoot_sound.pitch_scale = randf_range(0.74, 0.84)
-				"sniper":
-					shoot_sound.pitch_scale = randf_range(1.22, 1.36)
-				"bazooka":
-					shoot_sound.pitch_scale = randf_range(0.58, 0.68)
-				"lasergun":
-					shoot_sound.pitch_scale = randf_range(1.48, 1.65)
-				_:
-					shoot_sound.pitch_scale = randf_range(0.95, 1.08)
+			shoot_sound.pitch_scale = randf_range(0.94, 1.06)
 		shoot_sound.play()
 
 

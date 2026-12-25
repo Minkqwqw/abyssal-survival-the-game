@@ -6,6 +6,7 @@ extends Area2D
 
 var _player_inside: bool = false
 var _active_menu: Node = null
+var _bob_time: float = 0.0
 
 
 func _ready() -> void:
@@ -13,6 +14,12 @@ func _ready() -> void:
 	body_exited.connect(_on_body_exited)
 	if prompt_label:
 		prompt_label.visible = false
+
+
+func _process(delta: float) -> void:
+	if prompt_label and prompt_label.visible:
+		_bob_time += delta
+		prompt_label.position.y = 86.0 + sin(_bob_time * 4.5) * 3.0
 
 
 func _unhandled_input(event: InputEvent) -> void:

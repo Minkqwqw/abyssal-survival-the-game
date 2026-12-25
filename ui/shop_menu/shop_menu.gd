@@ -238,7 +238,7 @@ func _create_card(icon_tex: Texture2D, accent: Color, title: String, subtitle: S
 	buy_btn.text = btn_text
 	buy_btn.add_theme_font_size_override("font_size", 17)
 	buy_btn.disabled = btn_disabled
-	_style_action_btn(buy_btn, accent, btn_text.begins_with("OWNED"), btn_disabled)
+	_style_action_btn(buy_btn, accent, btn_text.begins_with("DIMILIKI"), btn_disabled)
 	if not btn_disabled:
 		buy_btn.pressed.connect(on_buy)
 	hbox.add_child(buy_btn)
@@ -282,7 +282,7 @@ func _populate_weapons(pearls: int) -> void:
 		var stats_line := "  •  ".join(stats_parts)
 
 		var status_text := "DIMILIKI\nLv.%d" % lvl if owned else cat_name
-		var btn_text := "OWNED ✓" if owned else ("BELI %d P" % cost)
+		var btn_text := "DIMILIKI ✓" if owned else ("BELI %d P" % cost)
 		var btn_disabled := owned or (pearls < cost)
 
 		var card := _create_card(
@@ -308,7 +308,7 @@ func _populate_gear(pearls: int) -> void:
 		var accent: Color = gear.get("accent", Color(1.0, 0.84, 0.40, 1.0))
 
 		var status_text := "DIMILIKI\nLv.%d / %d" % [lvl, int(gear["max_level"])] if owned else "Battle Gear"
-		var btn_text := "OWNED ✓" if owned else ("BELI %d P" % cost)
+		var btn_text := "DIMILIKI ✓" if owned else ("BELI %d P" % cost)
 		var btn_disabled := owned or (pearls < cost)
 
 		var card := _create_card(

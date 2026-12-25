@@ -305,7 +305,7 @@ func _create_upgrade_card(
 	upg_btn.text = btn_text
 	upg_btn.add_theme_font_size_override("font_size", 17)
 	upg_btn.disabled = btn_disabled
-	_style_upgrade_btn(upg_btn, accent, btn_text == "MAXED", btn_disabled)
+	_style_upgrade_btn(upg_btn, accent, btn_text == "MAKSIMAL", btn_disabled)
 	if not btn_disabled:
 		upg_btn.pressed.connect(on_upgrade)
 	hbox.add_child(upg_btn)
@@ -339,22 +339,31 @@ func _populate_weapon_upgrades(pearls: int) -> void:
 		var is_laser := bool(eff.get("is_laser", false))
 		if maxed:
 			if is_laser:
-				detail = "MAX  •  DMG %d  •  Beam %.0fpx  •  Tembus %d+" % [int(eff["damage"]), float(eff.get("laser_max_beam_width", 44.0)), int(eff["pierce"])]
-			else:
-				var max_a := int(eff.get("max_ammo", -1))
-				var ammo_txt := "Mag %d (∞)" % int(eff.get("mag_size", 0)) if max_a < 0 else "Mag %d / Maks %d" % [int(eff.get("mag_size", 0)), max_a]
-				detail = "MAX  •  DMG %d  •  CD %.2fs  •  %s" % [int(eff["damage"]), float(eff["fire_rate"]), ammo_txt]
-		else:
-			var next_eff := WeaponCatalog.get_weapon_effective_stats(wid, lvl + 1)
-			if is_laser:
-				detail = "DMG %d → %d  •  Beam %.0f → %.0fpx" % [
-					int(eff["damage"]), int(next_eff["damage"]),
-					float(eff.get("laser_max_beam_width", 44.0)), float(next_eff.get("laser_max_beam_width", 44.0)),
+				var max_l_dmg := roundi(float(eff["damage"]) * float(eff.get("laser_max_damage_mult", 5.0)))
+				detail = "MAX  •  DMG %d–%d  •  Charge %.0fs  •  Overheat %.0fs" % [
+					int(eff["damage"]), max_l_dmg,
+					float(eff.get("laser_max_charge_time", 3.0)),
+					float(eff.get("laser_overheat_cooldown", 12.0)),
 				]
 			else:
-				detail = "DMG %d → %d  •  CD %.2fs → %.2fs" % [
+				var eff_mag := GameState.get_effective_mag_size(wid)
+				var eff_max := GameState.get_effective_max_ammo(wid)
+				var ammo_txt := "Mag %d (∞)" % eff_mag if eff_max < 0 else "Mag %d / Maks %d" % [eff_mag, eff_max]
+				detail = "MAX  •  DMG %d  •  %s" % [int(eff["damage"]), ammo_txt]
+		else:
+			var next_eff := WeaponCatalog.get_weapon_effective_stats(wid, lvl + 1)
+			var dmg_gain := int(next_eff["damage"]) - int(eff["damage"])
+			if is_laser:
+				var cur_max := roundi(float(eff["damage"]) * float(eff.get("laser_max_damage_mult", 5.0)))
+				var nxt_max := roundi(float(next_eff["damage"]) * float(next_eff.get("laser_max_damage_mult", 5.0)))
+				detail = "DMG %d → %d  (Charge %d → %d)" % [
 					int(eff["damage"]), int(next_eff["damage"]),
-					float(eff["fire_rate"]), float(next_eff["fire_rate"]),
+					cur_max, nxt_max,
+				]
+			else:
+				detail = "DMG %d → %d  (+%d Damage)" % [
+					int(eff["damage"]), int(next_eff["damage"]),
+					dmg_gain,
 				]
 
 		var card := _create_upgrade_card(
@@ -365,7 +374,7 @@ func _populate_weapon_upgrades(pearls: int) -> void:
 			"",
 			detail,
 			"%s\nLv %d / %d" % [_make_pips(lvl, max_l), lvl, max_l],
-			"MAXED" if maxed else ("UP %d P" % cost),
+			"MAKSIMAL" if maxed else ("NAIK %d P" % cost),
 			maxed or (pearls < cost),
 			func(): _on_upgrade_weapon(w)
 		)
@@ -410,7 +419,7 @@ func _populate_gear_upgrades(pearls: int) -> void:
 			"",
 			String(gear["desc"]) if owned else ("Beli di Battle Shop (%d P)" % int(gear["cost"])),
 			("%s\nLv %d / %d" % [_make_pips(lvl, max_l), lvl, max_l]) if owned else "TERKUNCI",
-			("MAXED" if maxed else ("UP %d P" % cost)) if owned else "BELI DI SHOP",
+			("MAKSIMAL" if maxed else ("NAIK %d P" % cost)) if owned else "BELI DI SHOP",
 			(not owned) or maxed or (pearls < cost),
 			func(): _on_upgrade_gear(gear)
 		)
@@ -438,7 +447,7 @@ func _populate_diver_upgrades(pearls: int) -> void:
 			"",
 			String(entry["desc"]),
 			"%s\nLv %d / %d" % [_make_pips(lvl, max_l), lvl, max_l],
-			"MAXED" if maxed else ("%d P" % cost),
+			"MAKSIMAL" if maxed else ("%d P" % cost),
 			maxed or (pearls < cost),
 			func(): _on_purchase_diver_upgrade(entry)
 		)

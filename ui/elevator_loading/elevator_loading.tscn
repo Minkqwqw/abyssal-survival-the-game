@@ -188,7 +188,7 @@ theme_override_colors/font_color = Color(0.45, 0.96, 1, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.06, 0.12, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 26
-text = "ABYSSAL LAB LIFT  |  DEPTH: -120 m"
+text = "LIFT LAB ABISAL  |  KEDALAMAN: -120 m"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -213,7 +213,7 @@ theme_override_colors/font_color = Color(0.85, 0.96, 1, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.06, 0.12, 1)
 theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 22
-text = "DESCENDING TO SECTOR SELECTOR..."
+text = "TURUN MENUJU PEMILIHAN SEKTOR..."
 horizontal_alignment = 1
 vertical_alignment = 1
 

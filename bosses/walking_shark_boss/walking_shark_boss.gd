@@ -1,21 +1,72 @@
 class_name WalkingSharkBoss
 extends CharacterBody2D
 
+const BossFx := preload("res://bosses/boss_fx_helper.gd")
+
 signal boss_died
 signal health_changed(current: int, maximum: int)
 
-const ARENA_MIN_X: float = -820.0
-const ARENA_MAX_X: float = 820.0
-const ARENA_MIN_Y: float = -395.0
-const ARENA_MAX_Y: float = 435.0
-const SKILL_DASH_COUNT: int = 5
-const SKILL_DASH_COUNT_PHASE_2: int = 7
+const ARENA_MIN_X: float = -1105.0
+const ARENA_MAX_X: float = 1105.0
+const ARENA_MIN_Y: float = -530.0
+const ARENA_MAX_Y: float = 585.0
+const SKILL_DASH_COUNT: int = 4
+const SKILL_DASH_COUNT_PHASE_2: int = 5
+const MAX_ACTIVE_WAVES: int = 16
+
+
+class SharkFinWave extends Area2D:
+	var speed: float = 430.0
+	var damage: int = 1
+	var lifetime: float = 2.2
+	var radius: float = 18.0
+	var sprite_texture: Texture2D = null
+	var _elapsed: float = 0.0
+
+	func _ready() -> void:
+		z_index = 13
+		collision_layer = 16
+		collision_mask = 3
+		monitorable = false
+		var shape := CollisionShape2D.new()
+		var circle := CircleShape2D.new()
+		circle.radius = radius
+		shape.shape = circle
+		add_child(shape)
+		if sprite_texture:
+			var spr := Sprite2D.new()
+			spr.texture = sprite_texture
+			var s := (radius * 2.8) / maxf(1.0, float(sprite_texture.get_width()))
+			spr.scale = Vector2(s, s)
+			add_child(spr)
+		body_entered.connect(_on_body_entered)
+
+	func _physics_process(delta: float) -> void:
+		_elapsed += delta
+		if _elapsed >= lifetime:
+			queue_free()
+			return
+		global_position += Vector2.RIGHT.rotated(rotation) * speed * delta
+		if global_position.x < -1280.0 or global_position.x > 1280.0 or global_position.y < -720.0 or global_position.y > 760.0:
+			queue_free()
+
+	func _on_body_entered(body: Node2D) -> void:
+		if body.is_in_group("enemy") or body.is_in_group("boss"):
+			return
+		if body.is_in_group("player") and body.has_method("take_damage"):
+			if body.get("is_dashing") == true:
+				return
+			body.take_damage(damage)
+			queue_free()
+			return
+		if body is StaticBody2D:
+			queue_free()
 
 enum State { CHASE, BITE_WINDUP, BITE_DASH, SKILL_WINDUP, SKILL_DASH, RECOVER, PHASE_TRANSITION, DEAD }
 
 @export_group("Boss Settings")
 @export var boss_title: String = "ABYSSAL JAWS - WALKING SHARK"
-@export var max_health: int = 1300
+@export var max_health: int = 1850
 @export var speed: float = 135.0
 @export var contact_damage: int = 1
 @export var damage_cooldown: float = 0.8
@@ -24,7 +75,7 @@ enum State { CHASE, BITE_WINDUP, BITE_DASH, SKILL_WINDUP, SKILL_DASH, RECOVER, P
 
 @export_group("Bite Dash Attack")
 @export var bite_trigger_range: float = 230.0
-@export var bite_cooldown: float = 2.4
+@export var bite_cooldown: float = 2.8
 @export var bite_windup_time: float = 0.32
 @export var bite_dash_speed: float = 580.0
 @export var bite_dash_duration: float = 0.30
@@ -33,9 +84,9 @@ enum State { CHASE, BITE_WINDUP, BITE_DASH, SKILL_WINDUP, SKILL_DASH, RECOVER, P
 @export_group("5x Long Dash Skill")
 @export var skill_cooldown: float = 6.5
 @export var skill_first_windup: float = 0.85
-@export var skill_chain_windup: float = 0.38
-@export var skill_dash_distance: float = 520.0
-@export var skill_dash_speed: float = 920.0
+@export var skill_chain_windup: float = 0.62
+@export var skill_dash_distance: float = 640.0
+@export var skill_dash_speed: float = 800.0
 @export var skill_dash_width: float = 96.0
 @export var skill_damage: int = 2
 
@@ -67,7 +118,14 @@ var _skill_dashes_remaining: int = 0
 var _attack_dir: Vector2 = Vector2.LEFT
 var _attack_hit_dealt: bool = false
 var _telegraph_active: bool = false
+var _bite_telegraph_active: bool = false
+var _bite_windup_total: float = 0.36
 var _base_visual_modulate: Color = Color.WHITE
+var _base_anim_scale: Vector2 = Vector2.ONE
+var _afterimage_timer: float = 0.0
+var _hit_anim_playing: bool = false
+var _hit_anim_token: int = 0
+var _active_waves: Array[Node] = []
 
 
 func _ready() -> void:
@@ -106,10 +164,16 @@ func _ready() -> void:
 
 	if anim:
 		_base_visual_modulate = anim.modulate
+		_base_anim_scale = anim.scale
 		_configure_animations()
 		_play_anim(&"idle")
+	BossFx.get_fin_wave_texture(Color(1.0, 0.30, 0.14, 1.0), Color(1.0, 0.92, 0.45, 1.0), 44)
 
 	_init_boss_hud()
+
+
+func _exit_tree() -> void:
+	_cleanup_waves()
 
 
 func _init_boss_hud() -> void:
@@ -132,6 +196,15 @@ func _configure_animations() -> void:
 	for looping in [&"idle", &"walk"]:
 		if frames.has_animation(looping):
 			frames.set_animation_loop(looping, true)
+	BossFx.tune_animation_speeds(anim, {
+		"idle": 5.5,
+		"walk": 8.5,
+		"ready": 8.0,
+		"attack": 10.0,
+		"skill": 10.0,
+		"hit": 10.0,
+		"death": 4.5,
+	})
 
 
 func _physics_process(delta: float) -> void:
@@ -146,8 +219,9 @@ func _physics_process(delta: float) -> void:
 
 	if _damage_lock_timer > 0.0:
 		_damage_lock_timer = maxf(_damage_lock_timer - delta, 0.0)
-	_bite_cd_timer = maxf(_bite_cd_timer - delta, 0.0)
-	_skill_cd_timer = maxf(_skill_cd_timer - delta, 0.0)
+	if current_state == State.CHASE:
+		_bite_cd_timer = maxf(_bite_cd_timer - delta, 0.0)
+		_skill_cd_timer = maxf(_skill_cd_timer - delta, 0.0)
 
 	if player == null or not is_instance_valid(player):
 		player = get_tree().get_first_node_in_group("player")
@@ -188,8 +262,9 @@ func _process_chase(_delta: float) -> void:
 	var dir := to_player.normalized() if dist > 0.001 else Vector2.LEFT
 
 	_face_direction(dir)
-	velocity = dir * (speed * (1.2 if phase == 2 else 1.0))
-	_play_anim(&"walk")
+	velocity = dir * (speed * (1.14 if phase == 2 else 1.0))
+	if not _hit_anim_playing:
+		_play_anim(&"walk")
 
 	if _skill_cd_timer <= 0.0:
 		_start_skill_sequence()
@@ -198,33 +273,54 @@ func _process_chase(_delta: float) -> void:
 
 
 # ============================================================
-# ATTACK: DASH & BITE FORWARD
+# ATTACK: DASH & BITE FORWARD (+ FIN WAVE IN PHASE 2)
 # ============================================================
 
 func _start_bite_windup(dir: Vector2) -> void:
 	current_state = State.BITE_WINDUP
 	_attack_dir = dir.normalized() if dir.length() > 0.001 else Vector2.LEFT
-	_state_timer = bite_windup_time * (0.75 if phase == 2 else 1.0)
-	_bite_cd_timer = bite_cooldown * (0.75 if phase == 2 else 1.0)
+	_bite_windup_total = bite_windup_time * (0.85 if phase == 2 else 1.0)
+	_state_timer = _bite_windup_total
+	_bite_cd_timer = bite_cooldown * (0.82 if phase == 2 else 1.0)
+	_bite_telegraph_active = true
 	velocity = Vector2.ZERO
 	knockback = Vector2.ZERO
 	_face_direction(_attack_dir)
 	_play_anim(&"ready", true)
+	if anim:
+		BossFx.squash_stretch(anim, _base_anim_scale, Vector2(0.86, 1.15), 0.10, 0.16)
+	queue_redraw()
 
 
 func _process_bite_windup(delta: float) -> void:
 	velocity = Vector2.ZERO
-	_state_timer -= delta
+	_state_timer = maxf(_state_timer - delta, 0.0)
+	queue_redraw()
 	if _state_timer <= 0.0:
 		_start_bite_dash()
 
 
 func _start_bite_dash() -> void:
 	current_state = State.BITE_DASH
+	_bite_telegraph_active = false
 	_state_timer = bite_dash_duration
 	_attack_hit_dealt = false
+	_afterimage_timer = 0.0
+	queue_redraw()
 	_face_direction(_attack_dir)
 	_play_anim(&"attack", true)
+
+	if anim:
+		BossFx.squash_stretch(anim, _base_anim_scale, Vector2(1.22, 0.84), 0.06, 0.14)
+	if is_instance_valid(SfxManager):
+		SfxManager.play("shotgun", -10.0, 0.78, 0.92)
+	if is_instance_valid(GameState):
+		GameState.shake_camera(5.5, 0.16)
+	var scene_root := get_tree().current_scene
+	if scene_root:
+		BossFx.spawn_jaw_chomp(scene_root, global_position + _attack_dir * 72.0, _attack_dir, 66.0, Color(1.0, 0.32, 0.18, 1.0))
+	if phase == 2:
+		_spawn_fin_wave(_attack_dir.angle(), 440.0)
 
 	if attack_area:
 		attack_area.position = _attack_dir * 68.0
@@ -232,10 +328,15 @@ func _start_bite_dash() -> void:
 
 
 func _process_bite_dash(delta: float) -> void:
-	velocity = _attack_dir * (bite_dash_speed * (1.2 if phase == 2 else 1.0))
+	velocity = _attack_dir * (bite_dash_speed * (1.14 if phase == 2 else 1.0))
+	_afterimage_timer += delta
+	if _afterimage_timer >= 0.055:
+		_afterimage_timer = 0.0
+		BossFx.spawn_afterimage(anim, Color(1.0, 0.36, 0.20, 0.52), 0.20)
 	_state_timer -= delta
 	if _state_timer <= 0.0:
-		_end_attack_to_recover(0.28 if phase == 2 else 0.35)
+		_bite_cd_timer = bite_cooldown * (0.85 if phase == 2 else 1.0)
+		_end_attack_to_recover(0.32 if phase == 2 else 0.38)
 
 
 # ============================================================
@@ -247,7 +348,7 @@ func _get_active_skill_dash_distance() -> float:
 
 
 func _get_active_skill_dash_speed() -> float:
-	return skill_dash_speed * (1.2 if phase == 2 else 1.0)
+	return skill_dash_speed * (1.12 if phase == 2 else 1.0)
 
 
 func _get_active_skill_dash_width() -> float:
@@ -255,9 +356,9 @@ func _get_active_skill_dash_width() -> float:
 
 
 func _start_skill_sequence() -> void:
-	_skill_cd_timer = skill_cooldown * (0.75 if phase == 2 else 1.0)
+	_skill_cd_timer = skill_cooldown * (0.80 if phase == 2 else 1.0)
 	_skill_dashes_remaining = SKILL_DASH_COUNT_PHASE_2 if phase == 2 else SKILL_DASH_COUNT
-	_begin_next_skill_windup(skill_first_windup * (0.8 if phase == 2 else 1.0))
+	_begin_next_skill_windup(skill_first_windup * (0.85 if phase == 2 else 1.0))
 
 
 func _begin_next_skill_windup(windup_time: float) -> void:
@@ -275,6 +376,8 @@ func _begin_next_skill_windup(windup_time: float) -> void:
 
 	_face_direction(_attack_dir)
 	_play_anim(&"ready", true)
+	if anim:
+		BossFx.squash_stretch(anim, _base_anim_scale, Vector2(0.84, 1.18), 0.12, 0.18)
 	queue_redraw()
 
 
@@ -290,12 +393,19 @@ func _start_skill_dash() -> void:
 	current_state = State.SKILL_DASH
 	_telegraph_active = false
 	_attack_hit_dealt = false
+	_afterimage_timer = 0.0
 	_state_timer = _get_active_skill_dash_distance() / maxf(_get_active_skill_dash_speed(), 1.0)
 	_skill_dashes_remaining -= 1
 	queue_redraw()
 
 	_face_direction(_attack_dir)
 	_play_anim(&"skill", true)
+	if anim:
+		BossFx.squash_stretch(anim, _base_anim_scale, Vector2(1.26, 0.80), 0.06, 0.14)
+	if is_instance_valid(SfxManager):
+		SfxManager.play("bazooka", -10.0, 1.02, 1.16)
+	if is_instance_valid(GameState):
+		GameState.shake_camera(6.5, 0.16)
 
 	if attack_area:
 		attack_area.position = _attack_dir * 68.0
@@ -304,20 +414,81 @@ func _start_skill_dash() -> void:
 
 func _process_skill_dash(delta: float) -> void:
 	velocity = _attack_dir * _get_active_skill_dash_speed()
+	_afterimage_timer += delta
+	if _afterimage_timer >= 0.048:
+		_afterimage_timer = 0.0
+		var tint := Color(1.0, 0.28, 0.16, 0.58) if phase == 2 else Color(1.0, 0.52, 0.25, 0.48)
+		BossFx.spawn_afterimage(anim, tint, 0.22)
 	_state_timer -= delta
 	if _state_timer <= 0.0:
 		if attack_area:
 			attack_area.monitoring = false
 		if _skill_dashes_remaining > 0:
-			_begin_next_skill_windup(skill_chain_windup * (0.75 if phase == 2 else 1.0))
+			_begin_next_skill_windup(skill_chain_windup * (0.90 if phase == 2 else 1.05))
 		else:
-			_end_attack_to_recover(0.55 if phase == 2 else 0.75)
+			_skill_cd_timer = skill_cooldown * (0.80 if phase == 2 else 1.0)
+			_bite_cd_timer = maxf(_bite_cd_timer, 1.2)
+			_trigger_predator_finisher()
+			_end_attack_to_recover(0.75 if phase == 2 else 0.85)
+
+
+func _trigger_predator_finisher() -> void:
+	var scene_root := get_tree().current_scene
+	if scene_root:
+		BossFx.spawn_impact_ring(scene_root, global_position, 175.0 if phase == 2 else 135.0, Color(1.0, 0.34, 0.14, 1.0), 9.0, 0.32)
+	if is_instance_valid(GameState):
+		GameState.shake_camera(10.0, 0.28)
+	if is_instance_valid(SfxManager):
+		SfxManager.play("explosion", -7.0, 0.82, 0.94)
+	if anim:
+		BossFx.squash_stretch(anim, _base_anim_scale, Vector2(1.24, 0.78), 0.06, 0.18)
+
+	# Lepaskan Gelombang Sirip Energi ke arah depan/player (3 di Fase 1, 5 di Fase 2)
+	var base_ang := _attack_dir.angle()
+	if player and is_instance_valid(player):
+		base_ang = global_position.direction_to(player.global_position).angle()
+	var wave_count := 5 if phase == 2 else 3
+	var spread := deg_to_rad(18.0)
+	var half := float(wave_count - 1) * 0.5
+	for i in range(wave_count):
+		var ang := base_ang + (float(i) - half) * spread
+		_spawn_fin_wave(ang, 450.0 if phase == 2 else 390.0)
+
+
+func _spawn_fin_wave(angle: float, wave_speed: float) -> void:
+	var scene_root := get_tree().current_scene
+	if scene_root == null:
+		return
+	for idx in range(_active_waves.size() - 1, -1, -1):
+		if not is_instance_valid(_active_waves[idx]):
+			_active_waves.remove_at(idx)
+	while _active_waves.size() >= MAX_ACTIVE_WAVES:
+		var oldest: Node = _active_waves.pop_front()
+		if is_instance_valid(oldest):
+			oldest.queue_free()
+
+	var wave := SharkFinWave.new()
+	wave.speed = GameState.scale_enemy_speed(wave_speed) if is_instance_valid(GameState) else wave_speed
+	wave.damage = GameState.scale_damage(1) if is_instance_valid(GameState) else 1
+	wave.sprite_texture = BossFx.get_fin_wave_texture(Color(1.0, 0.30, 0.14, 1.0), Color(1.0, 0.92, 0.45, 1.0), 44)
+	scene_root.add_child(wave)
+	wave.global_position = global_position + Vector2.RIGHT.rotated(angle) * 44.0
+	wave.global_rotation = angle
+	_active_waves.append(wave)
+
+
+func _cleanup_waves() -> void:
+	for w in _active_waves:
+		if is_instance_valid(w):
+			w.queue_free()
+	_active_waves.clear()
 
 
 func _end_attack_to_recover(recover_time: float) -> void:
 	current_state = State.RECOVER
 	_state_timer = recover_time
 	_telegraph_active = false
+	_bite_telegraph_active = false
 	velocity = Vector2.ZERO
 	if attack_area:
 		attack_area.monitoring = false
@@ -341,6 +512,8 @@ func _check_contact_damage() -> void:
 		return
 	for body in hit_area.get_overlapping_bodies():
 		if body.is_in_group("player") and body.has_method("take_damage"):
+			if body.get("is_dashing") == true:
+				continue
 			body.take_damage(contact_damage)
 			_damage_lock_timer = damage_cooldown
 			break
@@ -350,6 +523,8 @@ func _on_hit_area_body_entered(body: Node2D) -> void:
 	if _damage_lock_timer > 0.0 or _is_dying or _is_phase_transitioning:
 		return
 	if body.is_in_group("player") and body.has_method("take_damage"):
+		if body.get("is_dashing") == true:
+			return
 		body.take_damage(contact_damage)
 		_damage_lock_timer = damage_cooldown
 
@@ -359,6 +534,8 @@ func _check_attack_overlap() -> void:
 		return
 	for body in attack_area.get_overlapping_bodies():
 		if body.is_in_group("player") and body.has_method("take_damage"):
+			if body.get("is_dashing") == true:
+				continue
 			var dmg := skill_damage if current_state == State.SKILL_DASH else bite_damage
 			body.take_damage(dmg)
 			_attack_hit_dealt = true
@@ -372,6 +549,8 @@ func _on_attack_area_body_entered(body: Node2D) -> void:
 	if current_state != State.BITE_DASH and current_state != State.SKILL_DASH:
 		return
 	if body.is_in_group("player") and body.has_method("take_damage"):
+		if body.get("is_dashing") == true:
+			return
 		var dmg := skill_damage if current_state == State.SKILL_DASH else bite_damage
 		body.take_damage(dmg)
 		_attack_hit_dealt = true
@@ -398,6 +577,19 @@ func take_damage(amount: int) -> void:
 		_enter_phase_two()
 	else:
 		_flash_hit()
+		_play_hit_reaction()
+
+
+func _play_hit_reaction() -> void:
+	if _is_dying or current_state != State.CHASE or anim == null or anim.sprite_frames == null or not anim.sprite_frames.has_animation(&"hit"):
+		return
+	_hit_anim_token += 1
+	var token := _hit_anim_token
+	_hit_anim_playing = true
+	_play_anim(&"hit", true)
+	await get_tree().create_timer(0.24).timeout
+	if is_instance_valid(self) and not _is_dying and token == _hit_anim_token:
+		_hit_anim_playing = false
 
 
 func _enter_phase_two() -> void:
@@ -406,6 +598,7 @@ func _enter_phase_two() -> void:
 	_is_invulnerable = true
 	current_state = State.PHASE_TRANSITION
 	_telegraph_active = false
+	_bite_telegraph_active = false
 	_skill_dashes_remaining = 0
 	velocity = Vector2.ZERO
 	knockback = Vector2.ZERO
@@ -414,7 +607,7 @@ func _enter_phase_two() -> void:
 	queue_redraw()
 
 	if boss_title_label:
-		boss_title_label.text = "%s (PHASE 2)" % boss_title
+		boss_title_label.text = "%s (FASE 2: PREDATOR)" % boss_title
 		boss_title_label.modulate = Color(1.0, 0.55, 0.35, 1.0)
 	BossHudHelper.set_phase2_immune(self, health_bar, true, 125.0, health, max_health)
 
@@ -469,9 +662,11 @@ func die() -> void:
 	_is_dying = true
 	current_state = State.DEAD
 	_telegraph_active = false
+	_bite_telegraph_active = false
 	velocity = Vector2.ZERO
 	knockback = Vector2.ZERO
 	queue_redraw()
+	_cleanup_waves()
 
 	for child in get_children():
 		if child is CollisionShape2D:
@@ -523,6 +718,10 @@ func _play_anim(anim_name: StringName, force_restart: bool = false) -> void:
 # ============================================================
 
 func _draw() -> void:
+	if _bite_telegraph_active and _bite_windup_total > 0.0:
+		var b_prog := clampf(1.0 - (_state_timer / _bite_windup_total), 0.0, 1.0)
+		var b_ang := _attack_dir.angle()
+		draw_arc(Vector2.ZERO, 145.0 * b_prog, b_ang - 0.62, b_ang + 0.62, 18, Color(1.0, 0.32, 0.18, 0.85), 5.0, false)
 	if not _telegraph_active or _current_windup_total <= 0.0:
 		return
 

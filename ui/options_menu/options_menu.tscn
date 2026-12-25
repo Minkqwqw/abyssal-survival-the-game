@@ -79,7 +79,7 @@ theme_override_colors/font_color = Color(0.85, 0.98, 1, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.16, 1)
 theme_override_constants/outline_size = 5
 theme_override_font_sizes/font_size = 32
-text = "OPTIONS"
+text = "PENGATURAN"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -109,7 +109,7 @@ offset_right = 210.0
 offset_bottom = 50.0
 theme_override_colors/font_color = Color(0.78, 0.95, 1, 1)
 theme_override_font_sizes/font_size = 24
-text = "Master Volume"
+text = "Volume Utama"
 vertical_alignment = 1
 
 [node name="MasterSlider" type="HSlider" parent="CenterRoot/PanelFrame/MasterRow"]
@@ -153,7 +153,7 @@ offset_right = 210.0
 offset_bottom = 50.0
 theme_override_colors/font_color = Color(0.78, 0.95, 1, 1)
 theme_override_font_sizes/font_size = 24
-text = "Music Volume"
+text = "Volume Musik"
 vertical_alignment = 1
 
 [node name="MusicSlider" type="HSlider" parent="CenterRoot/PanelFrame/MusicRow"]
@@ -197,7 +197,7 @@ offset_right = 210.0
 offset_bottom = 50.0
 theme_override_colors/font_color = Color(0.78, 0.95, 1, 1)
 theme_override_font_sizes/font_size = 24
-text = "SFX Volume"
+text = "Volume SFX"
 vertical_alignment = 1
 
 [node name="SfxSlider" type="HSlider" parent="CenterRoot/PanelFrame/SfxRow"]
@@ -241,7 +241,7 @@ offset_right = 210.0
 offset_bottom = 52.0
 theme_override_colors/font_color = Color(0.78, 0.95, 1, 1)
 theme_override_font_sizes/font_size = 24
-text = "Fullscreen Mode"
+text = "Layar Penuh"
 vertical_alignment = 1
 
 [node name="FullscreenCheck" type="TextureButton" parent="CenterRoot/PanelFrame/ToggleRow"]
@@ -293,7 +293,7 @@ offset_right = 210.0
 offset_bottom = 54.0
 theme_override_colors/font_color = Color(0.78, 0.95, 1, 1)
 theme_override_font_sizes/font_size = 24
-text = "Menu Artwork"
+text = "Tema Latar Menu"
 vertical_alignment = 1
 
 [node name="ThemePrevButton" type="TextureButton" parent="CenterRoot/PanelFrame/ThemeRow"]
@@ -316,7 +316,7 @@ offset_right = 574.0
 offset_bottom = 54.0
 theme_override_colors/font_color = Color(0.55, 0.98, 1, 1)
 theme_override_font_sizes/font_size = 22
-text = "Theme 1: Kraken Abyss"
+text = "Tema 1: Kraken Abyss"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -362,6 +362,6 @@ theme_override_colors/font_color = Color(0.9, 0.96, 1, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.15, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 21
-text = "RESET PROGRESS"
+text = "RESET PROGRES"
 horizontal_alignment = 1
 vertical_alignment = 1

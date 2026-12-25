@@ -128,10 +128,8 @@ func _on_boss_child_died() -> void:
 	# Cari apakah masih ada bos yang hidup di encounter
 	for boss in _active_bosses:
 		if is_instance_valid(boss) and not boss._is_dying:
-			# Mode Enraged untuk bos yang masih bertahan hidup
-			boss.speed *= 1.2
-			if boss.anim:
-				boss.anim.modulate = Color(1.3, 0.8, 0.8, 1.0)
+			if boss.has_method("trigger_enrage"):
+				boss.trigger_enrage()
 
 	# Jika semua bos sudah dikalahkan -> selesaikan encounter
 	if _defeated_bosses >= _total_bosses:

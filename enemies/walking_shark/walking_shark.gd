@@ -283,6 +283,7 @@ func die() -> void:
 		await anim.animation_finished
 
 	if is_instance_valid(self):
+		_spawn_death_fx()
 		queue_free()
 
 

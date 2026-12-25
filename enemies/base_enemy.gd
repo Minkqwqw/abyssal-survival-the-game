@@ -30,6 +30,52 @@ var _grace_active: bool = false
 var _hp_bar_node: Node2D = null
 
 
+class EnemyDeathVFX extends Node2D:
+	var tint: Color = Color(0.45, 0.95, 1.0, 1.0)
+	var _elapsed: float = 0.0
+	var _duration: float = 0.42
+	var _particles: Array[Dictionary] = []
+
+	func _ready() -> void:
+		z_index = 15
+		for i in range(10):
+			var ang := (TAU * float(i) / 10.0) + randf_range(-0.28, 0.28)
+			var spd := randf_range(75.0, 185.0)
+			var sz := randf_range(3.5, 8.0)
+			_particles.append({
+				"vel": Vector2(cos(ang), sin(ang)) * spd,
+				"size": sz,
+				"is_bubble": (i % 3 == 0),
+			})
+
+	func _process(delta: float) -> void:
+		_elapsed += delta
+		if _elapsed >= _duration:
+			queue_free()
+			return
+		queue_redraw()
+
+	func _draw() -> void:
+		var t := clampf(_elapsed / _duration, 0.0, 1.0)
+		var ease_out := 1.0 - pow(1.0 - t, 2.0)
+		var alpha := 1.0 - t
+
+		# Gelombang pecah (death pop ring)
+		var ring_r := lerpf(10.0, 56.0, ease_out)
+		draw_circle(Vector2.ZERO, ring_r * 0.55, Color(tint.r, tint.g, tint.b, 0.24 * alpha))
+		draw_arc(Vector2.ZERO, ring_r, 0.0, TAU, 28, Color(tint.r, tint.g, tint.b, 0.85 * alpha), 3.0 * (1.0 - t * 0.6), true)
+
+		# Percikan partikel & gelembung laut
+		for p in _particles:
+			var vel: Vector2 = p["vel"]
+			var pos := vel * (_duration * 0.72 * ease_out)
+			var sz := float(p["size"]) * (1.0 - t * 0.55)
+			if bool(p["is_bubble"]):
+				draw_arc(pos, sz, 0.0, TAU, 12, Color(0.85, 0.98, 1.0, 0.90 * alpha), 1.8, true)
+			else:
+				draw_circle(pos, sz, Color(tint.r, tint.g, tint.b, 0.90 * alpha))
+
+
 class EnemyHealthBar extends Node2D:
 	var owner_enemy: BaseEnemy = null
 	var bar_width: float = 52.0
@@ -233,7 +279,22 @@ func _flash() -> void:
 		sprite.modulate = Color.WHITE
 
 
+func _spawn_death_fx() -> void:
+	if is_instance_valid(SfxManager):
+		SfxManager.play("enemy_death", -11.0, 0.88, 1.14, 45)
+	var scene_root := get_tree().current_scene if get_tree() else null
+	if scene_root:
+		var vfx := EnemyDeathVFX.new()
+		vfx.global_position = global_position
+		if sprite and sprite.modulate != Color.WHITE:
+			vfx.tint = sprite.modulate
+		else:
+			vfx.tint = Color(0.42, 0.94, 1.0, 1.0)
+		scene_root.add_child(vfx)
+
+
 func die() -> void:
+	_spawn_death_fx()
 	if is_instance_valid(GameState) and currency_reward > 0:
 		GameState.add_currency(currency_reward)
 	queue_free()

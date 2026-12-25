@@ -3,8 +3,8 @@ extends CanvasLayer
 signal menu_closed
 
 const THEME_NAMES: Array[String] = [
-	"Theme 1: Kraken Abyss",
-	"Theme 2: Trench Canyon"
+	"Tema 1: Kraken Abyss",
+	"Tema 2: Trench Canyon"
 ]
 
 @onready var tex_unchecked: Texture2D = preload("res://ui/main_menu/assets/checkbox_unchecked.png")
@@ -82,7 +82,7 @@ func _sync_from_managers() -> void:
 		reset_save_btn.disabled = not has_active_slot
 		reset_save_btn.modulate = Color.WHITE if has_active_slot else Color(0.55, 0.60, 0.66, 0.55)
 	if reset_btn_label and not _confirming_reset:
-		reset_btn_label.text = "RESET SLOT %d" % SaveManager.active_slot if has_active_slot else "NO ACTIVE SLOT"
+		reset_btn_label.text = "RESET SLOT %d" % SaveManager.active_slot if has_active_slot else "TIDAK ADA SLOT AKTIF"
 		reset_btn_label.modulate = Color.WHITE
 
 
@@ -147,7 +147,7 @@ func _on_reset_save_pressed() -> void:
 	if not _confirming_reset:
 		_confirming_reset = true
 		if reset_btn_label:
-			reset_btn_label.text = "CONFIRM RESET?"
+			reset_btn_label.text = "KONFIRMASI RESET?"
 			reset_btn_label.modulate = Color(1.0, 0.55, 0.55, 1.0)
 		return
 
@@ -155,7 +155,7 @@ func _on_reset_save_pressed() -> void:
 	if is_instance_valid(StageManager):
 		StageManager.reset_progress()
 	if reset_btn_label:
-		reset_btn_label.text = "PROGRESS RESET!"
+		reset_btn_label.text = "PROGRES DIRESET!"
 		reset_btn_label.modulate = Color(0.55, 1.0, 0.85, 1.0)
 
 

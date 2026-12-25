@@ -12,6 +12,7 @@ extends Node2D
 # ============================================================
 
 signal stage_cleared
+signal enemy_count_changed(remaining: int, total: int)
 
 # --- Sistem BARU: array paralel scene + jumlah ---
 @export var enemy_scene_list: Array[PackedScene] = []
@@ -49,6 +50,7 @@ signal stage_cleared
 
 # Internal state
 var _spawn_queue: Array[PackedScene] = []
+var _total_enemies: int = 0
 var _alive_enemies: int = 0
 var _spawn_timer: float = 0.0
 var _current_spawn_delay: float = 7.0
@@ -110,11 +112,44 @@ func _on_arena_entered() -> void:
 	_build_spawn_queue()
 
 	if _spawn_queue.is_empty():
+		_emit_enemy_count()
 		_finish_stage()
 		return
 
 	# Spawn awal dibuat lebih jauh dari player + grace period agar player tidak langsung terkena damage
 	_spawn_batch(initial_spawn_count, reinforce_grace_period, initial_min_distance_from_player)
+	_emit_enemy_count()
+
+
+func _calculate_configured_total() -> int:
+	if not enemy_scene_list.is_empty():
+		var sum := 0
+		for i: int in range(enemy_scene_list.size()):
+			var sc: PackedScene = enemy_scene_list[i]
+			var cnt: int = enemy_count_list[i] if i < enemy_count_list.size() else 0
+			if sc != null and cnt > 0:
+				sum += cnt
+		return sum
+	var total: int = maxi(enemy_count, max_enemies)
+	return total if (total > 0 and enemy_scene != null) else 0
+
+
+func get_total_enemies() -> int:
+	if _total_enemies > 0:
+		return _total_enemies
+	return _calculate_configured_total()
+
+
+func get_remaining_enemies() -> int:
+	if _stage_done:
+		return 0
+	if not _combat_started:
+		return get_total_enemies()
+	return maxi(0, _alive_enemies + _spawn_queue.size())
+
+
+func _emit_enemy_count() -> void:
+	enemy_count_changed.emit(get_remaining_enemies(), get_total_enemies())
 
 
 # ============================================================
@@ -151,6 +186,7 @@ func _build_spawn_queue() -> void:
 
 	# Acak urutan spawn agar campuran musuh tiap batch bervariasi
 	_spawn_queue.shuffle()
+	_total_enemies = _spawn_queue.size()
 
 
 # ============================================================
@@ -289,6 +325,7 @@ func _on_enemy_removed(enemy: Node) -> void:
 		return
 
 	_alive_enemies = maxi(0, _alive_enemies - 1)
+	_emit_enemy_count()
 
 	if _alive_enemies <= 0:
 		if _spawn_queue.is_empty():
@@ -315,4 +352,5 @@ func _finish_stage() -> void:
 	if _stage_done or _shutting_down:
 		return
 	_stage_done = true
+	_emit_enemy_count()
 	stage_cleared.emit()

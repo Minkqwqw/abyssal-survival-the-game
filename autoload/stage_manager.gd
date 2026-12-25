@@ -360,6 +360,9 @@ func load_stage(stage_id: int) -> void:
 
 	current_stage_id = stage_id
 
+	if is_instance_valid(GameState) and GameState.has_method("auto_reload_all_weapons_mag"):
+		GameState.auto_reload_all_weapons_mag()
+
 	get_tree().call_deferred(
 		"change_scene_to_file",
 		target_scene
@@ -378,6 +381,9 @@ func change_stage(stage_path: String) -> void:
 	if not ResourceLoader.exists(stage_path):
 		push_error("Scene tidak ditemukan: %s" % stage_path)
 		return
+
+	if is_instance_valid(GameState) and GameState.has_method("auto_reload_all_weapons_mag"):
+		GameState.auto_reload_all_weapons_mag()
 
 	get_tree().call_deferred(
 		"change_scene_to_file",
