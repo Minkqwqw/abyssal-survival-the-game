@@ -68,10 +68,10 @@ func _process(delta: float) -> void:
 		progress_bar.value = progress * 100.0
 	if depth_label:
 		var depth_meters := int(lerpf(120.0, 860.0, progress))
-		depth_label.text = "ABYSSAL LAB LIFT  |  DEPTH: -%d m" % depth_meters
+		depth_label.text = "LIFT LAB ABISAL  |  KEDALAMAN: -%d m" % depth_meters
 	if status_label:
 		var dots := ".".repeat(1 + (int(_elapsed * 3.0) % 3))
-		status_label.text = "DESCENDING TO SECTOR SELECTOR%s   ([SPACE / E] Skip)" % dots
+		status_label.text = "TURUN MENUJU PEMILIHAN SEKTOR%s   ([SPACE / E] Lewati)" % dots
 
 	if _elapsed >= loading_duration:
 		_finish_descent()

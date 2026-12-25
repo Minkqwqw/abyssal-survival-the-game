@@ -1,0 +1,271 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/victory_screen/victory_screen.gd" id="1_victory_script"]
+[ext_resource type="Texture2D" path="res://ui/main_menu/assets/main_menu_bg_1.png" id="2_bg_1"]
+[ext_resource type="Texture2D" path="res://ui/main_menu/assets/main_menu_bg_2.png" id="3_bg_2"]
+[ext_resource type="Texture2D" path="res://ui/main_menu/assets/btn_normal.png" id="4_btn_norm"]
+[ext_resource type="Texture2D" path="res://ui/main_menu/assets/btn_hover.png" id="5_btn_hov"]
+[ext_resource type="Texture2D" path="res://ui/main_menu/assets/btn_pressed.png" id="6_btn_prs"]
+[ext_resource type="AudioStream" path="res://ui/main_menu/bgm_main_menu.ogg" id="7_victory_bgm"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_placeholder_box"]
+bg_color = Color(0.02, 0.06, 0.11, 0.92)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(1, 0.82, 0.34, 0.78)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+content_margin_left = 36.0
+content_margin_top = 28.0
+content_margin_right = 36.0
+content_margin_bottom = 28.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_summary_box"]
+bg_color = Color(0.025, 0.055, 0.1, 0.92)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.3, 0.85, 0.95, 0.65)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+content_margin_left = 24.0
+content_margin_top = 16.0
+content_margin_right = 24.0
+content_margin_bottom = 16.0
+
+[node name="VictoryScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_victory_script")
+
+[node name="BgPrimary" type="TextureRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2_bg_1")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="BgSecondary" type="TextureRect" parent="."]
+modulate = Color(1, 1, 1, 0)
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("3_bg_2")
+expand_mode = 1
+stretch_mode = 6
+
+[node name="DimOverlay" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.01, 0.04, 0.08, 0.72)
+
+[node name="MainFrame" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -640.0
+offset_top = -410.0
+offset_right = 640.0
+offset_bottom = 410.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="FrameFill" type="ColorRect" parent="MainFrame"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.03, 0.075, 0.14, 0.95)
+
+[node name="FrameBorder" type="Line2D" parent="MainFrame"]
+points = PackedVector2Array(0, 0, 1280, 0, 1280, 820, 0, 820)
+closed = true
+width = 3.0
+default_color = Color(0.38, 0.96, 0.88, 0.9)
+
+[node name="PlaceholderBadge" type="Label" parent="MainFrame"]
+layout_mode = 0
+offset_left = 40.0
+offset_top = 24.0
+offset_right = 1240.0
+offset_bottom = 52.0
+theme_override_colors/font_color = Color(1, 0.86, 0.42, 0.95)
+theme_override_font_sizes/font_size = 18
+text = "[ PLACEHOLDER — ENDING / VICTORY SCREEN DALAM PENGERJAAN TIM ]"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="TitleLabel" type="Label" parent="MainFrame"]
+layout_mode = 0
+offset_left = 40.0
+offset_top = 56.0
+offset_right = 1240.0
+offset_bottom = 132.0
+theme_override_colors/font_color = Color(0.55, 1, 0.92, 1)
+theme_override_colors/font_outline_color = Color(0.01, 0.08, 0.14, 1)
+theme_override_constants/outline_size = 7
+theme_override_font_sizes/font_size = 58
+text = "EKSPEDISI SELESAI"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SubtitleLabel" type="Label" parent="MainFrame"]
+layout_mode = 0
+offset_left = 60.0
+offset_top = 136.0
+offset_right = 1220.0
+offset_bottom = 172.0
+theme_override_colors/font_color = Color(0.84, 0.96, 1, 0.96)
+theme_override_font_sizes/font_size = 22
+text = "Seluruh 5 Sektor Kedalaman Abisal (-2,000m) Berhasil Ditaklukkan  •  [NORMAL]"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="EndingPlaceholderBox" type="PanelContainer" parent="MainFrame"]
+layout_mode = 0
+offset_left = 80.0
+offset_top = 196.0
+offset_right = 1200.0
+offset_bottom = 504.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_placeholder_box")
+
+[node name="PlaceholderContent" type="VBoxContainer" parent="MainFrame/EndingPlaceholderBox"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="EndingHeading" type="Label" parent="MainFrame/EndingPlaceholderBox/PlaceholderContent"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.88, 0.48, 1)
+theme_override_font_sizes/font_size = 28
+text = "— AREA CUTSCENE / ILUSTRASI ENDING —"
+horizontal_alignment = 1
+
+[node name="EndingBody" type="Label" parent="MainFrame/EndingPlaceholderBox/PlaceholderContent"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 0.93, 0.99, 0.95)
+theme_override_font_sizes/font_size = 20
+text = "Kamu berhasil menembus Breached Abyssal Core di kedalaman -2,000m dan mengamankan anomali terakhir di palung hadal.
+
+Slot ini disiapkan sebagai placeholder sementara untuk cutscene, cerita penutup, dan credits ending final yang sedang dikerjakan oleh tim."
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="SummaryBox" type="PanelContainer" parent="MainFrame"]
+layout_mode = 0
+offset_left = 80.0
+offset_top = 528.0
+offset_right = 1200.0
+offset_bottom = 640.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_summary_box")
+
+[node name="SummaryLabel" type="Label" parent="MainFrame/SummaryBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.97, 1, 0.98)
+theme_override_font_sizes/font_size = 21
+text = "Save: Slot 1    |    Kesulitan: NORMAL    |    Waktu Level 5: 00:00
+Abyssal Pearls Tersimpan: 0    |    Senjata Dimiliki: 1 / 6    |    Battle Gear: 0 / 4"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="ButtonsRow" type="HBoxContainer" parent="MainFrame"]
+layout_mode = 0
+offset_left = 80.0
+offset_top = 672.0
+offset_right = 1200.0
+offset_bottom = 782.0
+theme_override_constants/separation = 36
+alignment = 1
+
+[node name="LobbyButton" type="TextureButton" parent="MainFrame/ButtonsRow"]
+custom_minimum_size = Vector2(360, 96)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+texture_normal = ExtResource("4_btn_norm")
+texture_pressed = ExtResource("6_btn_prs")
+texture_hover = ExtResource("5_btn_hov")
+ignore_texture_size = true
+stretch_mode = 0
+
+[node name="BtnLabel" type="Label" parent="MainFrame/ButtonsRow/LobbyButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.88, 1, 0.94, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.14, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 24
+text = "KEMBALI KE LOBBY"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="MainMenuButton" type="TextureButton" parent="MainFrame/ButtonsRow"]
+custom_minimum_size = Vector2(360, 96)
+layout_mode = 2
+mouse_default_cursor_shape = 2
+texture_normal = ExtResource("4_btn_norm")
+texture_pressed = ExtResource("6_btn_prs")
+texture_hover = ExtResource("5_btn_hov")
+ignore_texture_size = true
+stretch_mode = 0
+
+[node name="BtnLabel" type="Label" parent="MainFrame/ButtonsRow/MainMenuButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.06, 0.14, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 24
+text = "MENU UTAMA"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="FadeRect" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0, 0, 0, 0)
+
+[node name="VictoryBGM" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("7_victory_bgm")
+volume_db = -14.0
+bus = &"Music"

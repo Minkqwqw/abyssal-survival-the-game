@@ -13,6 +13,7 @@ func _ready() -> void:
 	# Pastikan peluru boss berada di layer EnemyAttack (layer 5) dan mendeteksi dinding (layer 1) serta Player (layer 2)
 	collision_layer = 16
 	collision_mask = 3
+	monitorable = false
 	body_entered.connect(_on_body_entered)
 	get_tree().create_timer(lifetime).timeout.connect(queue_free)
 
@@ -31,6 +32,8 @@ func set_visual_mode(mode: String) -> void:
 
 func _physics_process(delta: float) -> void:
 	position += Vector2.RIGHT.rotated(rotation) * speed * delta
+	if global_position.x < -960.0 or global_position.x > 960.0 or global_position.y < -520.0 or global_position.y > 560.0:
+		queue_free()
 
 
 func _on_body_entered(body: Node2D) -> void:
@@ -38,6 +41,8 @@ func _on_body_entered(body: Node2D) -> void:
 		return
 
 	if body.is_in_group("player") and body.has_method("take_damage"):
+		if body.get("is_dashing") == true:
+			return
 		body.take_damage(damage)
 		queue_free()
 		return

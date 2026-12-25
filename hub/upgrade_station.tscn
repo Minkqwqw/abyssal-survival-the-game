@@ -3,7 +3,7 @@
 [ext_resource type="Script" uid="uid://c171258u4py0t" path="res://hub/upgrade_station.gd" id="1_upgrade_station"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_station"]
-size = Vector2(210, 140)
+size = Vector2(360, 200)
 
 [node name="UpgradeStation" type="Area2D" unique_id=1916351732]
 collision_layer = 0
@@ -11,11 +11,17 @@ collision_mask = 2
 script = ExtResource("1_upgrade_station")
 
 [node name="StationBase" type="ColorRect" parent="." unique_id=854126353]
+visible = false
 offset_left = -85.0
 offset_top = -55.0
 offset_right = 85.0
 offset_bottom = 55.0
 color = Color(0.45, 0.35, 0.95, 0.08)
+
+[node name="TechPulseGlow" type="Polygon2D" parent="."]
+position = Vector2(-20, -82)
+color = Color(0.42, 0.65, 1, 0.14)
+polygon = PackedVector2Array(-92, -32, 92, -32, 102, 34, -102, 34)
 
 [node name="StationGlow" type="ColorRect" parent="." unique_id=1309170140]
 visible = false
@@ -33,24 +39,31 @@ width = 2.0
 default_color = Color(0.75, 0.65, 1, 0.55)
 
 [node name="TitleLabel" type="Label" parent="." unique_id=474174304]
-visible = false
-modulate = Color(0.88, 0.82, 1, 0.95)
-offset_left = -110.0
-offset_top = -155.0
-offset_right = 110.0
-offset_bottom = -127.0
-text = "UPGRADE STATION"
+z_index = 5
+modulate = Color(0.68, 0.90, 1, 0.95)
+offset_left = -180.0
+offset_top = -410.0
+offset_right = 160.0
+offset_bottom = -378.0
+theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.12, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 20
+text = "TECH UPGRADE BAY"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="PromptLabel" type="Label" parent="." unique_id=1146253726]
 visible = false
-modulate = Color(1, 0.95, 0.55, 1)
-offset_left = -115.0
-offset_top = 64.0
-offset_right = 115.0
-offset_bottom = 92.0
-text = "[E] Open Upgrades"
+z_index = 6
+modulate = Color(0.62, 0.95, 1, 1)
+offset_left = -180.0
+offset_top = 86.0
+offset_right = 180.0
+offset_bottom = 122.0
+theme_override_colors/font_outline_color = Color(0.02, 0.05, 0.1, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 20
+text = "[E] Buka Upgrade Station"
 horizontal_alignment = 1
 vertical_alignment = 1
 

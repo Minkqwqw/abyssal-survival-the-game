@@ -10,9 +10,11 @@ const TOTAL_STAGES: int = 3
 const SAVE_PATH: String = "user://save_data.cfg"
 
 const MAIN_MENU_SCENE_PATH: String = "res://ui/main_menu/main_menu.tscn"
+const SAVE_SLOT_SCENE_PATH: String = "res://ui/save_slot_menu/save_slot_menu.tscn"
 const LOBBY_SCENE_PATH: String = "res://hub/hub.tscn"
 const ELEVATOR_SCENE_PATH: String = "res://ui/elevator_loading/elevator_loading.tscn"
 const STAGE_SELECTOR_SCENE_PATH: String = "res://ui/stage_selector/stage_selector.tscn"
+const VICTORY_SCENE_PATH: String = "res://ui/victory_screen/victory_screen.tscn"
 
 
 # ============================================================
@@ -67,11 +69,11 @@ const LEVEL_DATA_PATHS: Dictionary = {
 }
 
 const LEVEL_NAMES: Dictionary = {
-	1: "Level 1: Toxic Shallows",
+	1: "Level 1: Sunken Bio-Lab",
 	2: "Level 2: Crimson Reef",
-	3: "Level 3: The Deep Abyss",
-	4: "Level 4: Hydrothermal Vents",
-	5: "Level 5: Hadal Trench",
+	3: "Level 3: Amethyst Cavern",
+	4: "Level 4: Biohazard Dump",
+	5: "Level 5: Breached Abyssal Core",
 }
 
 const LEVEL_DEPTHS: Dictionary = {
@@ -93,6 +95,7 @@ var current_level_id: int = 1
 var max_unlocked_stage: int = 1
 var current_stage_id: int = 0
 var run_elapsed_seconds: float = 0.0
+var last_completed_run_seconds: float = 0.0
 
 
 # ============================================================
@@ -221,6 +224,20 @@ func open_main_menu() -> void:
 	)
 
 
+func open_save_slot_menu() -> void:
+	current_stage_id = 0
+	run_elapsed_seconds = 0.0
+
+	if is_instance_valid(GameState):
+		GameState.player_current_health = -1
+
+	get_tree().paused = false
+	get_tree().call_deferred(
+		"change_scene_to_file",
+		SAVE_SLOT_SCENE_PATH
+	)
+
+
 func open_elevator_loading() -> void:
 	current_stage_id = 0
 	run_elapsed_seconds = 0.0
@@ -241,6 +258,24 @@ func open_stage_selector() -> void:
 		"change_scene_to_file",
 		STAGE_SELECTOR_SCENE_PATH
 	)
+
+
+func open_victory_screen() -> void:
+	last_completed_run_seconds = run_elapsed_seconds
+	current_stage_id = 0
+	run_elapsed_seconds = 0.0
+
+	if is_instance_valid(GameState):
+		GameState.player_current_health = -1
+
+	get_tree().paused = false
+	if ResourceLoader.exists(VICTORY_SCENE_PATH):
+		get_tree().call_deferred(
+			"change_scene_to_file",
+			VICTORY_SCENE_PATH
+		)
+	else:
+		return_to_lobby()
 
 
 # ============================================================
@@ -267,7 +302,10 @@ func start_level(level_id: int) -> void:
 
 	if is_instance_valid(GameState):
 		GameState.current_floor = current_level_id
+		GameState.player_current_health = -1
+		GameState.reset_weapon_combat_state()
 
+	get_tree().paused = false
 	save_progress()
 
 	get_tree().call_deferred(
@@ -294,8 +332,10 @@ func complete_stage(stage_id: int) -> void:
 		# Seluruh 3 stage dalam level telah selesai.
 		if current_level_id < TOTAL_LEVELS:
 			unlock_level(current_level_id + 1)
-
-		return_to_lobby()
+			return_to_lobby()
+		else:
+			save_progress()
+			open_victory_screen()
 
 
 # ============================================================
@@ -320,6 +360,9 @@ func load_stage(stage_id: int) -> void:
 
 	current_stage_id = stage_id
 
+	if is_instance_valid(GameState) and GameState.has_method("auto_reload_all_weapons_mag"):
+		GameState.auto_reload_all_weapons_mag()
+
 	get_tree().call_deferred(
 		"change_scene_to_file",
 		target_scene
@@ -339,6 +382,9 @@ func change_stage(stage_path: String) -> void:
 		push_error("Scene tidak ditemukan: %s" % stage_path)
 		return
 
+	if is_instance_valid(GameState) and GameState.has_method("auto_reload_all_weapons_mag"):
+		GameState.auto_reload_all_weapons_mag()
+
 	get_tree().call_deferred(
 		"change_scene_to_file",
 		stage_path
@@ -355,6 +401,7 @@ func return_to_lobby() -> void:
 
 	if is_instance_valid(GameState):
 		GameState.player_current_health = -1
+		GameState.reset_weapon_combat_state()
 
 	get_tree().paused = false
 
@@ -406,32 +453,6 @@ func get_floor_data(level_id: int) -> Resource:
 func save_progress() -> void:
 	if is_instance_valid(SaveManager):
 		SaveManager.save_game()
-		return
-
-	var config := ConfigFile.new()
-
-	config.set_value(
-		"progression",
-		"max_unlocked_stage",
-		max_unlocked_stage
-	)
-
-	config.set_value(
-		"progression",
-		"max_unlocked_level",
-		max_unlocked_level
-	)
-
-	config.set_value(
-		"progression",
-		"current_level_id",
-		current_level_id
-	)
-
-	var error := config.save(SAVE_PATH)
-
-	if error != OK:
-		push_error("Gagal menyimpan progress! Error: %s" % error_string(error))
 
 
 # ============================================================
@@ -439,64 +460,13 @@ func save_progress() -> void:
 # ============================================================
 
 func load_progress() -> void:
-	var config := ConfigFile.new()
+	if is_instance_valid(SaveManager) and SaveManager.active_slot >= 1 and SaveManager.slot_exists(SaveManager.active_slot):
+		SaveManager.load_slot(SaveManager.active_slot)
+		return
 
-	if config.load(SAVE_PATH) == OK:
-		max_unlocked_stage = clampi(
-			int(
-				config.get_value(
-					"progression",
-					"max_unlocked_stage",
-					1
-				)
-			),
-			1,
-			TOTAL_STAGES
-		)
-
-		# Kompatibilitas dengan data save versi sebelumnya.
-		var saved_floors := int(
-			config.get_value(
-				"progression",
-				"unlocked_floors",
-				1
-			)
-		)
-
-		var saved_levels := int(
-			config.get_value(
-				"progression",
-				"max_unlocked_level",
-				saved_floors
-			)
-		)
-
-		max_unlocked_level = clampi(
-			maxi(saved_floors, saved_levels),
-			1,
-			TOTAL_LEVELS
-		)
-
-		current_level_id = clampi(
-			int(
-				config.get_value(
-					"progression",
-					"current_level_id",
-					config.get_value(
-						"progression",
-						"current_floor",
-						1
-					)
-				)
-			),
-			1,
-			TOTAL_LEVELS
-		)
-
-	else:
-		max_unlocked_stage = 1
-		max_unlocked_level = 1
-		current_level_id = 1
+	max_unlocked_stage = 1
+	max_unlocked_level = 1
+	current_level_id = 1
 
 	if is_instance_valid(GameState):
 		GameState.unlocked_floors = max_unlocked_level
@@ -515,7 +485,7 @@ func reset_progress() -> void:
 	run_elapsed_seconds = 0.0
 
 	if is_instance_valid(GameState):
-		GameState.reset_state()
+		GameState.reset_state(false)
 
 	save_progress()
 

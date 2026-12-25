@@ -1,18 +1,18 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" uid="uid://0b6slkbhdayj" path="res://stages/base_stage.tscn" id="1_base"]
-[ext_resource type="Texture2D" uid="uid://bxcn7lk77sbpb" path="res://stages/floors/floor_3/stage 3(1).jpg" id="2_maptex"]
-[ext_resource type="PackedScene" uid="uid://sqjadr2pt7ky" path="res://enemies/jellyfish/jellyfishblue.tscn" id="3_jelly"]
+[ext_resource type="Texture2D" uid="uid://bxcn7lk77sbpb" path="res://stages/floors/floor_3/floor_3_stage_3_map.jpg" id="2_maptex"]
+[ext_resource type="PackedScene" uid="uid://sqjadr2pt7ky" path="res://enemies/jellyfish/jellyfish_blue.tscn" id="3_jelly"]
 [ext_resource type="PackedScene" path="res://bosses/anglerfish_boss/anglerfish_boss.tscn" id="4_boss"]
 [ext_resource type="PackedScene" uid="uid://c8d2darkn3ss0" path="res://stages/floors/floor_3/floor_darkness.tscn" id="5_dark"]
 [ext_resource type="PackedScene" uid="uid://bugimt0k2a80r" path="res://enemies/anglerfish/anglerfish.tscn" id="6_angler"]
 [ext_resource type="PackedScene" uid="uid://u4ihw5astl2w" path="res://enemies/crab/crab.tscn" id="7_crab"]
-[ext_resource type="PackedScene" uid="uid://bdr0s2pd10c5p" path="res://enemies/jellyfish/jellyfishred.tscn" id="8_jellyred"]
+[ext_resource type="PackedScene" uid="uid://bdr0s2pd10c5p" path="res://enemies/jellyfish/jellyfish_red.tscn" id="8_jellyred"]
 
 [node name="Level3_Stage3" node_paths=PackedStringArray("boss_spawn_point") instance=ExtResource("1_base")]
 level_id_override = 3
 stage_id = 3
-stage_title = "Level 3 - Stage 3: Abyssal Leviathan Sanctum"
+stage_title = "Level 3 - Stage 3: Amethyst Geode Sanctum"
 background_color = Color(0.04, 0.02, 0.07, 1)
 arena_floor_color = Color(0.08, 0.06, 0.14, 1)
 border_color = Color(0.65, 0.35, 0.95, 1)
@@ -21,36 +21,37 @@ boss_scene = ExtResource("4_boss")
 boss_spawn_point = NodePath("BossSpawnPoint")
 
 [node name="MapSprite" parent="MapEnvironment" index="0"]
-scale = Vector2(0.8, 0.8)
+scale = Vector2(1.08, 1.08)
 texture = ExtResource("2_maptex")
 
 [node name="WallColliderRight" parent="MapBounds" index="4"]
-polygon = PackedVector2Array(0, -425, 90, -425, 90, -405, 480, -395, 735, -180, 735, 195, 465, 475, 105, 475, 105, 560, 0, 560, 0, 680, 1180, 680, 1180, -680, 0, -680)
+polygon = PackedVector2Array(0, -573.75, 121.5, -573.75, 121.5, -546.75, 648, -533.25, 992.25, -243, 992.25, 263.25, 627.75, 641.25, 141.75, 641.25, 141.75, 756, 0, 756, 0, 918, 1593, 918, 1593, -918, 0, -918)
 
 [node name="WallColliderLeft" parent="MapBounds" index="5"]
-polygon = PackedVector2Array(0, 560, -105, 560, -105, 475, -465, 475, -735, 195, -735, -180, -480, -395, -90, -405, -90, -425, 0, -425, 0, -680, -1180, -680, -1180, 680, 0, 680)
+polygon = PackedVector2Array(0, 756, -141.75, 756, -141.75, 641.25, -627.75, 641.25, -992.25, 263.25, -992.25, -243, -648, -533.25, -121.5, -546.75, -121.5, -573.75, 0, -573.75, 0, -918, -1593, -918, -1593, 918, 0, 918)
 
 [node name="BoundsOutline" parent="MapBounds" index="6"]
-points = PackedVector2Array(0, -425, 90, -425, 90, -405, 480, -395, 735, -180, 735, 195, 465, 475, 105, 475, 105, 560, 0, 560, -105, 560, -105, 475, -465, 475, -735, 195, -735, -180, -480, -395, -90, -405, -90, -425)
+points = PackedVector2Array(0, -573.75, 121.5, -573.75, 121.5, -546.75, 648, -533.25, 992.25, -243, 992.25, 263.25, 627.75, 641.25, 141.75, 641.25, 141.75, 756, 0, 756, -141.75, 756, -141.75, 641.25, -627.75, 641.25, -992.25, 263.25, -992.25, -243, -648, -533.25, -121.5, -546.75, -121.5, -573.75)
 default_color = Color(0.65, 0.35, 0.95, 1)
 
 [node name="BossSpawnPoint" type="Marker2D" parent="." index="4"]
-position = Vector2(0, -120)
+position = Vector2(0, -162)
 
 [node name="SpawnPoint" parent="." index="5"]
-position = Vector2(0, 515)
+position = Vector2(0, 695.25)
 
 [node name="ExitPortal" parent="." index="6"]
-position = Vector2(0, -398)
+position = Vector2(0, -658.8)
 target_stage_id = 3
-custom_title = "COMPLETE LEVEL (LOBBY)"
+custom_title = "SELESAI LEVEL (LOBBY)"
+door_size = Vector2(170.1, 140.4)
 
 [node name="Player" parent="." index="7"]
-position = Vector2(0, 515)
+position = Vector2(0, 695.25)
 
 [node name="EnemySpawner" parent="." index="8"]
-enemy_scene_list = Array[PackedScene]([ExtResource("6_angler"), ExtResource("7_crab"), ExtResource("3_jelly"), ExtResource("8_jellyred")])
-enemy_count_list = Array[int]([8, 6, 7, 7])
-default_area_rect = Rect2(-460, -280, 920, 600)
+enemy_scene_list = Array[PackedScene]([])
+enemy_count_list = Array[int]([])
+default_area_rect = Rect2(-621, -378, 1242, 810)
 
 [node name="FloorDarkness" parent="." index="9" instance=ExtResource("5_dark")]

@@ -3,43 +3,43 @@ extends Control
 const LEVEL_INFO: Array[Dictionary] = [
 	{
 		"level": 1,
-		"name": "level 1",
-		"subtitle": "Toxic Shallows",
-		"depth": "Depth: -200m",
-		"accent": Color(0.25, 0.78, 0.48, 1.0),
-		"desc": "Ruined lab outskirts contaminated by toxic chemical leaks."
+		"name": "LEVEL 1",
+		"subtitle": "Sunken Bio-Lab",
+		"depth": "Kedalaman: -200m",
+		"accent": Color(0.30, 0.88, 0.96, 1.0),
+		"desc": "Laboratorium penelitian bawah laut yang tenggelam dengan tabung spesimen & kubah radar."
 	},
 	{
 		"level": 2,
-		"name": "level 2",
+		"name": "LEVEL 2",
 		"subtitle": "Crimson Reef",
-		"depth": "Depth: -450m",
-		"accent": Color(0.95, 0.45, 0.45, 1.0),
-		"desc": "Strong underwater currents sweeping through overgrown red coral."
+		"depth": "Kedalaman: -450m",
+		"accent": Color(0.95, 0.40, 0.42, 1.0),
+		"desc": "Sektor baja berkarat yang ditumbuhi terumbu karang merah menyala dan anemon raksasa."
 	},
 	{
 		"level": 3,
-		"name": "level 3",
-		"subtitle": "The Deep Abyss",
-		"depth": "Depth: -800m",
-		"accent": Color(0.65, 0.35, 0.95, 1.0),
-		"desc": "Pitch-black abyssal trench patrolled by mutated deep-sea predators."
+		"name": "LEVEL 3",
+		"subtitle": "Amethyst Cavern",
+		"depth": "Kedalaman: -800m",
+		"accent": Color(0.72, 0.38, 1.0, 1.0),
+		"desc": "Gua batu gelap yang diterangi gugusan kristal ungu bioluminesen di kedalaman laut."
 	},
 	{
 		"level": 4,
-		"name": "level 4",
-		"subtitle": "Hydrothermal Vents",
-		"depth": "Depth: -1,250m",
-		"accent": Color(0.95, 0.55, 0.2, 1.0),
-		"desc": "Superheated volcanic fissures surrounding the lower reactor foundations."
+		"name": "LEVEL 4",
+		"subtitle": "Biohazard Dump",
+		"depth": "Kedalaman: -1,250m",
+		"accent": Color(0.32, 0.96, 0.38, 1.0),
+		"desc": "Fasilitas limbah beracun penuh drum biohazard bocor, lumpur hijau neon, dan ventilasi asam."
 	},
 	{
 		"level": 5,
-		"name": "level 5",
-		"subtitle": "Hadal Trench",
-		"depth": "Depth: -2,000m",
-		"accent": Color(0.3, 0.85, 1.0, 1.0),
-		"desc": "The deepest crushed laboratory core at the bottom of the ocean."
+		"name": "LEVEL 5",
+		"subtitle": "Breached Abyssal Core",
+		"depth": "Kedalaman: -2,000m",
+		"accent": Color(0.92, 0.24, 0.62, 1.0),
+		"desc": "Inti laboratorium terdalam yang jebol oleh tentakel raksasa, alarm merah, listrik liar, dan magma."
 	}
 ]
 
@@ -48,21 +48,39 @@ const LEVEL_INFO: Array[Dictionary] = [
 @onready var preview_desc_label: Label = $MainFrame/PreviewBox/PreviewDescLabel
 @onready var back_button: Button = $MainFrame/BackToLobbyButton
 @onready var cards_container: HBoxContainer = $MainFrame/CardsContainer
-@onready var difficulty_buttons: Dictionary = {
-	GameState.Difficulty.NORMAL: $MainFrame/DifficultyRow/NormalButton,
-	GameState.Difficulty.HARD: $MainFrame/DifficultyRow/HardButton,
-	GameState.Difficulty.NIGHTMARE: $MainFrame/DifficultyRow/NightmareButton,
-}
 
 var _card_buttons: Dictionary = {}
 
 
 func _ready() -> void:
+	_style_flat_button(back_button, Color(0.06, 0.14, 0.22, 0.95), Color(0.35, 0.82, 0.96, 0.85))
 	back_button.pressed.connect(_on_back_pressed)
 	_setup_level_cards()
-	_setup_difficulty_buttons()
 	_update_header()
 	_update_preview(StageManager.max_unlocked_level if is_instance_valid(StageManager) else 1)
+
+
+func _style_flat_button(btn: Button, bg: Color, border: Color, disabled_bg: Color = Color(0.05, 0.07, 0.11, 0.7)) -> void:
+	if btn == null:
+		return
+	var norm := StyleBoxFlat.new()
+	norm.bg_color = bg
+	norm.border_color = border
+	norm.set_border_width_all(2)
+	norm.set_corner_radius_all(7)
+
+	var hov := norm.duplicate() as StyleBoxFlat
+	hov.bg_color = bg.lightened(0.14)
+	hov.border_color = border.lightened(0.2)
+
+	var dis := norm.duplicate() as StyleBoxFlat
+	dis.bg_color = disabled_bg
+	dis.border_color = Color(0.28, 0.32, 0.38, 0.5)
+
+	btn.add_theme_stylebox_override("normal", norm)
+	btn.add_theme_stylebox_override("hover", hov)
+	btn.add_theme_stylebox_override("pressed", norm)
+	btn.add_theme_stylebox_override("disabled", dis)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -75,7 +93,7 @@ func _update_header() -> void:
 	var pearls := GameState.currency if is_instance_valid(GameState) else 0
 	var max_lvl := StageManager.max_unlocked_level if is_instance_valid(StageManager) else 1
 	var diff_name: String = GameState.get_difficulty_name() if is_instance_valid(GameState) else "NORMAL"
-	subtitle_info_label.text = "Select Destination Floor (Level 1 - 5)   |   Unlocked: %d / 5   |   Abyssal Pearls: %d   |   Difficulty: %s" % [max_lvl, pearls, diff_name]
+	subtitle_info_label.text = "Pilih Tujuan Kedalaman (Level 1 - 5)   |   Terbuka: %d / 5   |   Abyssal Pearls: %d   |   Kesulitan: %s" % [max_lvl, pearls, diff_name]
 
 
 func _setup_level_cards() -> void:
@@ -111,11 +129,12 @@ func _setup_level_cards() -> void:
 			if level_lbl:
 				level_lbl.modulate = Color(1.0, 1.0, 1.0, 1.0)
 			if status_lbl:
-				status_lbl.text = "UNLOCKED"
+				status_lbl.text = "TERBUKA"
 				status_lbl.modulate = Color(0.55, 1.0, 0.85, 1.0)
 			if select_btn:
 				select_btn.disabled = false
-				select_btn.text = "DEPLOY"
+				select_btn.text = "MULAI MISI"
+				_style_flat_button(select_btn, Color(accent.r * 0.22, accent.g * 0.24, accent.b * 0.28, 0.95), accent)
 		else:
 			if top_bar:
 				top_bar.color = Color(0.28, 0.3, 0.35, 0.8)
@@ -124,11 +143,12 @@ func _setup_level_cards() -> void:
 			if level_lbl:
 				level_lbl.modulate = Color(0.55, 0.58, 0.65, 1.0)
 			if status_lbl:
-				status_lbl.text = "LOCKED (Clear Lv.%d)" % (lvl - 1)
+				status_lbl.text = "TERKUNCI (Selesaikan Lv.%d)" % (lvl - 1)
 				status_lbl.modulate = Color(0.95, 0.45, 0.45, 0.9)
 			if select_btn:
 				select_btn.disabled = true
-				select_btn.text = "LOCKED"
+				select_btn.text = "TERKUNCI"
+				_style_flat_button(select_btn, Color(0.05, 0.07, 0.11, 0.7), Color(0.3, 0.34, 0.4, 0.5))
 
 		if select_btn:
 			select_btn.mouse_entered.connect(func(): _update_preview(lvl))
@@ -141,7 +161,7 @@ func _update_preview(lvl: int) -> void:
 	var idx := clampi(lvl - 1, 0, LEVEL_INFO.size() - 1)
 	var info: Dictionary = LEVEL_INFO[idx]
 	var unlocked: bool = StageManager.is_level_unlocked(lvl) if is_instance_valid(StageManager) else (lvl == 1)
-	var status_tag := "READY FOR DEPLOYMENT" if unlocked else "SECTOR LOCKED"
+	var status_tag := "SIAP DIJELAJAHI" if unlocked else "SEKTOR TERKUNCI"
 	if preview_title_label:
 		preview_title_label.text = "%s — %s  [%s]" % [info["name"].to_upper(), info["subtitle"], status_tag]
 		preview_title_label.modulate = info["accent"] if unlocked else Color(0.7, 0.72, 0.78, 1.0)
@@ -152,36 +172,6 @@ func _update_preview(lvl: int) -> void:
 func _on_level_selected(lvl: int) -> void:
 	if is_instance_valid(StageManager) and StageManager.is_level_unlocked(lvl):
 		StageManager.start_level(lvl)
-
-
-func _setup_difficulty_buttons() -> void:
-	for diff in difficulty_buttons:
-		var btn: Button = difficulty_buttons[diff]
-		if btn:
-			btn.pressed.connect(_on_difficulty_selected.bind(diff))
-	if is_instance_valid(GameState) and not GameState.difficulty_changed.is_connected(_on_difficulty_changed):
-		GameState.difficulty_changed.connect(_on_difficulty_changed)
-	_refresh_difficulty_buttons()
-
-
-func _refresh_difficulty_buttons() -> void:
-	if not is_instance_valid(GameState):
-		return
-	for diff in difficulty_buttons:
-		var btn: Button = difficulty_buttons[diff]
-		if btn == null:
-			continue
-		btn.modulate = Color(0.55, 1.0, 0.85, 1.0) if GameState.difficulty == diff else Color.WHITE
-
-
-func _on_difficulty_selected(diff: int) -> void:
-	if is_instance_valid(GameState):
-		GameState.set_difficulty(diff, false)
-
-
-func _on_difficulty_changed(_new_difficulty: int) -> void:
-	_refresh_difficulty_buttons()
-	_update_header()
 
 
 func _on_back_pressed() -> void:

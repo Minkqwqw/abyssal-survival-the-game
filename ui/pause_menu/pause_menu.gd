@@ -2,19 +2,24 @@ extends CanvasLayer
 
 signal menu_closed
 
+const CONFIRM_DIALOG := preload("res://ui/common/confirm_dialog.gd")
+
 @export var options_menu_scene: PackedScene = preload("res://ui/options_menu/options_menu.tscn")
+@export var how_to_play_scene: PackedScene = preload("res://ui/how_to_play/how_to_play.tscn")
 @export var in_lobby: bool = false
 
 @onready var header_label: Label = $CenterRoot/PanelFrame/HeaderLabel
 @onready var close_btn: TextureButton = $CenterRoot/PanelFrame/CloseButton
 @onready var status_label: Label = $CenterRoot/PanelFrame/StatusLabel
 @onready var resume_btn: TextureButton = $CenterRoot/PanelFrame/ButtonColumn/ResumeButton
+@onready var how_to_play_btn: TextureButton = get_node_or_null("CenterRoot/PanelFrame/ButtonColumn/HowToPlayButton")
 @onready var settings_btn: TextureButton = $CenterRoot/PanelFrame/ButtonColumn/SettingsButton
 @onready var lobby_btn: TextureButton = $CenterRoot/PanelFrame/ButtonColumn/LobbyButton
 @onready var main_menu_btn: TextureButton = $CenterRoot/PanelFrame/ButtonColumn/MainMenuButton
-@onready var exit_btn: TextureButton = $CenterRoot/PanelFrame/ButtonColumn/ExitGameButton
 
 var _active_options_menu: Node = null
+var _active_how_to_play: Node = null
+var _active_confirm_dialog: Node = null
 
 
 func _ready() -> void:
@@ -22,7 +27,7 @@ func _ready() -> void:
 	get_tree().paused = true
 
 	if header_label and in_lobby:
-		header_label.text = "LOBBY MENU"
+		header_label.text = "MENU LOBBY"
 	if lobby_btn and in_lobby:
 		lobby_btn.visible = false
 
@@ -30,14 +35,14 @@ func _ready() -> void:
 		close_btn.pressed.connect(_on_resume_pressed)
 	if resume_btn:
 		resume_btn.pressed.connect(_on_resume_pressed)
+	if how_to_play_btn:
+		how_to_play_btn.pressed.connect(_on_how_to_play_pressed)
 	if settings_btn:
 		settings_btn.pressed.connect(_on_settings_pressed)
 	if lobby_btn:
 		lobby_btn.pressed.connect(_on_lobby_pressed)
 	if main_menu_btn:
 		main_menu_btn.pressed.connect(_on_main_menu_pressed)
-	if exit_btn:
-		exit_btn.pressed.connect(_on_exit_pressed)
 
 	if is_instance_valid(GameState):
 		if not GameState.difficulty_changed.is_connected(_on_state_updated):
@@ -49,7 +54,7 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _active_options_menu and is_instance_valid(_active_options_menu):
+	if (_active_confirm_dialog and is_instance_valid(_active_confirm_dialog)) or (_active_options_menu and is_instance_valid(_active_options_menu)) or (_active_how_to_play and is_instance_valid(_active_how_to_play)):
 		return
 	if visible and event.is_action_pressed("ui_cancel"):
 		_on_resume_pressed()
@@ -66,7 +71,7 @@ func _refresh_status() -> void:
 	var diff_name := GameState.get_difficulty_name() if is_instance_valid(GameState) else "NORMAL"
 	var pearls := GameState.currency if is_instance_valid(GameState) else 0
 	if in_lobby:
-		status_label.text = "LOBBY (SAFE ZONE)  |  %s  |  Pearls: %d" % [diff_name, pearls]
+		status_label.text = "LOBBY (ZONA AMAN)  |  %s  |  Pearls: %d" % [diff_name, pearls]
 		return
 	var lvl := StageManager.current_level_id if is_instance_valid(StageManager) else 1
 	var stg := maxi(1, StageManager.current_stage_id) if is_instance_valid(StageManager) else 1
@@ -88,6 +93,14 @@ func _on_settings_pressed() -> void:
 		add_child(_active_options_menu)
 
 
+func _on_how_to_play_pressed() -> void:
+	if _active_how_to_play and is_instance_valid(_active_how_to_play):
+		return
+	if how_to_play_scene:
+		_active_how_to_play = how_to_play_scene.instantiate()
+		add_child(_active_how_to_play)
+
+
 func _on_lobby_pressed() -> void:
 	get_tree().paused = false
 	if is_instance_valid(StageManager):
@@ -97,15 +110,24 @@ func _on_lobby_pressed() -> void:
 
 
 func _on_main_menu_pressed() -> void:
-	get_tree().paused = false
-	if is_instance_valid(StageManager):
-		StageManager.open_main_menu()
-	else:
-		get_tree().change_scene_to_file("res://ui/main_menu/main_menu.tscn")
-
-
-func _on_exit_pressed() -> void:
-	get_tree().paused = false
-	if is_instance_valid(SaveManager):
-		SaveManager.save_game()
-	get_tree().quit()
+	if _active_confirm_dialog and is_instance_valid(_active_confirm_dialog):
+		return
+	var msg := (
+		"Progres pada Lobby sudah tersimpan.\nApakah kamu yakin ingin kembali ke Menu Utama?"
+		if in_lobby
+		else "Pertempuran pada stage saat ini akan dihentikan.\nApakah kamu yakin ingin kembali ke Menu Utama?"
+	)
+	_active_confirm_dialog = CONFIRM_DIALOG.show_dialog(
+		self,
+		"KEMBALI KE MENU UTAMA?",
+		msg,
+		func():
+			get_tree().paused = false
+			if is_instance_valid(StageManager):
+				StageManager.open_main_menu()
+			else:
+				get_tree().change_scene_to_file("res://ui/main_menu/main_menu.tscn"),
+		"YA",
+		"TIDAK",
+		false
+	)

@@ -27,13 +27,18 @@ var _telegraph_active: bool = false
 var _is_hit_anim: bool = false
 var _hit_token: int = 0
 var _base_modulate: Color = Color.WHITE
+var _anim_time: float = 0.0
+var _base_sprite_pos: Vector2 = Vector2(0.0, -4.0)
+var _base_sprite_scale: Vector2 = Vector2(0.42, 0.42)
+var _afterimage_timer: float = 0.0
+var _recover_squash: float = 0.0
 
 
 func _ready() -> void:
-	max_health = 6
+	max_health = 120
 	speed = 115.0
 	contact_damage = 1
-	knockback_strength = 120.0
+	knockback_strength = 42.0
 	currency_reward = 4
 	detection_range = 420.0
 
@@ -46,6 +51,8 @@ func _ready() -> void:
 
 	if anim:
 		_base_modulate = anim.modulate
+		_base_sprite_pos = anim.position
+		_base_sprite_scale = anim.scale
 		_play_anim(&"idle")
 
 	if attack_area:
@@ -60,10 +67,10 @@ func _configure_animations() -> void:
 	if anim == null or anim.sprite_frames == null:
 		return
 	var frames := anim.sprite_frames
-	for one_shot in [&"ready", &"attack", &"hit", &"death"]:
+	for one_shot in [&"ready", &"hit", &"death"]:
 		if frames.has_animation(one_shot):
 			frames.set_animation_loop(one_shot, false)
-	for looping in [&"idle", &"walk"]:
+	for looping in [&"idle", &"walk", &"attack"]:
 		if frames.has_animation(looping):
 			frames.set_animation_loop(looping, true)
 
@@ -83,9 +90,11 @@ func _physics_process(delta: float) -> void:
 
 	if not is_aggro:
 		velocity = knockback
-		knockback = knockback.move_toward(Vector2.ZERO, 800.0 * delta)
+		knockback = knockback.move_toward(Vector2.ZERO, 1150.0 * delta)
 		move_and_slide()
 		_play_anim(&"idle")
+		_update_procedural_anim(delta)
+		queue_redraw()
 		return
 
 	_attack_cd_timer = maxf(_attack_cd_timer - delta, 0.0)
@@ -100,13 +109,16 @@ func _physics_process(delta: float) -> void:
 		State.RECOVER:
 			_process_recover(delta)
 
-	knockback = knockback.move_toward(Vector2.ZERO, 800.0 * delta)
+	knockback = knockback.move_toward(Vector2.ZERO, 1150.0 * delta)
 	move_and_slide()
 
 	if current_state == State.CHASE:
 		_check_contact_damage()
 	elif current_state == State.DASH:
 		_check_dash_hit()
+
+	_update_procedural_anim(delta)
+	queue_redraw()
 
 
 func _process_chase(_delta: float) -> void:
@@ -165,6 +177,10 @@ func _start_dash() -> void:
 func _process_dash(delta: float) -> void:
 	velocity = _dash_dir * dash_speed
 	_dash_timer -= delta
+	_afterimage_timer += delta
+	if _afterimage_timer >= 0.038:
+		_afterimage_timer = 0.0
+		_spawn_dash_afterimage()
 	if _dash_timer <= 0.0:
 		_start_recover()
 
@@ -172,11 +188,83 @@ func _process_dash(delta: float) -> void:
 func _start_recover() -> void:
 	current_state = State.RECOVER
 	_recover_timer = recover_duration
+	_recover_squash = 1.0
 	_attack_cd_timer = attack_cooldown
 	velocity = Vector2.ZERO
 	if attack_area:
 		attack_area.monitoring = false
 	_play_anim(&"idle")
+
+
+func _update_procedural_anim(delta: float) -> void:
+	if anim == null or current_state == State.DEAD:
+		return
+	_anim_time += delta
+	_recover_squash = maxf(_recover_squash - delta * 4.5, 0.0)
+
+	var target_pos := _base_sprite_pos
+	var target_scale := _base_sprite_scale
+	var target_rot := 0.0
+
+	if not is_aggro:
+		var breath := sin(_anim_time * 3.8)
+		target_scale = Vector2(_base_sprite_scale.x * (1.0 + breath * 0.025), _base_sprite_scale.y * (1.0 - breath * 0.025))
+		target_pos.y += breath * 1.8
+	elif current_state == State.WINDUP:
+		var prog := clampf(1.0 - (_windup_timer / maxf(0.05, windup_duration)), 0.0, 1.0)
+		var tremor := sin(_anim_time * 55.0) * (1.5 + prog * 2.5)
+		target_scale = Vector2(_base_sprite_scale.x * lerpf(0.95, 0.86, prog), _base_sprite_scale.y * lerpf(1.04, 1.14, prog))
+		target_pos += Vector2(tremor, 4.5 * prog)
+	elif current_state == State.DASH:
+		target_scale = Vector2(_base_sprite_scale.x * 1.18, _base_sprite_scale.y * 0.86)
+		var pitch := clampf(_dash_dir.y * 0.24, -0.24, 0.24)
+		target_rot = -pitch if anim.flip_h else pitch
+		target_pos.y -= 3.0
+	elif current_state == State.RECOVER:
+		var sq := _recover_squash
+		target_scale = Vector2(_base_sprite_scale.x * (1.0 + sq * 0.14), _base_sprite_scale.y * (1.0 - sq * 0.12))
+		target_pos.y += sq * 4.0
+	else:
+		# CHASE: langkah lari quadruped ritmis dengan ayunan tubuh dan kemiringan arah
+		var spd_ratio := clampf(velocity.length() / maxf(1.0, speed), 0.0, 1.4)
+		var stride := sin(_anim_time * 11.5)
+		var bounce := absf(stride) * 6.5 * spd_ratio
+		target_pos.y -= bounce
+		target_scale = Vector2(
+			_base_sprite_scale.x * (1.0 + stride * 0.045 * spd_ratio),
+			_base_sprite_scale.y * (1.0 - stride * 0.035 * spd_ratio)
+		)
+		var tilt := clampf(velocity.y / maxf(1.0, speed), -1.0, 1.0) * 0.12 * spd_ratio
+		target_rot = (-tilt if anim.flip_h else tilt) + cos(_anim_time * 11.5) * 0.04 * spd_ratio
+
+	anim.position = anim.position.lerp(target_pos, clampf(delta * 18.0, 0.0, 1.0))
+	anim.scale = anim.scale.lerp(target_scale, clampf(delta * 16.0, 0.0, 1.0))
+	anim.rotation = lerpf(anim.rotation, target_rot, clampf(delta * 14.0, 0.0, 1.0))
+
+
+func _spawn_dash_afterimage() -> void:
+	if anim == null or anim.sprite_frames == null:
+		return
+	if not anim.sprite_frames.has_animation(anim.animation):
+		return
+	var tex := anim.sprite_frames.get_frame_texture(anim.animation, anim.frame)
+	if tex == null:
+		return
+	var scene_root := get_tree().current_scene
+	if scene_root == null:
+		return
+	var ghost := Sprite2D.new()
+	ghost.texture = tex
+	ghost.global_position = anim.global_position
+	ghost.global_scale = anim.global_scale
+	ghost.global_rotation = anim.global_rotation
+	ghost.flip_h = anim.flip_h
+	ghost.z_index = z_index - 1
+	ghost.modulate = Color(0.32, 1.0, 0.48, 0.45)
+	scene_root.add_child(ghost)
+	var tw := ghost.create_tween()
+	tw.tween_property(ghost, "modulate:a", 0.0, 0.22).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(ghost.queue_free)
 
 
 func _process_recover(delta: float) -> void:
@@ -187,13 +275,20 @@ func _process_recover(delta: float) -> void:
 
 
 func _check_dash_hit() -> void:
-	if _dash_hit_dealt or _grace_active or attack_area == null:
+	if _dash_hit_dealt or _grace_active:
 		return
-	for body in attack_area.get_overlapping_bodies():
-		if body.is_in_group("player") and body.has_method("take_damage"):
-			body.take_damage(dash_damage)
-			_dash_hit_dealt = true
-			break
+	if attack_area != null:
+		for body in attack_area.get_overlapping_bodies():
+			if body.is_in_group("player") and body.has_method("take_damage"):
+				body.take_damage(dash_damage)
+				_dash_hit_dealt = true
+				return
+	if hit_area != null:
+		for body in hit_area.get_overlapping_bodies():
+			if body.is_in_group("player") and body.has_method("take_damage"):
+				body.take_damage(dash_damage)
+				_dash_hit_dealt = true
+				return
 
 
 func _on_attack_area_body_entered(body: Node2D) -> void:
@@ -253,7 +348,7 @@ func _play_hit_brief() -> void:
 	var token := _hit_token
 	_is_hit_anim = true
 	_play_anim(&"hit", true)
-	await get_tree().create_timer(0.25).timeout
+	await get_tree().create_timer(0.12).timeout
 	if is_instance_valid(self) and token == _hit_token:
 		_is_hit_anim = false
 
@@ -279,14 +374,28 @@ func die() -> void:
 		GameState.add_currency(currency_reward)
 
 	if anim and anim.sprite_frames and anim.sprite_frames.has_animation(&"death"):
+		anim.position = _base_sprite_pos
+		anim.scale = _base_sprite_scale
+		anim.rotation = 0.0
 		_play_anim(&"death", true)
-		await anim.animation_finished
+		var fps := anim.sprite_frames.get_animation_speed(&"death")
+		var fcnt := anim.sprite_frames.get_frame_count(&"death")
+		var dur := (float(fcnt) / fps) if fps > 0.0 else 0.7
+		await get_tree().create_timer(clampf(dur, 0.25, 1.6)).timeout
 
 	if is_instance_valid(self):
+		_spawn_death_fx()
 		queue_free()
 
 
 func _draw() -> void:
+	if current_state != State.DEAD:
+		# Bayangan oval memanjang di bawah tubuh Walking Shark
+		var lift := clampf((_base_sprite_pos.y - (anim.position.y if anim else 0.0)) * 0.02, -0.1, 0.2)
+		draw_set_transform(Vector2(0.0, 32.0), 0.0, Vector2(1.0 - lift * 0.4, 0.26))
+		draw_circle(Vector2.ZERO, 76.0, Color(0.02, 0.05, 0.10, 0.36))
+		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
 	if not _telegraph_active or windup_duration <= 0.0:
 		return
 

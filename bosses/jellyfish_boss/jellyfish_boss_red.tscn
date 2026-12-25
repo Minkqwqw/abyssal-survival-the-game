@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://bgh7hl14pwpb"]
 
 [ext_resource type="Script" uid="uid://dymo7uxv0ecp7" path="res://bosses/jellyfish_boss/jellyfish_boss_red.gd" id="1_red_script"]
-[ext_resource type="Texture2D" uid="uid://v7ughr0ar7xd" path="res://bosses/jellyfish_boss/Red_Jellyfish_Boss_Spritesheet.png" id="2_cwok2"]
+[ext_resource type="Texture2D" uid="uid://v7ughr0ar7xd" path="res://bosses/jellyfish_boss/jellyfish_boss_red_spritesheet.png" id="2_cwok2"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_dbt3q"]
 atlas = ExtResource("2_cwok2")

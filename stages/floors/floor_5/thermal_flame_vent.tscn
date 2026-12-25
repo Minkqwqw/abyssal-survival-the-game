@@ -45,36 +45,36 @@ position = Vector2(230, 0)
 shape = SubResource("RectangleShape2D_vent")
 
 [node name="SmokeParticles" type="CPUParticles2D" parent="."]
-position = Vector2(12, 0)
+position = Vector2(18, 0)
 emitting = false
-amount = 20
-lifetime = 1.1
+amount = 28
+lifetime = 1.2
 emission_shape = 3
-emission_rect_extents = Vector2(6, 18)
+emission_rect_extents = Vector2(8, 24)
 direction = Vector2(1, 0)
-spread = 16.0
+spread = 18.0
 gravity = Vector2(0, 0)
-initial_velocity_min = 130.0
-initial_velocity_max = 240.0
-scale_amount_min = 3.5
-scale_amount_max = 7.0
+initial_velocity_min = 150.0
+initial_velocity_max = 280.0
+scale_amount_min = 4.5
+scale_amount_max = 9.0
 scale_amount_curve = SubResource("Curve_smoke")
 color_ramp = SubResource("Gradient_smoke")
 
 [node name="FlameParticles" type="CPUParticles2D" parent="."]
-position = Vector2(14, 0)
+position = Vector2(20, 0)
 emitting = false
-amount = 56
-lifetime = 0.65
+amount = 72
+lifetime = 0.72
 emission_shape = 3
-emission_rect_extents = Vector2(6, 20)
+emission_rect_extents = Vector2(8, 26)
 direction = Vector2(1, 0)
-spread = 9.0
+spread = 10.0
 gravity = Vector2(0, 0)
-initial_velocity_min = 580.0
-initial_velocity_max = 780.0
-scale_amount_min = 4.5
-scale_amount_max = 10.0
+initial_velocity_min = 640.0
+initial_velocity_max = 880.0
+scale_amount_min = 5.5
+scale_amount_max = 12.0
 scale_amount_curve = SubResource("Curve_flame")
 color_ramp = SubResource("Gradient_flame")
 

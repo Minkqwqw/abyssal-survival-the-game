@@ -1,0 +1,65 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://player/weapons/bullet.gd" id="1_bullet_script"]
+[ext_resource type="Texture2D" path="res://player/weapons/sprites/bazooka_shark_torpedo_sheet.png" id="2_torp_sheet"]
+[ext_resource type="PackedScene" path="res://player/weapons/projectiles/bazooka_explosion.tscn" id="3_big_explosion"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_t0"]
+atlas = ExtResource("2_torp_sheet")
+region = Rect2(0, 0, 160, 112)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_t1"]
+atlas = ExtResource("2_torp_sheet")
+region = Rect2(160, 0, 160, 112)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_t2"]
+atlas = ExtResource("2_torp_sheet")
+region = Rect2(320, 0, 160, 112)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_t3"]
+atlas = ExtResource("2_torp_sheet")
+region = Rect2(480, 0, 160, 112)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_torp"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_t0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_t1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_t2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_t3")
+}],
+"loop": true,
+"name": &"ink",
+"speed": 14.0
+}]
+
+[sub_resource type="CapsuleShape2D" id="CapsuleShape2D_torp"]
+radius = 20.0
+height = 88.0
+
+[node name="BazookaSharkTorpedo" type="Area2D"]
+scale = Vector2(0.55, 0.55)
+collision_layer = 8
+collision_mask = 5
+script = ExtResource("1_bullet_script")
+apply_catalog_tint = false
+use_scene_scale = true
+explosion_vfx_scene = ExtResource("3_big_explosion")
+skip_hit_anim_on_explosion = true
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+sprite_frames = SubResource("SpriteFrames_torp")
+animation = &"ink"
+autoplay = "ink"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+rotation = 1.5708
+position = Vector2(8, 0)
+shape = SubResource("CapsuleShape2D_torp")

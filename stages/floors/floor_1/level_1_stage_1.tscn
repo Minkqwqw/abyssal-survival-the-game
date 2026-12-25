@@ -1,38 +1,39 @@
 [gd_scene format=3 uid="uid://b86k3pi2oe8ql"]
 
 [ext_resource type="PackedScene" uid="uid://0b6slkbhdayj" path="res://stages/base_stage.tscn" id="1_base"]
-[ext_resource type="Texture2D" uid="uid://exssdff1p1ir" path="res://stages/floors/floor_1/Level 1 - Stage 1.jpg" id="2_maptex"]
+[ext_resource type="Texture2D" uid="uid://exssdff1p1ir" path="res://stages/floors/floor_1/floor_1_stage_1_map.jpg" id="2_maptex"]
 
 [node name="Level1_Stage1" unique_id=2015395261 instance=ExtResource("1_base")]
 level_id_override = 1
-stage_title = "Level 1 - Stage 1: Octagonal Containment Bay"
+stage_title = "Level 1 - Stage 1: Flooded Specimen Lab"
 map_texture = ExtResource("2_maptex")
 
 [node name="MapSprite" parent="MapEnvironment" parent_id_path=PackedInt32Array(1849588407) index="0" unique_id=356050885]
-scale = Vector2(0.8, 0.8)
+scale = Vector2(1.08, 1.08)
 texture = ExtResource("2_maptex")
 
 [node name="WallColliderRight" parent="MapBounds" parent_id_path=PackedInt32Array(1797647342) index="4" unique_id=1235625760]
-polygon = PackedVector2Array(0, -425, 95, -425, 95, -370, 700, -370, 885, -185, 885, 225, 695, 440, 100, 440, 100, 585, 0, 585, 0, 680, 1180, 680, 1180, -680, 0, -680)
+polygon = PackedVector2Array(0, -573.75, 128.25, -573.75, 128.25, -499.5, 945, -499.5, 1194.75, -249.75, 1194.75, 303.75, 938.25, 594, 135, 594, 135, 789.75, 0, 789.75, 0, 918, 1593, 918, 1593, -918, 0, -918)
 
 [node name="WallColliderLeft" parent="MapBounds" parent_id_path=PackedInt32Array(1797647342) index="5" unique_id=1333919729]
-polygon = PackedVector2Array(0, 585, -100, 585, -100, 440, -695, 440, -885, 225, -885, -185, -700, -370, -95, -370, -95, -425, 0, -425, 0, -680, -1180, -680, -1180, 680, 0, 680)
+polygon = PackedVector2Array(0, 789.75, -135, 789.75, -135, 594, -938.25, 594, -1194.75, 303.75, -1194.75, -249.75, -945, -499.5, -128.25, -499.5, -128.25, -573.75, 0, -573.75, 0, -918, -1593, -918, -1593, 918, 0, 918)
 
 [node name="BoundsOutline" parent="MapBounds" parent_id_path=PackedInt32Array(1797647342) index="6" unique_id=202134430]
-points = PackedVector2Array(0, -425, 95, -425, 95, -370, 700, -370, 885, -185, 885, 225, 695, 440, 100, 440, 100, 585, 0, 585, -100, 585, -100, 440, -695, 440, -885, 225, -885, -185, -700, -370, -95, -370, -95, -425)
+points = PackedVector2Array(0, -573.75, 128.25, -573.75, 128.25, -499.5, 945, -499.5, 1194.75, -249.75, 1194.75, 303.75, 938.25, 594, 135, 594, 135, 789.75, 0, 789.75, -135, 789.75, -135, 594, -938.25, 594, -1194.75, 303.75, -1194.75, -249.75, -945, -499.5, -128.25, -499.5, -128.25, -573.75)
 default_color = Color(0.25, 0.78, 0.48, 1)
 
 [node name="SpawnPoint" parent="." index="4" unique_id=1513603431]
-position = Vector2(0, 520)
+position = Vector2(0, 702)
 
 [node name="ExitPortal" parent="." index="5" unique_id=1587504879]
-position = Vector2(0, -400)
-custom_title = "EXIT TO STAGE 2"
+position = Vector2(0, -680.4)
+custom_title = "KELUAR KE STAGE 2"
+door_size = Vector2(183.6, 170.1)
 
 [node name="Player" parent="." index="6" unique_id=518390423]
-position = Vector2(0, 520)
+position = Vector2(0, 702)
 
 [node name="EnemySpawner" parent="." index="7" unique_id=82845576]
 enemy_count = 20
 max_enemies = 20
-default_area_rect = Rect2(-640, -290, 1280, 630)
+default_area_rect = Rect2(-864, -391.5, 1728, 850.5)

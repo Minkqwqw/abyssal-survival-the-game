@@ -1,0 +1,144 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/how_to_play/how_to_play.gd" id="1_htp_script"]
+[ext_resource type="Texture2D" path="res://ui/main_menu/assets/btn_close.png" id="3_close_tex"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_htp_panel"]
+bg_color = Color(0.025, 0.065, 0.115, 0.97)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.32, 0.88, 0.96, 0.88)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+shadow_color = Color(0, 0, 0, 0.75)
+shadow_size = 14
+
+[node name="HowToPlayMenu" type="CanvasLayer"]
+process_mode = 3
+layer = 22
+script = ExtResource("1_htp_script")
+
+[node name="DimOverlay" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.01, 0.03, 0.07, 0.82)
+
+[node name="CenterRoot" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -560.0
+offset_top = -400.0
+offset_right = 560.0
+offset_bottom = 400.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PanelFrame" type="Panel" parent="CenterRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_htp_panel")
+
+[node name="HeaderLabel" type="Label" parent="CenterRoot/PanelFrame"]
+layout_mode = 0
+offset_left = 36.0
+offset_top = 18.0
+offset_right = 1000.0
+offset_bottom = 70.0
+theme_override_colors/font_color = Color(0.86, 0.98, 1, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.16, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 32
+text = "PANDUAN BERMAIN"
+vertical_alignment = 1
+
+[node name="CloseButton" type="TextureButton" parent="CenterRoot/PanelFrame"]
+layout_mode = 0
+offset_left = 1040.0
+offset_top = 14.0
+offset_right = 1104.0
+offset_bottom = 78.0
+texture_normal = ExtResource("3_close_tex")
+texture_pressed = ExtResource("3_close_tex")
+texture_hover = ExtResource("3_close_tex")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="TabsRow" type="HBoxContainer" parent="CenterRoot/PanelFrame"]
+layout_mode = 0
+offset_left = 36.0
+offset_top = 86.0
+offset_right = 1084.0
+offset_bottom = 136.0
+theme_override_constants/separation = 10
+
+[node name="PageTitleLabel" type="Label" parent="CenterRoot/PanelFrame"]
+layout_mode = 0
+offset_left = 36.0
+offset_top = 148.0
+offset_right = 1084.0
+offset_bottom = 188.0
+theme_override_colors/font_color = Color(1, 0.92, 0.45, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.16, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 24
+text = "KONTROL DASAR"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="ScrollContainer" type="ScrollContainer" parent="CenterRoot/PanelFrame"]
+layout_mode = 0
+offset_left = 36.0
+offset_top = 198.0
+offset_right = 1084.0
+offset_bottom = 716.0
+horizontal_scroll_mode = 0
+
+[node name="SectionsBox" type="VBoxContainer" parent="CenterRoot/PanelFrame/ScrollContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 14
+
+[node name="FooterRow" type="HBoxContainer" parent="CenterRoot/PanelFrame"]
+layout_mode = 0
+offset_left = 36.0
+offset_top = 730.0
+offset_right = 1084.0
+offset_bottom = 780.0
+theme_override_constants/separation = 20
+alignment = 1
+
+[node name="PrevButton" type="Button" parent="CenterRoot/PanelFrame/FooterRow"]
+custom_minimum_size = Vector2(210, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "< Sebelumnya"
+
+[node name="PageIndicatorLabel" type="Label" parent="CenterRoot/PanelFrame/FooterRow"]
+custom_minimum_size = Vector2(200, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.75, 0.94, 1, 1)
+theme_override_font_sizes/font_size = 19
+text = "Halaman 1 / 5"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="NextButton" type="Button" parent="CenterRoot/PanelFrame/FooterRow"]
+custom_minimum_size = Vector2(210, 48)
+layout_mode = 2
+theme_override_font_sizes/font_size = 18
+text = "Berikutnya >"

@@ -1,0 +1,66 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://player/weapons/weapon.gd" id="1_weapon_script"]
+[ext_resource type="PackedScene" path="res://player/weapons/projectiles/shotgun_crustacean_bullet.tscn" id="2_bullet_scene"]
+[ext_resource type="Texture2D" path="res://player/weapons/sprites/shotgun_crustacean_sheet.png" id="3_weapon_sheet"]
+[ext_resource type="AudioStream" path="res://assets/sfx/sfx_weapon_shotgun.wav" id="4_shoot_sfx"]
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_w0"]
+atlas = ExtResource("3_weapon_sheet")
+region = Rect2(0, 0, 256, 128)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_w1"]
+atlas = ExtResource("3_weapon_sheet")
+region = Rect2(256, 0, 256, 128)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_w2"]
+atlas = ExtResource("3_weapon_sheet")
+region = Rect2(512, 0, 256, 128)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_w3"]
+atlas = ExtResource("3_weapon_sheet")
+region = Rect2(768, 0, 256, 128)
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_weapon"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_w0")
+}],
+"loop": true,
+"name": &"idle",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_w1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_w2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_w3")
+}],
+"loop": false,
+"name": &"shoot",
+"speed": 16.0
+}]
+
+[node name="BarnacleFlak" type="Node2D"]
+scale = Vector2(0.52, 0.52)
+script = ExtResource("1_weapon_script")
+weapon_id = "barnacle_flak"
+bullet_scene = ExtResource("2_bullet_scene")
+
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
+sprite_frames = SubResource("SpriteFrames_weapon")
+animation = &"idle"
+autoplay = "idle"
+
+[node name="Muzzle" type="Marker2D" parent="."]
+position = Vector2(114, -6)
+
+[node name="ShootSound" type="AudioStreamPlayer2D" parent="."]
+stream = ExtResource("4_shoot_sfx")
+volume_db = -15.0
+bus = &"SFX"

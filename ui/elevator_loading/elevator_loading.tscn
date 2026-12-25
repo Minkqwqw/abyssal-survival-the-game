@@ -1,9 +1,9 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/elevator_loading/elevator_loading.gd" id="1_elev_script"]
-[ext_resource type="Texture2D" path="res://Assets/environments/elevator/elevator_shaft_bg.png" id="2_shaft_tex"]
-[ext_resource type="Texture2D" path="res://Assets/environments/elevator/elevator_cabin.png" id="3_cabin_tex"]
-[ext_resource type="Texture2D" uid="uid://bgmxml6pjy74v" path="res://Assets/sprites/idle_sheet.png" id="4_idle_tex"]
+[ext_resource type="Texture2D" path="res://assets/environments/elevator/elevator_shaft_bg.png" id="2_shaft_tex"]
+[ext_resource type="Texture2D" path="res://assets/environments/elevator/elevator_cabin.png" id="3_cabin_tex"]
+[ext_resource type="Texture2D" uid="uid://bgmxml6pjy74v" path="res://assets/sprites/player_idle_sheet.png" id="4_idle_tex"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_idle_0"]
 atlas = ExtResource("4_idle_tex")
@@ -54,6 +54,25 @@ animations = [{
 "name": &"idle",
 "speed": 6.0
 }]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_elev_bar_bg"]
+bg_color = Color(0.04, 0.08, 0.14, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.32, 0.82, 0.96, 0.88)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_elev_bar_fill"]
+bg_color = Color(0.24, 0.92, 0.88, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
 
 [node name="ElevatorLoading" type="Control"]
 layout_mode = 3
@@ -165,8 +184,11 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-modulate = Color(0.45, 0.95, 1, 1)
-text = "ABYSSAL LAB LIFT  |  DEPTH: -120 m"
+theme_override_colors/font_color = Color(0.45, 0.96, 1, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.06, 0.12, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 26
+text = "LIFT LAB ABISAL  |  KEDALAMAN: -120 m"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -184,11 +206,14 @@ color = Color(0.02, 0.04, 0.07, 0.88)
 [node name="StatusLabel" type="Label" parent="OverlayUI/BottomBar"]
 layout_mode = 0
 offset_left = 460.0
-offset_top = 14.0
+offset_top = 12.0
 offset_right = 1460.0
 offset_bottom = 46.0
-modulate = Color(0.85, 0.95, 1, 1)
-text = "DESCENDING TO SECTOR SELECTOR..."
+theme_override_colors/font_color = Color(0.85, 0.96, 1, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.06, 0.12, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 22
+text = "TURUN MENUJU PEMILIHAN SEKTOR..."
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -197,9 +222,12 @@ layout_mode = 0
 offset_left = 560.0
 offset_top = 54.0
 offset_right = 1360.0
-offset_bottom = 84.0
+offset_bottom = 82.0
+theme_override_styles/background = SubResource("StyleBoxFlat_elev_bar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_elev_bar_fill")
 max_value = 100.0
 value = 0.0
+show_percentage = false
 
 [node name="FadeRect" type="ColorRect" parent="OverlayUI"]
 layout_mode = 1

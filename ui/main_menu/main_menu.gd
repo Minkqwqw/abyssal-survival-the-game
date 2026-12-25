@@ -1,6 +1,9 @@
 extends Control
 
+const CONFIRM_DIALOG := preload("res://ui/common/confirm_dialog.gd")
+
 @export var options_menu_scene: PackedScene = preload("res://ui/options_menu/options_menu.tscn")
+@export var how_to_play_scene: PackedScene = preload("res://ui/how_to_play/how_to_play.tscn")
 
 const TEX_CHECKBOX_OFF: Texture2D = preload("res://ui/main_menu/assets/checkbox_unchecked.png")
 const TEX_CHECKBOX_ON: Texture2D = preload("res://ui/main_menu/assets/checkbox_checked.png")
@@ -17,6 +20,7 @@ const TEX_CHECKBOX_ON: Texture2D = preload("res://ui/main_menu/assets/checkbox_c
 @onready var god_mode_toggle_btn: Button = $GodModeBar/GodModeToggleBtn
 
 @onready var start_btn: TextureButton = $LeftMenuColumn/StartButton
+@onready var how_to_play_btn: TextureButton = get_node_or_null("LeftMenuColumn/HowToPlayButton")
 @onready var options_btn: TextureButton = $LeftMenuColumn/OptionsButton
 @onready var credits_btn: TextureButton = $LeftMenuColumn/CreditsButton
 @onready var quit_btn: TextureButton = $LeftMenuColumn/QuitButton
@@ -26,11 +30,19 @@ const TEX_CHECKBOX_ON: Texture2D = preload("res://ui/main_menu/assets/checkbox_c
 @onready var fade_rect: ColorRect = $FadeRect
 
 var _active_options_menu: Node = null
+var _active_how_to_play: Node = null
+var _active_confirm_dialog: Node = null
 var _transitioning: bool = false
 
 
 func _ready() -> void:
+	var menu_bgm := get_node_or_null("MenuBGM") as AudioStreamPlayer
+	if menu_bgm and is_instance_valid(BgmManager):
+		BgmManager.play_from_node(menu_bgm)
+
 	start_btn.pressed.connect(_on_start_pressed)
+	if how_to_play_btn:
+		how_to_play_btn.pressed.connect(_on_how_to_play_pressed)
 	options_btn.pressed.connect(_on_options_pressed)
 	credits_btn.pressed.connect(_on_credits_pressed)
 	quit_btn.pressed.connect(_on_quit_pressed)
@@ -48,6 +60,8 @@ func _ready() -> void:
 	if is_instance_valid(SaveManager):
 		if not SaveManager.settings_changed.is_connected(_on_settings_changed):
 			SaveManager.settings_changed.connect(_on_settings_changed)
+		if SaveManager.has_signal("save_slots_changed") and not SaveManager.save_slots_changed.is_connected(_refresh_status):
+			SaveManager.save_slots_changed.connect(_refresh_status)
 	if is_instance_valid(GameState):
 		if not GameState.currency_changed.is_connected(func(_c): _refresh_status()):
 			GameState.currency_changed.connect(func(_c): _refresh_status())
@@ -67,7 +81,7 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _transitioning:
+	if _transitioning or (_active_confirm_dialog and is_instance_valid(_active_confirm_dialog)):
 		return
 	if event.is_action_pressed("ui_cancel"):
 		if credits_modal and credits_modal.visible:
@@ -78,11 +92,16 @@ func _unhandled_input(event: InputEvent) -> void:
 func _refresh_status() -> void:
 	if not status_label:
 		return
-	var pearls := GameState.currency if is_instance_valid(GameState) else 0
-	var max_lvl := StageManager.max_unlocked_level if is_instance_valid(StageManager) else 1
-	var total_lvl := StageManager.TOTAL_LEVELS if is_instance_valid(StageManager) else 5
-	var diff_name := GameState.get_difficulty_name() if is_instance_valid(GameState) else "NORMAL"
-	status_label.text = "Pearls: %d   |   Floor: %d / %d   |   %s" % [pearls, max_lvl, total_lvl, diff_name]
+	if is_instance_valid(SaveManager) and SaveManager.active_slot >= 1 and SaveManager.slot_exists(SaveManager.active_slot):
+		var pearls := GameState.currency if is_instance_valid(GameState) else 0
+		var max_lvl := StageManager.max_unlocked_level if is_instance_valid(StageManager) else 1
+		var total_lvl := StageManager.TOTAL_LEVELS if is_instance_valid(StageManager) else 5
+		var diff_name := GameState.get_difficulty_name() if is_instance_valid(GameState) else "NORMAL"
+		status_label.text = "Slot %d  |  Pearls: %d  |  Level: %d/%d  |  %s" % [SaveManager.active_slot, pearls, max_lvl, total_lvl, diff_name]
+	else:
+		var occupied := SaveManager.get_occupied_slot_count() if is_instance_valid(SaveManager) else 0
+		var max_slots := SaveManager.MAX_SLOTS if is_instance_valid(SaveManager) else 3
+		status_label.text = "Slot Save: %d / %d Terisi   |   Pilih Mulai Game" % [occupied, max_slots]
 
 
 func _cycle_bg_theme(step: int) -> void:
@@ -100,7 +119,7 @@ func _on_settings_changed() -> void:
 func _apply_bg_theme(animate: bool) -> void:
 	var idx := SaveManager.menu_bg_theme if is_instance_valid(SaveManager) else 0
 	if theme_label:
-		theme_label.text = "BG 1: Kraken Abyss" if idx == 0 else "BG 2: Trench Canyon"
+		theme_label.text = "Tema 1: Kraken Abyss" if idx == 0 else "Tema 2: Trench Canyon"
 	if not bg_secondary:
 		return
 	var target_alpha := 1.0 if idx == 1 else 0.0
@@ -120,9 +139,9 @@ func _on_start_pressed() -> void:
 		tween.tween_property(fade_rect, "color:a", 1.0, 0.3)
 		await tween.finished
 	if is_instance_valid(StageManager):
-		StageManager.return_to_lobby()
+		StageManager.open_save_slot_menu()
 	else:
-		get_tree().change_scene_to_file("res://hub/hub.tscn")
+		get_tree().change_scene_to_file("res://ui/save_slot_menu/save_slot_menu.tscn")
 
 
 func _on_options_pressed() -> void:
@@ -135,15 +154,36 @@ func _on_options_pressed() -> void:
 		add_child(_active_options_menu)
 
 
+func _on_how_to_play_pressed() -> void:
+	if _active_how_to_play and is_instance_valid(_active_how_to_play):
+		return
+	if credits_modal:
+		credits_modal.visible = false
+	if how_to_play_scene:
+		_active_how_to_play = how_to_play_scene.instantiate()
+		add_child(_active_how_to_play)
+
+
 func _on_credits_pressed() -> void:
 	if credits_modal:
 		credits_modal.visible = not credits_modal.visible
 
 
 func _on_quit_pressed() -> void:
-	if is_instance_valid(SaveManager):
-		SaveManager.save_game()
-	get_tree().quit()
+	if _active_confirm_dialog and is_instance_valid(_active_confirm_dialog):
+		return
+	_active_confirm_dialog = CONFIRM_DIALOG.show_dialog(
+		self,
+		"KELUAR GAME",
+		"Apakah anda yakin ingin keluar",
+		func():
+			if is_instance_valid(SaveManager):
+				SaveManager.save_game()
+			get_tree().quit(),
+		"YA",
+		"TIDAK",
+		true
+	)
 
 
 func _on_god_mode_pressed() -> void:

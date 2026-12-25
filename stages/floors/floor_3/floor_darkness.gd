@@ -27,19 +27,39 @@ var _base_light_scale: float = 1.953 # 250px / 128px
 static func get_player_vision_radius() -> float:
 	if active_instance and is_instance_valid(active_instance):
 		return active_instance.current_vision_radius
-	return 250.0
+	var bonus := GameState.get_vision_radius_bonus() if (is_instance_valid(GameState) and GameState.has_method("get_vision_radius_bonus")) else 0.0
+	return 250.0 + bonus
 
 
 static func set_abyss_vision_active(active: bool, duration: float = 1.5) -> void:
 	if active_instance and is_instance_valid(active_instance):
-		var target_r: float = active_instance.abyss_vision_radius if active else active_instance.normal_vision_radius
+		var target_r: float = active_instance._get_effective_abyss_radius() if active else active_instance._get_effective_normal_radius()
 		active_instance.set_vision_radius(target_r, duration)
+
+
+func _get_vision_bonus() -> float:
+	if is_instance_valid(GameState) and GameState.has_method("get_vision_radius_bonus"):
+		return GameState.get_vision_radius_bonus()
+	return 0.0
+
+
+func _get_effective_normal_radius() -> float:
+	return normal_vision_radius + _get_vision_bonus()
+
+
+func _get_effective_abyss_radius() -> float:
+	return abyss_vision_radius + _get_vision_bonus() * 0.75
 
 
 func _ready() -> void:
 	active_instance = self
-	current_vision_radius = normal_vision_radius
-	_base_light_scale = normal_vision_radius / 128.0
+	var eff_radius := _get_effective_normal_radius()
+	current_vision_radius = eff_radius
+	_base_light_scale = eff_radius / 128.0
+	if is_instance_valid(GameState) and GameState.has_method("get_active_gear_level"):
+		var lantern_lvl := GameState.get_active_gear_level("deep_lantern")
+		if lantern_lvl > 0:
+			player_light_energy += float(lantern_lvl) * 0.05
 	z_index = 50
 
 	# Buat modulasi kegelapan global

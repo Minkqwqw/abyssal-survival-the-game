@@ -1,13 +1,13 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" uid="uid://0b6slkbhdayj" path="res://stages/base_stage.tscn" id="1_base"]
-[ext_resource type="Texture2D" uid="uid://cui0qh6okwq2p" path="res://stages/floors/floor_1/Level 1 - Stage 3.jpg" id="2_maptex"]
+[ext_resource type="Texture2D" uid="uid://cui0qh6okwq2p" path="res://stages/floors/floor_1/floor_1_stage_3_map.jpg" id="2_maptex"]
 [ext_resource type="PackedScene" uid="uid://bgowt8wofn0b3" path="res://bosses/crab_boss/crab_boss.tscn" id="4_boss"]
 
 [node name="Level1_Stage3" node_paths=PackedStringArray("boss_spawn_point") instance=ExtResource("1_base")]
 level_id_override = 1
 stage_id = 3
-stage_title = "Level 1 - Stage 3: Hexagonal Toxic Command Dome"
+stage_title = "Level 1 - Stage 3: Containment Dome Alpha"
 background_color = Color(0.03, 0.07, 0.06, 1)
 arena_floor_color = Color(0.07, 0.15, 0.13, 1)
 border_color = Color(0.25, 0.78, 0.48, 1)
@@ -16,34 +16,35 @@ boss_scene = ExtResource("4_boss")
 boss_spawn_point = NodePath("BossSpawnPoint")
 
 [node name="MapSprite" parent="MapEnvironment" index="0"]
-scale = Vector2(0.8, 0.8)
+scale = Vector2(1.08, 1.08)
 texture = ExtResource("2_maptex")
 
 [node name="WallColliderRight" parent="MapBounds" index="4"]
-polygon = PackedVector2Array(0, -430, 90, -430, 90, -385, 280, -385, 490, -310, 665, -165, 665, 145, 395, 385, 115, 385, 115, 550, 0, 550, 0, 680, 1180, 680, 1180, -680, 0, -680)
+polygon = PackedVector2Array(0, -580.5, 121.5, -580.5, 121.5, -519.75, 378, -519.75, 661.5, -418.5, 897.75, -222.75, 897.75, 195.75, 533.25, 519.75, 155.25, 519.75, 155.25, 742.5, 0, 742.5, 0, 918, 1593, 918, 1593, -918, 0, -918)
 
 [node name="WallColliderLeft" parent="MapBounds" index="5"]
-polygon = PackedVector2Array(0, 550, -115, 550, -115, 385, -395, 385, -665, 145, -665, -165, -490, -310, -280, -385, -90, -385, -90, -430, 0, -430, 0, -680, -1180, -680, -1180, 680, 0, 680)
+polygon = PackedVector2Array(0, 742.5, -155.25, 742.5, -155.25, 519.75, -533.25, 519.75, -897.75, 195.75, -897.75, -222.75, -661.5, -418.5, -378, -519.75, -121.5, -519.75, -121.5, -580.5, 0, -580.5, 0, -918, -1593, -918, -1593, 918, 0, 918)
 
 [node name="BoundsOutline" parent="MapBounds" index="6"]
-points = PackedVector2Array(0, -430, 90, -430, 90, -385, 280, -385, 490, -310, 665, -165, 665, 145, 395, 385, 115, 385, 115, 550, 0, 550, -115, 550, -115, 385, -395, 385, -665, 145, -665, -165, -490, -310, -280, -385, -90, -385, -90, -430)
+points = PackedVector2Array(0, -580.5, 121.5, -580.5, 121.5, -519.75, 378, -519.75, 661.5, -418.5, 897.75, -222.75, 897.75, 195.75, 533.25, 519.75, 155.25, 519.75, 155.25, 742.5, 0, 742.5, -155.25, 742.5, -155.25, 519.75, -533.25, 519.75, -897.75, 195.75, -897.75, -222.75, -661.5, -418.5, -378, -519.75, -121.5, -519.75, -121.5, -580.5)
 default_color = Color(0.25, 0.78, 0.48, 1)
 
 [node name="BossSpawnPoint" type="Marker2D" parent="." index="4"]
-position = Vector2(0, -120)
+position = Vector2(0, -162)
 
 [node name="SpawnPoint" parent="." index="5"]
-position = Vector2(0, 485)
+position = Vector2(0, 654.75)
 
 [node name="ExitPortal" parent="." index="6"]
-position = Vector2(0, -400)
+position = Vector2(0, -675)
 target_stage_id = 3
-custom_title = "COMPLETE LEVEL (LOBBY)"
+custom_title = "SELESAI LEVEL (LOBBY)"
+door_size = Vector2(183.6, 167.4)
 
 [node name="Player" parent="." index="7"]
-position = Vector2(0, 485)
+position = Vector2(0, 654.75)
 
 [node name="EnemySpawner" parent="." index="8"]
-enemy_count = 20
-max_enemies = 20
-default_area_rect = Rect2(-420, -240, 840, 500)
+enemy_count = 0
+max_enemies = 0
+default_area_rect = Rect2(-567, -324, 1134, 675)

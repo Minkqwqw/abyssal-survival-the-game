@@ -1,60 +1,61 @@
 [gd_scene format=3]
 
 [ext_resource type="PackedScene" uid="uid://0b6slkbhdayj" path="res://stages/base_stage.tscn" id="1_base"]
-[ext_resource type="Texture2D" uid="uid://cp37bpxb2j12f" path="res://stages/floors/floor_4/Level 4 - Stage 1.jpg" id="2_maptex"]
-[ext_resource type="PackedScene" uid="uid://sqjadr2pt7ky" path="res://enemies/jellyfish/jellyfishblue.tscn" id="3_jelly"]
+[ext_resource type="Texture2D" uid="uid://cp37bpxb2j12f" path="res://stages/floors/floor_4/floor_4_stage_1_map.jpg" id="2_maptex"]
+[ext_resource type="PackedScene" uid="uid://sqjadr2pt7ky" path="res://enemies/jellyfish/jellyfish_blue.tscn" id="3_jelly"]
 [ext_resource type="PackedScene" uid="uid://b8acidp00l404" path="res://stages/floors/floor_4/acid_pool.tscn" id="4_acid"]
 [ext_resource type="PackedScene" uid="uid://ykxwytc68ge6" path="res://enemies/walking_shark/walking_shark.tscn" id="5_shark"]
 [ext_resource type="PackedScene" uid="uid://u4ihw5astl2w" path="res://enemies/crab/crab.tscn" id="6_crab"]
-[ext_resource type="PackedScene" uid="uid://bdr0s2pd10c5p" path="res://enemies/jellyfish/jellyfishred.tscn" id="7_jellyred"]
+[ext_resource type="PackedScene" uid="uid://bdr0s2pd10c5p" path="res://enemies/jellyfish/jellyfish_red.tscn" id="7_jellyred"]
 
 [node name="Level4_Stage1" instance=ExtResource("1_base")]
 level_id_override = 4
 stage_id = 1
-stage_title = "Level 4 - Stage 1: Trapezoidal Geothermal Foundry"
+stage_title = "Level 4 - Stage 1: Toxic Sludge Vat"
 background_color = Color(0.02, 0.08, 0.04, 1)
 arena_floor_color = Color(0.05, 0.14, 0.08, 1)
 border_color = Color(0.35, 0.95, 0.3, 1)
 map_texture = ExtResource("2_maptex")
 
 [node name="MapSprite" parent="MapEnvironment" index="0"]
-scale = Vector2(0.8, 0.8)
+scale = Vector2(1.08, 1.08)
 texture = ExtResource("2_maptex")
 
 [node name="WallColliderRight" parent="MapBounds" index="4"]
-polygon = PackedVector2Array(0, -425, 85, -425, 85, -380, 540, -380, 810, -165, 810, 185, 545, 405, 95, 405, 95, 535, 0, 535, 0, 680, 1180, 680, 1180, -680, 0, -680)
+polygon = PackedVector2Array(0, -573.75, 114.75, -573.75, 114.75, -513, 729, -513, 1093.5, -222.75, 1093.5, 249.75, 735.75, 546.75, 128.25, 546.75, 128.25, 722.25, 0, 722.25, 0, 918, 1593, 918, 1593, -918, 0, -918)
 
 [node name="WallColliderLeft" parent="MapBounds" index="5"]
-polygon = PackedVector2Array(0, 535, -95, 535, -95, 405, -545, 405, -810, 185, -810, -165, -540, -380, -85, -380, -85, -425, 0, -425, 0, -680, -1180, -680, -1180, 680, 0, 680)
+polygon = PackedVector2Array(0, 722.25, -128.25, 722.25, -128.25, 546.75, -735.75, 546.75, -1093.5, 249.75, -1093.5, -222.75, -729, -513, -114.75, -513, -114.75, -573.75, 0, -573.75, 0, -918, -1593, -918, -1593, 918, 0, 918)
 
 [node name="BoundsOutline" parent="MapBounds" index="6"]
-points = PackedVector2Array(0, -425, 85, -425, 85, -380, 540, -380, 810, -165, 810, 185, 545, 405, 95, 405, 95, 535, 0, 535, -95, 535, -95, 405, -545, 405, -810, 185, -810, -165, -540, -380, -85, -380, -85, -425)
+points = PackedVector2Array(0, -573.75, 114.75, -573.75, 114.75, -513, 729, -513, 1093.5, -222.75, 1093.5, 249.75, 735.75, 546.75, 128.25, 546.75, 128.25, 722.25, 0, 722.25, -128.25, 722.25, -128.25, 546.75, -735.75, 546.75, -1093.5, 249.75, -1093.5, -222.75, -729, -513, -114.75, -513, -114.75, -573.75)
 default_color = Color(0.35, 0.95, 0.3, 1)
 
 [node name="SpawnPoint" parent="." index="4"]
-position = Vector2(0, 480)
+position = Vector2(0, 648)
 
 [node name="ExitPortal" parent="." index="5"]
-position = Vector2(0, -398)
+position = Vector2(0, -637.2)
 target_stage_id = 1
-custom_title = "EXIT TO STAGE 2"
+custom_title = "KELUAR KE STAGE 2"
+door_size = Vector2(162, 118.8)
 
 [node name="Player" parent="." index="6"]
-position = Vector2(0, 480)
+position = Vector2(0, 648)
 
 [node name="EnemySpawner" parent="." index="7"]
 enemy_scene_list = Array[PackedScene]([ExtResource("5_shark"), ExtResource("6_crab"), ExtResource("3_jelly"), ExtResource("7_jellyred")])
 enemy_count_list = Array[int]([10, 8, 7, 7])
-default_area_rect = Rect2(-520, -270, 1040, 570)
+default_area_rect = Rect2(-702, -364.5, 1404, 769.5)
 
 [node name="AcidPool1" parent="." index="8" instance=ExtResource("4_acid")]
-position = Vector2(-290, -30)
-pool_radius = 120.0
+position = Vector2(-391.5, -40.5)
+pool_radius = 150.0
 puddle_scale = Vector2(1.3, 0.85)
 puddle_seed = 11
 
 [node name="AcidPool2" parent="." index="9" instance=ExtResource("4_acid")]
-position = Vector2(290, 80)
-pool_radius = 120.0
+position = Vector2(391.5, 108)
+pool_radius = 150.0
 puddle_scale = Vector2(1.25, 0.9)
 puddle_seed = 27

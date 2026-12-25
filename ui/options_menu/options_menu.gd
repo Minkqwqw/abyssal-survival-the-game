@@ -3,14 +3,8 @@ extends CanvasLayer
 signal menu_closed
 
 const THEME_NAMES: Array[String] = [
-	"Theme 1: Kraken Abyss",
-	"Theme 2: Trench Canyon"
-]
-
-const DIFFICULTY_ORDER: Array[int] = [
-	GameState.Difficulty.NORMAL,
-	GameState.Difficulty.HARD,
-	GameState.Difficulty.NIGHTMARE,
+	"Tema 1: Kraken Abyss",
+	"Tema 2: Trench Canyon"
 ]
 
 @onready var tex_unchecked: Texture2D = preload("res://ui/main_menu/assets/checkbox_unchecked.png")
@@ -30,10 +24,6 @@ const DIFFICULTY_ORDER: Array[int] = [
 @onready var theme_prev_btn: TextureButton = $CenterRoot/PanelFrame/ThemeRow/ThemePrevButton
 @onready var theme_value_label: Label = $CenterRoot/PanelFrame/ThemeRow/ThemeValueLabel
 @onready var theme_next_btn: TextureButton = $CenterRoot/PanelFrame/ThemeRow/ThemeNextButton
-
-@onready var diff_prev_btn: TextureButton = $CenterRoot/PanelFrame/DifficultyRow/DiffPrevButton
-@onready var diff_value_label: Label = $CenterRoot/PanelFrame/DifficultyRow/DiffValueLabel
-@onready var diff_next_btn: TextureButton = $CenterRoot/PanelFrame/DifficultyRow/DiffNextButton
 
 @onready var reset_save_btn: TextureButton = $CenterRoot/PanelFrame/BottomRow/ResetSaveButton
 @onready var reset_btn_label: Label = $CenterRoot/PanelFrame/BottomRow/ResetSaveButton/BtnLabel
@@ -55,13 +45,7 @@ func _ready() -> void:
 	theme_prev_btn.pressed.connect(func(): _cycle_theme(-1))
 	theme_next_btn.pressed.connect(func(): _cycle_theme(1))
 
-	diff_prev_btn.pressed.connect(func(): _cycle_difficulty(-1))
-	diff_next_btn.pressed.connect(func(): _cycle_difficulty(1))
-
 	reset_save_btn.pressed.connect(_on_reset_save_pressed)
-
-	if is_instance_valid(GameState) and not GameState.difficulty_changed.is_connected(_on_difficulty_changed):
-		GameState.difficulty_changed.connect(_on_difficulty_changed)
 
 	_sync_from_managers()
 
@@ -93,33 +77,13 @@ func _sync_from_managers() -> void:
 	var theme_idx := SaveManager.menu_bg_theme if is_instance_valid(SaveManager) else 0
 	theme_value_label.text = THEME_NAMES[clampi(theme_idx, 0, THEME_NAMES.size() - 1)]
 
-	_refresh_difficulty_controls()
-
-
-func _is_in_gameplay() -> bool:
-	if is_instance_valid(StageManager) and StageManager.has_method("is_in_gameplay"):
-		return StageManager.is_in_gameplay()
-	var scene := get_tree().current_scene if get_tree() else null
-	return scene != null and scene is BaseStage
-
-
-func _refresh_difficulty_controls() -> void:
-	var diff_name := GameState.get_difficulty_name() if is_instance_valid(GameState) else "NORMAL"
-	var in_gameplay := _is_in_gameplay()
-
-	diff_value_label.text = diff_name
-	diff_value_label.modulate = Color(0.6, 0.68, 0.72, 0.65) if in_gameplay else Color.WHITE
-
-	if diff_prev_btn:
-		diff_prev_btn.disabled = in_gameplay
-		diff_prev_btn.modulate = Color(0.4, 0.45, 0.5, 0.35) if in_gameplay else Color.WHITE
-	if diff_next_btn:
-		diff_next_btn.disabled = in_gameplay
-		diff_next_btn.modulate = Color(0.4, 0.45, 0.5, 0.35) if in_gameplay else Color.WHITE
-
-
-func _on_difficulty_changed(_new_diff: int) -> void:
-	_refresh_difficulty_controls()
+	var has_active_slot := is_instance_valid(SaveManager) and SaveManager.active_slot >= 1
+	if reset_save_btn:
+		reset_save_btn.disabled = not has_active_slot
+		reset_save_btn.modulate = Color.WHITE if has_active_slot else Color(0.55, 0.60, 0.66, 0.55)
+	if reset_btn_label and not _confirming_reset:
+		reset_btn_label.text = "RESET SLOT %d" % SaveManager.active_slot if has_active_slot else "TIDAK ADA SLOT AKTIF"
+		reset_btn_label.modulate = Color.WHITE
 
 
 func _update_checkbox_visual(btn: TextureButton, is_checked: bool) -> void:
@@ -177,24 +141,13 @@ func _cycle_theme(step: int) -> void:
 	theme_value_label.text = THEME_NAMES[next_idx]
 
 
-func _cycle_difficulty(step: int) -> void:
-	if not is_instance_valid(GameState) or _is_in_gameplay():
-		return
-	var cur := DIFFICULTY_ORDER.find(GameState.difficulty)
-	if cur == -1:
-		cur = 0
-
-	var next_idx := posmod(cur + step, DIFFICULTY_ORDER.size())
-	var next_diff: int = DIFFICULTY_ORDER[next_idx]
-	GameState.set_difficulty(next_diff, true)
-	_refresh_difficulty_controls()
-
-
 func _on_reset_save_pressed() -> void:
+	if not is_instance_valid(SaveManager) or SaveManager.active_slot < 1:
+		return
 	if not _confirming_reset:
 		_confirming_reset = true
 		if reset_btn_label:
-			reset_btn_label.text = "CONFIRM RESET?"
+			reset_btn_label.text = "KONFIRMASI RESET?"
 			reset_btn_label.modulate = Color(1.0, 0.55, 0.55, 1.0)
 		return
 
@@ -202,9 +155,8 @@ func _on_reset_save_pressed() -> void:
 	if is_instance_valid(StageManager):
 		StageManager.reset_progress()
 	if reset_btn_label:
-		reset_btn_label.text = "PROGRESS RESET!"
+		reset_btn_label.text = "PROGRES DIRESET!"
 		reset_btn_label.modulate = Color(0.55, 1.0, 0.85, 1.0)
-	_sync_from_managers()
 
 
 func _close() -> void:

@@ -1,0 +1,306 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/profile_menu/profile_menu.gd" id="1_profile_script"]
+[ext_resource type="Texture2D" path="res://ui/main_menu/assets/btn_close.png" id="2_close_tex"]
+[ext_resource type="Texture2D" path="res://ui/main_menu/assets/pearl_orb.png" id="3_pearl_tex"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_main_panel"]
+bg_color = Color(0.025, 0.065, 0.115, 0.97)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.32, 0.85, 0.96, 0.88)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+shadow_color = Color(0, 0, 0, 0.72)
+shadow_size = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_sub_card"]
+bg_color = Color(0.035, 0.095, 0.165, 0.92)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.24, 0.68, 0.86, 0.68)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_portrait"]
+bg_color = Color(0.02, 0.06, 0.11, 0.95)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.42, 0.95, 1, 0.9)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[node name="ProfileMenu" type="CanvasLayer"]
+process_mode = 3
+layer = 20
+script = ExtResource("1_profile_script")
+
+[node name="DimOverlay" type="ColorRect" parent="."]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.01, 0.03, 0.07, 0.78)
+
+[node name="CenterRoot" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -700.0
+offset_top = -470.0
+offset_right = 700.0
+offset_bottom = 470.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="PanelBg" type="Panel" parent="CenterRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_main_panel")
+
+[node name="HeaderLabel" type="Label" parent="CenterRoot/PanelBg"]
+layout_mode = 0
+offset_left = 36.0
+offset_top = 18.0
+offset_right = 760.0
+offset_bottom = 70.0
+theme_override_colors/font_color = Color(0.86, 0.98, 1, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.07, 0.14, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 32
+text = "PROFIL & INVENTARIS PENYELAM"
+vertical_alignment = 1
+
+[node name="HeaderPearlBar" type="HBoxContainer" parent="CenterRoot/PanelBg"]
+layout_mode = 0
+offset_left = 860.0
+offset_top = 24.0
+offset_right = 1300.0
+offset_bottom = 64.0
+theme_override_constants/separation = 8
+alignment = 2
+
+[node name="PearlIcon" type="TextureRect" parent="CenterRoot/PanelBg/HeaderPearlBar"]
+custom_minimum_size = Vector2(32, 32)
+layout_mode = 2
+texture = ExtResource("3_pearl_tex")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="PearlsLabel" type="Label" parent="CenterRoot/PanelBg/HeaderPearlBar"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.92, 0.45, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.07, 0.14, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 22
+text = "Abyssal Pearls: 0"
+vertical_alignment = 1
+
+[node name="CloseButton" type="TextureButton" parent="CenterRoot/PanelBg"]
+layout_mode = 0
+offset_left = 1320.0
+offset_top = 14.0
+offset_right = 1384.0
+offset_bottom = 78.0
+texture_normal = ExtResource("2_close_tex")
+texture_pressed = ExtResource("2_close_tex")
+texture_hover = ExtResource("2_close_tex")
+ignore_texture_size = true
+stretch_mode = 5
+
+[node name="BodySplit" type="HBoxContainer" parent="CenterRoot/PanelBg"]
+layout_mode = 0
+offset_left = 28.0
+offset_top = 82.0
+offset_right = 1372.0
+offset_bottom = 884.0
+theme_override_constants/separation = 18
+
+[node name="LeftProfileCol" type="VBoxContainer" parent="CenterRoot/PanelBg/BodySplit"]
+clip_contents = true
+custom_minimum_size = Vector2(470, 0)
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="ProfileCard" type="PanelContainer" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_sub_card")
+
+[node name="ProfileHBox" type="HBoxContainer" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol/ProfileCard"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="PortraitFrame" type="PanelContainer" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol/ProfileCard/ProfileHBox"]
+custom_minimum_size = Vector2(86, 86)
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_portrait")
+
+[node name="PortraitRect" type="TextureRect" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol/ProfileCard/ProfileHBox/PortraitFrame"]
+layout_mode = 2
+expand_mode = 1
+stretch_mode = 5
+
+[node name="DiverInfo" type="VBoxContainer" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol/ProfileCard/ProfileHBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+theme_override_constants/separation = 5
+
+[node name="DiverRankLabel" type="Label" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol/ProfileCard/ProfileHBox/DiverInfo"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.98, 0.95, 1)
+theme_override_font_sizes/font_size = 20
+text = "OPUS — Recruit Diver"
+autowrap_mode = 3
+
+[node name="ProgressLabel" type="Label" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol/ProfileCard/ProfileHBox/DiverInfo"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.8, 0.92, 1, 0.95)
+theme_override_font_sizes/font_size = 15
+text = "Level Terbuka: 1 / 5"
+
+[node name="StatsCard" type="PanelContainer" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_sub_card")
+
+[node name="StatsVBox" type="VBoxContainer" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol/StatsCard"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="StatsTitle" type="Label" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol/StatsCard/StatsVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.9, 0.45, 1)
+theme_override_font_sizes/font_size = 18
+text = "STATISTIK PENYELAM"
+
+[node name="StatsLabel" type="Label" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol/StatsCard/StatsVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.86, 0.96, 1, 0.96)
+theme_override_font_sizes/font_size = 15
+text = "Max HP: 5"
+autowrap_mode = 3
+
+[node name="LoadoutCard" type="PanelContainer" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol"]
+clip_contents = true
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_styles/panel = SubResource("StyleBoxFlat_sub_card")
+
+[node name="LoadoutVBox" type="VBoxContainer" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol/LoadoutCard"]
+layout_mode = 2
+theme_override_constants/separation = 5
+
+[node name="LoadoutTitle" type="Label" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol/LoadoutCard/LoadoutVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.45, 0.98, 0.78, 1)
+theme_override_font_sizes/font_size = 17
+text = "PILIH SENJATA & LOADOUT"
+
+[node name="PrimaryLabel" type="Label" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol/LoadoutCard/LoadoutVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.92, 1, 0.95)
+theme_override_font_sizes/font_size = 14
+text = "Senjata Primary:"
+
+[node name="PrimaryOption" type="OptionButton" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol/LoadoutCard/LoadoutVBox"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+
+[node name="SecondaryLabel" type="Label" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol/LoadoutCard/LoadoutVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.68, 0.92, 1, 0.95)
+theme_override_font_sizes/font_size = 14
+text = "Senjata Secondary (Ganti pakai [Q]):"
+
+[node name="SecondaryOption" type="OptionButton" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol/LoadoutCard/LoadoutVBox"]
+custom_minimum_size = Vector2(0, 36)
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+
+[node name="LoadoutLabel" type="Label" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol/LoadoutCard/LoadoutVBox"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(0.86, 0.96, 1, 0.96)
+theme_override_font_sizes/font_size = 14
+text = "Gear Aktif: Belum ada gear terpasang"
+autowrap_mode = 3
+
+[node name="SwapWeaponBtn" type="Button" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol/LoadoutCard/LoadoutVBox"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+theme_override_font_sizes/font_size = 15
+text = "Tukar Senjata Aktif [Q]"
+
+[node name="RightInventoryCol" type="VBoxContainer" parent="CenterRoot/PanelBg/BodySplit"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="MainTabsRow" type="HBoxContainer" parent="CenterRoot/PanelBg/BodySplit/RightInventoryCol"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="TabWeaponsBtn" type="Button" parent="CenterRoot/PanelBg/BodySplit/RightInventoryCol/MainTabsRow"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 19
+text = "SENJATA"
+
+[node name="TabGearBtn" type="Button" parent="CenterRoot/PanelBg/BodySplit/RightInventoryCol/MainTabsRow"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 19
+text = "GEAR PERMANEN"
+
+[node name="CategoryFilterRow" type="HBoxContainer" parent="CenterRoot/PanelBg/BodySplit/RightInventoryCol"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="ScrollContainer" type="ScrollContainer" parent="CenterRoot/PanelBg/BodySplit/RightInventoryCol"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="InventoryList" type="VBoxContainer" parent="CenterRoot/PanelBg/BodySplit/RightInventoryCol/ScrollContainer"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="FeedbackLabel" type="Label" parent="CenterRoot/PanelBg"]
+layout_mode = 0
+offset_left = 28.0
+offset_top = 892.0
+offset_right = 1372.0
+offset_bottom = 930.0
+theme_override_colors/font_color = Color(0.68, 0.92, 1, 0.96)
+theme_override_font_sizes/font_size = 17
+text = "Atur senjata Primary/Secondary dan Gear aktif. Beli di Battle Shop & tingkatkan levelnya di Upgrade Station!"
+horizontal_alignment = 1
+vertical_alignment = 1
