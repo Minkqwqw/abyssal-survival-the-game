@@ -10,6 +10,7 @@ const VIEWBOX_BOTTOM: int = 810
 @export var profile_menu_scene: PackedScene = preload("res://ui/profile_menu/profile_menu.tscn")
 @export var pause_menu_scene: PackedScene = preload("res://ui/pause_menu/pause_menu.tscn")
 @export var options_menu_scene: PackedScene = preload("res://ui/options_menu/options_menu.tscn")
+@export var dialogue_box_scene: PackedScene = preload("res://prologue/dialogue_box.tscn")
 
 @onready var spawn_point: Marker2D = get_node_or_null("SpawnPoint")
 @onready var player: CharacterBody2D = get_node_or_null("Player")
@@ -26,15 +27,20 @@ const VIEWBOX_BOTTOM: int = 810
 @onready var upgrade_glow: Polygon2D = get_node_or_null("UpgradeStation/TechPulseGlow")
 @onready var npc_upgrade_spot: Marker2D = get_node_or_null("NPC_UpgradeSpot")
 @onready var npc_shop_spot: Marker2D = get_node_or_null("NPC_ShopSpot")
+@onready var finn_npc: Node2D = get_node_or_null("NPC_UpgradeSpot/FinnNPC")
+@onready var shelly_npc: Node2D = get_node_or_null("NPC_ShopSpot/ShellyNPC")
+@onready var shop_title_label: Label = get_node_or_null("ReactorZone/TitleLabel")
 
 var _player_at_lab_door: bool = false
 var _player_at_reactor: bool = false
 var _entering_elevator: bool = false
+var _intro_dialogue_active: bool = false
 var _pulse_time: float = 0.0
 var _active_shop_menu: Node = null
 var _active_profile_menu: Node = null
 var _active_pause_menu: Node = null
 var _active_options_menu: Node = null
+var _active_dialogue_box: Node = null
 
 
 func _ready() -> void:
@@ -90,7 +96,11 @@ func _ready() -> void:
 	if is_instance_valid(GameState) and not GameState.difficulty_changed.is_connected(_on_difficulty_changed):
 		GameState.difficulty_changed.connect(_on_difficulty_changed)
 
+	_apply_lobby_progression_state()
 	_update_hud()
+
+	if is_instance_valid(GameState) and GameState.first_stage_run_done and not GameState.shelly_introduced:
+		call_deferred("_start_shelly_intro_event")
 
 
 func _process(delta: float) -> void:
@@ -119,6 +129,8 @@ func _configure_player_viewbox() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if _intro_dialogue_active:
+		return
 	if event.is_action_pressed("inventory"):
 		if not (_active_pause_menu and is_instance_valid(_active_pause_menu)):
 			_toggle_profile_menu()
@@ -126,6 +138,8 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _intro_dialogue_active:
+		return
 	if event.is_action_pressed("ui_cancel"):
 		if _active_profile_menu and is_instance_valid(_active_profile_menu):
 			_close_profile_menu()
@@ -199,14 +213,127 @@ func _on_reactor_body_exited(body: Node2D) -> void:
 			reactor_prompt.visible = false
 
 
+func _is_shop_unlocked() -> bool:
+	if is_instance_valid(GameState) and GameState.has_method("is_shop_unlocked"):
+		return GameState.is_shop_unlocked()
+	return true
+
+
+func _apply_lobby_progression_state() -> void:
+	var unlocked := _is_shop_unlocked()
+	var shelly_present := unlocked or (is_instance_valid(GameState) and GameState.first_stage_run_done)
+
+	if shelly_npc:
+		shelly_npc.visible = shelly_present
+	if reactor_glow:
+		reactor_glow.visible = unlocked
+	if upgrade_glow:
+		upgrade_glow.visible = unlocked
+	if shop_title_label:
+		shop_title_label.text = "ABYSSAL BATTLE SHOP" if unlocked else "ABYSSAL BATTLE SHOP (TERKUNCI)"
+
+
+func _start_shelly_intro_event() -> void:
+	if _intro_dialogue_active or dialogue_box_scene == null:
+		return
+	_intro_dialogue_active = true
+	if player and "can_move" in player:
+		player.can_move = false
+
+	if finn_npc and finn_npc.has_method("play_story_anim"):
+		finn_npc.play_story_anim("waving")
+	if shelly_npc:
+		shelly_npc.visible = true
+		if shelly_npc.has_method("play_story_anim"):
+			shelly_npc.play_story_anim("trading")
+
+	var outcome := GameState.first_run_outcome if is_instance_valid(GameState) else ""
+	var finn_opening := (
+		"Wah, Opus! Kamu berhasil melewati sektor bawah tadi dengan luar biasa! Pas sekali kamu kembali — teman lamaku baru saja tiba!"
+		if outcome == "win"
+		else "Opus! Syukurlah kamu berhasil kembali dengan selamat! Memang berat turun ke sektor bawah tanpa senjata dan perlengkapan tambahan... untungnya teman lamaku baru saja tiba!"
+	)
+
+	var lines: Array[Dictionary] = [
+		{
+			"speaker": "Finn",
+			"portrait": "finn_cheerful",
+			"text": finn_opening,
+		},
+		{
+			"speaker": "Finn",
+			"portrait": "finn_normal",
+			"text": "Kenalkan, ini Shelly — penjelajah sekaligus pedagang legendaris di palung abisal ini! Dia membawa stok senjata Ocean-Tech dan Battle Gear untuk membantumu menyelamatkan Octa.",
+		},
+		{
+			"speaker": "Shelly",
+			"portrait": "shelly_happy",
+			"text": "Salam kenal, Opus! Aku Shelly. Finn sudah menceritakan semuanya tentangmu dan saudaramu, Octa. Terima kasih banyak sudah menolong Finn dari reruntuhan.",
+		},
+		{
+			"speaker": "Shelly",
+			"portrait": "shelly_worried",
+			"text": "Fasilitas bawah tanah ini memiliki 5 tingkat kedalaman — mulai dari Sunken Bio-Lab (-200m) sampai Breached Abyssal Core (-2.000m). Semakin dalam, monster dan Boss-nya jauh lebih mematikan.",
+		},
+		{
+			"speaker": "Shelly",
+			"portrait": "shelly_determined",
+			"text": "Mulai sekarang, kamu bisa menukar Abyssal Pearls di Battle Shop sebelah kanan bersamaku untuk membeli senjata & Battle Gear, dan memperkuatnya bersama Finn di Upgrade Station sebelah kiri. Ayo bersiap!",
+		},
+	]
+
+	_active_dialogue_box = dialogue_box_scene.instantiate()
+	add_child(_active_dialogue_box)
+	if _active_dialogue_box.has_signal("dialogue_finished"):
+		_active_dialogue_box.dialogue_finished.connect(_on_shelly_intro_finished, CONNECT_ONE_SHOT)
+	if _active_dialogue_box.has_method("start_dialogue"):
+		_active_dialogue_box.start_dialogue(lines)
+
+
+func _on_shelly_intro_finished() -> void:
+	_intro_dialogue_active = false
+	if _active_dialogue_box and is_instance_valid(_active_dialogue_box):
+		_active_dialogue_box.queue_free()
+	_active_dialogue_box = null
+
+	if is_instance_valid(GameState):
+		GameState.shelly_introduced = true
+	if is_instance_valid(SaveManager):
+		SaveManager.save_game()
+
+	if finn_npc and finn_npc.has_method("clear_story_anim"):
+		finn_npc.clear_story_anim()
+	if shelly_npc and shelly_npc.has_method("clear_story_anim"):
+		shelly_npc.clear_story_anim()
+	if player and "can_move" in player:
+		player.can_move = true
+	if is_instance_valid(SfxManager):
+		SfxManager.play("stage_clear", -9.0, 1.0, 1.06)
+
+	_apply_lobby_progression_state()
+	if _player_at_reactor:
+		_update_reactor_prompt()
+	_update_hud()
+
+
 func _update_reactor_prompt() -> void:
 	if reactor_prompt == null:
 		return
+	if not _is_shop_unlocked():
+		reactor_prompt.modulate = Color(1.0, 0.56, 0.42, 1.0)
+		reactor_prompt.text = "Toko Terkunci — Masuk Lift Lab [E] & selesaikan Stage 1 dulu!"
+		return
+	reactor_prompt.modulate = Color(1.0, 0.92, 0.52, 1.0)
 	var coins := GameState.currency if is_instance_valid(GameState) else 0
 	reactor_prompt.text = "[E] Shelly — Abyssal Battle Shop  •  Pearls: %d" % coins
 
 
 func _toggle_shop_menu() -> void:
+	if not _is_shop_unlocked():
+		if is_instance_valid(SfxManager):
+			SfxManager.play("empty_click", -10.0, 0.92, 1.0)
+		_update_reactor_prompt()
+		return
 	if _active_shop_menu and is_instance_valid(_active_shop_menu):
 		_close_shop_menu()
 	elif shop_menu_scene:
@@ -238,21 +365,37 @@ func _close_profile_menu() -> void:
 func _on_difficulty_changed(_new_difficulty: int) -> void:
 	if _player_at_reactor:
 		_update_reactor_prompt()
+	_apply_lobby_progression_state()
 	_update_hud()
+
+	if is_instance_valid(GameState) and GameState.first_stage_run_done and not GameState.shelly_introduced:
+		call_deferred("_start_shelly_intro_event")
 
 
 func _on_player_health_changed(_new_health: int) -> void:
+	_apply_lobby_progression_state()
 	_update_hud()
+
+	if is_instance_valid(GameState) and GameState.first_stage_run_done and not GameState.shelly_introduced:
+		call_deferred("_start_shelly_intro_event")
 
 
 func _on_progress_updated(_val: int) -> void:
+	_apply_lobby_progression_state()
 	_update_hud()
+
+	if is_instance_valid(GameState) and GameState.first_stage_run_done and not GameState.shelly_introduced:
+		call_deferred("_start_shelly_intro_event")
 
 
 func _on_currency_changed(_new_currency: int) -> void:
 	if _player_at_reactor:
 		_update_reactor_prompt()
+	_apply_lobby_progression_state()
 	_update_hud()
+
+	if is_instance_valid(GameState) and GameState.first_stage_run_done and not GameState.shelly_introduced:
+		call_deferred("_start_shelly_intro_event")
 
 
 func _update_hud() -> void:
@@ -272,7 +415,10 @@ func _update_hud() -> void:
 	if hud and hud.has_method("set_stage_info"):
 		hud.set_stage_info("LOBBY (ZONA AMAN)  —  Terbuka: %d / %d  [%s]" % [max_lvl, total_lvl, diff_name])
 	if hud and hud.has_method("set_objective"):
-		hud.set_objective("[WASD] Gerak  •  [E] Interaksi (Lift / Shop / Upgrade)  •  [TAB] Inventaris", "default")
+		if _is_shop_unlocked():
+			hud.set_objective("[WASD] Gerak  •  [E] Interaksi (Lift / Shop Shelly / Upgrade Finn)  •  [TAB] Inventaris", "default")
+		else:
+			hud.set_objective("MISI PERTAMA: Dekati Lift Lab di utara & tekan [E] untuk masuk ke Stage 1! (Toko terbuka setelah kembali)", "alert")
 
 	if checkpoint_label:
 		checkpoint_label.text = "Progres: Level %d / %d Terbuka   |   Pearls: %d" % [

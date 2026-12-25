@@ -738,6 +738,10 @@ func _on_player_died() -> void:
 		return
 	player_dead = true
 
+	# Catat percobaan pertama Stage 1 selesai (kalah) agar saat kembali ke Lobby langsung dikenalkan Shelly oleh Finn
+	if is_instance_valid(GameState) and not GameState.first_stage_run_done:
+		GameState.mark_first_stage_run_done("lose")
+
 	# Pertahankan posisi kamera tetap di tengah layar setelah node Player dihapus (queue_free)
 	var death_cam := Camera2D.new()
 	death_cam.name = "DeathCamera"

@@ -266,6 +266,9 @@ func create_new_slot(slot_idx: int, chosen_difficulty: int) -> bool:
 	if is_instance_valid(GameState):
 		GameState.reset_state(false)
 		GameState.prologue_completed = false
+		GameState.first_stage_run_done = false
+		GameState.shelly_introduced = false
+		GameState.first_run_outcome = ""
 		GameState.apply_slot_difficulty(target_diff)
 
 	save_slot(active_slot)
@@ -302,6 +305,9 @@ func load_slot(slot_idx: int) -> bool:
 		GameState.unlocked_floors = max_floor
 		GameState.currency = int(config.get_value("economy", "currency", 0))
 		GameState.prologue_completed = bool(config.get_value("story", "prologue_completed", true))
+		GameState.first_stage_run_done = bool(config.get_value("story", "first_stage_run_done", true))
+		GameState.shelly_introduced = bool(config.get_value("story", "shelly_introduced", true))
+		GameState.first_run_outcome = String(config.get_value("story", "first_run_outcome", ""))
 
 		var saved_difficulty := int(config.get_value("progression", "difficulty", GameState.Difficulty.NORMAL))
 		GameState.apply_slot_difficulty(saved_difficulty)
@@ -399,6 +405,9 @@ func save_slot(slot_idx: int) -> void:
 		config.set_value("progression", "unlocked_floors", GameState.unlocked_floors)
 		config.set_value("progression", "difficulty", GameState.difficulty)
 		config.set_value("story", "prologue_completed", GameState.prologue_completed)
+		config.set_value("story", "first_stage_run_done", GameState.first_stage_run_done)
+		config.set_value("story", "shelly_introduced", GameState.shelly_introduced)
+		config.set_value("story", "first_run_outcome", GameState.first_run_outcome)
 		config.set_value("economy", "currency", GameState.currency)
 		config.set_value("upgrades", "levels", GameState.upgrade_levels)
 		config.set_value("shop", "gear", GameState.shop_gear)

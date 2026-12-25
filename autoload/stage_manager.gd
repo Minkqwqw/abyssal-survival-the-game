@@ -342,6 +342,10 @@ func complete_stage(stage_id: int) -> void:
 		push_warning("Stage %d tidak valid!" % stage_id)
 		return
 
+	# Catat percobaan pertama Stage 1 selesai (menang) agar Shelly diperkenalkan saat kembali ke Lobby
+	if is_instance_valid(GameState) and not GameState.first_stage_run_done and current_level_id == 1 and stage_id >= 1:
+		GameState.mark_first_stage_run_done("win")
+
 	var next_stage := stage_id + 1
 
 	if next_stage <= TOTAL_STAGES:

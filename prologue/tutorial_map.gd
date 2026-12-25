@@ -16,7 +16,6 @@ signal tutorial_completed
 const PLAYER_SCENE: PackedScene = preload("res://player/player.tscn")
 const CRAB_SCENE: PackedScene = preload("res://enemies/crab/crab.tscn")
 const FINN_SCENE: PackedScene = preload("res://hub/finn_npc.tscn")
-const SHELLY_SCENE: PackedScene = preload("res://hub/shelly_npc.tscn")
 const QTE_SCENE: PackedScene = preload("res://prologue/qte_prompt.tscn")
 const PISTOL_PICKUP_SCENE: PackedScene = preload("res://prologue/pistol_pickup.tscn")
 const TUTORIAL_MODAL_SCENE: PackedScene = preload("res://prologue/tutorial_modal.tscn")
@@ -39,14 +38,12 @@ enum Phase {
 	STEP_9A_APPROACH_FINN,
 	STEP_9A_RESCUE_QTE,
 	STEP_9B_DIALOGUE_FINN,
-	STEP_9C_WALK_TO_SHELLY,
-	STEP_9C_DIALOGUE_SHELLY,
 	STEP_10_DONE,
 }
 
 # Batas koridor linear 1 arah (kiri -> kanan)
 const CORRIDOR_LEFT: float = -1620.0
-const CORRIDOR_RIGHT: float = 2040.0
+const CORRIDOR_RIGHT: float = 1660.0
 const CORRIDOR_TOP: float = -245.0
 const CORRIDOR_BOTTOM: float = 245.0
 
@@ -56,12 +53,10 @@ const PISTOL_GATE_X: float = -240.0
 const COMBAT_TRIGGER_X: float = -190.0
 const COMBAT_GATE_X: float = 920.0
 const FINN_POS := Vector2(1300.0, -10.0)
-const SHELLY_POS := Vector2(1790.0, 0.0)
 
 var _phase: Phase = Phase.STEP_6_ESCAPE_QTE
 var _player: CharacterBody2D = null
 var _finn: Node2D = null
-var _shelly: Node2D = null
 var _hud: CanvasLayer = null
 var _qte: CanvasLayer = null
 var _dialogue: CanvasLayer = null
@@ -171,13 +166,13 @@ func _build_corridor_environment() -> void:
 		spr.z_index = 0
 		add_child(spr)
 
-	# Zona Safe Area glow di sisi kanan (tempat Shelly berdiri)
+	# Zona Safe Area glow di ujung lorong (menuju Lobby Utama)
 	var safe_glow := Polygon2D.new()
 	safe_glow.polygon = PackedVector2Array([
-		Vector2(1580, CORRIDOR_TOP),
+		Vector2(1420, CORRIDOR_TOP),
 		Vector2(CORRIDOR_RIGHT, CORRIDOR_TOP),
 		Vector2(CORRIDOR_RIGHT, CORRIDOR_BOTTOM),
-		Vector2(1580, CORRIDOR_BOTTOM),
+		Vector2(1420, CORRIDOR_BOTTOM),
 	])
 	safe_glow.color = Color(0.24, 0.90, 0.76, 0.09)
 	safe_glow.z_index = -3
@@ -414,15 +409,6 @@ func _spawn_npcs() -> void:
 	_finn_prompt_label.z_index = 9
 	_finn_prompt_label.visible = false
 	add_child(_finn_prompt_label)
-
-	# Shelly menunggu di pintu Zona Aman ujung lorong (Step 9C)
-	_shelly = SHELLY_SCENE.instantiate() as Node2D
-	_shelly.position = SHELLY_POS
-	_shelly.set("auto_face_player", false)
-	_shelly.set("show_nameplate", true)
-	add_child(_shelly)
-	if _shelly.has_method("set_facing_dir"):
-		_shelly.set_facing_dir(Vector2.LEFT)
 
 
 func _setup_hud_and_overlays() -> void:
@@ -760,7 +746,7 @@ func _start_step_9b_dialogue_finn() -> void:
 		{
 			"speaker": "Finn",
 			"portrait": "finn_cheerful",
-			"text": "Octa?! Kalau kamu mau turun ke fasilitas bawah tanah, kamu tidak boleh pergi tanpa persiapan! Ayo ikut aku — ada teman lamaku, Shelly, di ujung lorong aman ini!",
+			"text": "Octa?! Kalau begitu ayo ikut aku ke Zona Aman (Lobby) dulu! Di sana ada Lift menuju Sektor 1 — kita bisa lihat kondisi fasilitas bawah dari sana!",
 		},
 	]
 	if not _dialogue.dialogue_finished.is_connected(_on_finn_dialogue_finished):
@@ -769,63 +755,18 @@ func _start_step_9b_dialogue_finn() -> void:
 
 
 func _on_finn_dialogue_finished() -> void:
-	_phase = Phase.STEP_9C_WALK_TO_SHELLY
+	_phase = Phase.STEP_10_DONE
 	if _hud and _hud.has_method("set_objective"):
-		_hud.set_objective("Finn mengantarmu bertemu Shelly di Zona Aman...", "selected")
+		_hud.set_objective("Finn mengantarmu menuju Lobby Utama (Zona Aman)...", "selected")
 
-	# Finn berenang mendahului ke dekat Shelly (memakai animasi walk_right 4-way!)
+	# Finn berenang mendahului ke arah Lobby (animasi walk_right 4-way!)
 	if _finn and _finn.has_method("swim_to"):
-		_finn.swim_to(SHELLY_POS + Vector2(-175.0, -55.0), 210.0)
-
-	# Opus ikut meluncur mendekati Shelly dengan mulus
+		_finn.swim_to(Vector2(CORRIDOR_RIGHT - 80.0, -24.0), 210.0)
 	if _player:
-		var target_p := SHELLY_POS + Vector2(-200.0, 28.0)
 		var tw := create_tween()
-		tw.tween_property(_player, "global_position", target_p, 1.85).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_property(_player, "global_position", Vector2(CORRIDOR_RIGHT - 180.0, 12.0), 1.15).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		await tw.finished
 
-	if _finn and _finn.has_method("play_story_anim"):
-		_finn.play_story_anim("waving")
-	if _shelly and _shelly.has_method("play_story_anim"):
-		_shelly.play_story_anim("trading")
-
-	_start_step_9c_dialogue_shelly()
-
-
-func _start_step_9c_dialogue_shelly() -> void:
-	_phase = Phase.STEP_9C_DIALOGUE_SHELLY
-	if _hud and _hud.has_method("set_objective"):
-		_hud.set_objective("Berbicara dengan Shelly (Penyu Penjelajah)...", "selected")
-
-	var lines: Array[Dictionary] = [
-		{
-			"speaker": "Finn",
-			"portrait": "finn_cheerful",
-			"text": "Shelly! Ini Opus — dia yang barusan menyelamatkanku dari reruntuhan dan kepiting mutan! Dia sedang mencari saudaranya, Octa, yang diculik ke dasar lab.",
-		},
-		{
-			"speaker": "Shelly",
-			"portrait": "shelly_happy",
-			"text": "Salam kenal, Opus. Aku Shelly, penjelajah sekaligus pedagang di palung abisal ini. Terima kasih banyak sudah menolong Finn.",
-		},
-		{
-			"speaker": "Shelly",
-			"portrait": "shelly_worried",
-			"text": "Fasilitas penelitian di bawah sini terdiri dari 5 tingkat kedalaman — dari Sunken Bio-Lab hingga Breached Abyssal Core di -2.000m. Tiap lantai dijaga ancaman lingkungan dan Boss mutan yang berbahaya.",
-		},
-		{
-			"speaker": "Shelly",
-			"portrait": "shelly_determined",
-			"text": "Sebelum turun menyelamatkan Octa, bersiaplah di Zona Aman kami. Finn akan membantumu di Upgrade Station, dan aku menyediakan senjata serta Battle Gear di Battle Shop. Ayo masuk ke Lobby Utama!",
-		},
-	]
-	if not _dialogue.dialogue_finished.is_connected(_on_shelly_dialogue_finished):
-		_dialogue.dialogue_finished.connect(_on_shelly_dialogue_finished, CONNECT_ONE_SHOT)
-	_dialogue.start_dialogue(lines)
-
-
-func _on_shelly_dialogue_finished() -> void:
-	_phase = Phase.STEP_10_DONE
 	tutorial_completed.emit()
 
 
@@ -883,7 +824,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
 		if _active_pause_menu and is_instance_valid(_active_pause_menu):
 			return
-		if _phase != Phase.STEP_6_ESCAPE_QTE and _phase != Phase.STEP_9A_RESCUE_QTE and _phase != Phase.STEP_9B_DIALOGUE_FINN and _phase != Phase.STEP_9C_DIALOGUE_SHELLY:
+		if _phase != Phase.STEP_6_ESCAPE_QTE and _phase != Phase.STEP_9A_RESCUE_QTE and _phase != Phase.STEP_9B_DIALOGUE_FINN:
 			_active_pause_menu = PAUSE_MENU_SCENE.instantiate()
 			add_child(_active_pause_menu)
 			get_viewport().set_input_as_handled()

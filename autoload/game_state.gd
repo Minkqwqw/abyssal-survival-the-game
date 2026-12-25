@@ -60,6 +60,9 @@ var default_difficulty: int = Difficulty.NORMAL
 var difficulty_locked: bool = false
 var god_mode: bool = false
 var prologue_completed: bool = false
+var first_stage_run_done: bool = false
+var shelly_introduced: bool = false
+var first_run_outcome: String = ""  # "", "win", "lose"
 
 # Upgrade permanen karakter (Upgrade Station)
 var upgrade_levels: Dictionary = {
@@ -765,12 +768,30 @@ func unlock_floor(floor_num: int) -> void:
 			SaveManager.save_game()
 
 
+func is_shop_unlocked() -> bool:
+	if is_instance_valid(SaveManager) and SaveManager.active_slot < 1:
+		return true
+	return shelly_introduced
+
+
+func mark_first_stage_run_done(outcome: String) -> void:
+	if first_stage_run_done:
+		return
+	first_stage_run_done = true
+	first_run_outcome = outcome
+	if is_instance_valid(SaveManager):
+		SaveManager.save_game()
+
+
 func reset_state(save_after: bool = true) -> void:
 	player_current_health = -1
 	current_floor = 1
 	unlocked_floors = 1
 	currency = 0
 	prologue_completed = false
+	first_stage_run_done = false
+	shelly_introduced = false
+	first_run_outcome = ""
 	upgrade_levels = {
 		"max_health": 0,
 		"dash_cooldown": 0,
