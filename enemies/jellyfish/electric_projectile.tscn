@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://bjo6spt6f0umm"]
 
 [ext_resource type="Script" uid="uid://vf7urs8d5qs7" path="res://enemies/jellyfish/electric_projectile.gd" id="1_xof81"]
-[ext_resource type="Texture2D" uid="uid://b4q6lhpm7jl4d" path="res://enemies/jellyfish/electric_orb.png" id="2_haytp"]
+[ext_resource type="Texture2D" path="res://enemies/jellyfish/electric_orb.png" id="2_haytp"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_yhdke"]
 atlas = ExtResource("2_haytp")
@@ -34,15 +34,16 @@ animations = [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_qf7d1")
 }],
-"loop": 1,
+"loop": true,
 "name": &"orb",
-"speed": 5.0
+"speed": 10.0
 }]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_vr4ea"]
 radius = 51.009804
 
 [node name="ElectricProjectile" type="Area2D" unique_id=491736117]
+z_index = 6
 scale = Vector2(0.7, 0.7)
 collision_layer = 16
 collision_mask = 3

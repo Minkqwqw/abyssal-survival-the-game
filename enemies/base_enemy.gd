@@ -5,7 +5,9 @@ extends CharacterBody2D
 @export var max_health: int = 55
 @export var contact_damage: int = 1
 @export var damage_cooldown: float = 0.8
-@export var knockback_strength: float = 100.0
+@export var knockback_strength: float = 42.0
+@export var hit_stun_duration: float = 0.12
+@export var hit_stun_cooldown: float = 0.55
 @export var currency_reward: int = 2
 @export var detection_range: float = 350.0
 @export var hp_bar_offset_y: float = -44.0
@@ -28,6 +30,9 @@ var can_damage: bool = true
 var is_aggro: bool = false
 var _grace_active: bool = false
 var _hp_bar_node: Node2D = null
+var _hazard_slow_sources: Dictionary = {}
+var _hit_stun_cd: float = 0.0
+var _is_flashing: bool = false
 
 
 class EnemyDeathVFX extends Node2D:
@@ -188,6 +193,9 @@ func aggro() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if _hit_stun_cd > 0.0:
+		_hit_stun_cd = maxf(_hit_stun_cd - delta, 0.0)
+
 	if player == null or not is_instance_valid(player):
 		player = get_tree().get_first_node_in_group("player")
 		if player == null or not is_instance_valid(player):
@@ -198,12 +206,12 @@ func _physics_process(delta: float) -> void:
 
 	if not is_aggro:
 		velocity = knockback
-		knockback = knockback.move_toward(Vector2.ZERO, 800.0 * delta)
+		knockback = knockback.move_toward(Vector2.ZERO, 1150.0 * delta)
 		move_and_slide()
 		return
 
 	_move_behavior(delta)
-	knockback = knockback.move_toward(Vector2.ZERO, 800.0 * delta)
+	knockback = knockback.move_toward(Vector2.ZERO, 1150.0 * delta)
 	move_and_slide()
 	_check_contact_damage()
 
@@ -224,8 +232,54 @@ func _check_aggro_conditions() -> void:
 
 func _move_behavior(_delta: float) -> void:
 	var direction := global_position.direction_to(player.global_position)
-	velocity = direction * speed + knockback
+	velocity = direction * get_effective_speed() + knockback
 	look_at(player.global_position)
+
+
+func set_hazard_slow(source_id: int, speed_mult: float) -> void:
+	_hazard_slow_sources[source_id] = clampf(speed_mult, 0.2, 1.0)
+	_update_hazard_visual_tint()
+
+
+func clear_hazard_slow(source_id: int) -> void:
+	_hazard_slow_sources.erase(source_id)
+	_update_hazard_visual_tint()
+
+
+func get_hazard_slow_multiplier() -> float:
+	if _hazard_slow_sources.is_empty():
+		return 1.0
+	var lowest := 1.0
+	for mult in _hazard_slow_sources.values():
+		lowest = minf(lowest, float(mult))
+	return lowest
+
+
+func get_effective_speed(base_spd: float = -1.0) -> float:
+	var spd := speed if base_spd < 0.0 else base_spd
+	return spd * get_hazard_slow_multiplier()
+
+
+func consume_hit_stun() -> bool:
+	if _hit_stun_cd > 0.0:
+		return false
+	_hit_stun_cd = hit_stun_cooldown
+	return true
+
+
+func _update_hazard_visual_tint() -> void:
+	if _is_flashing:
+		return
+	var target: CanvasItem = sprite
+	if target == null:
+		target = get_node_or_null("AnimatedSprite2D") as CanvasItem
+	if target == null:
+		return
+	var cur_a := target.modulate.a
+	if not _hazard_slow_sources.is_empty():
+		target.modulate = Color(0.66, 1.0, 0.58, cur_a)
+	else:
+		target.modulate = Color(1.0, 1.0, 1.0, cur_a)
 
 
 func _check_contact_damage() -> void:
@@ -252,6 +306,17 @@ func apply_grace_period(duration: float) -> void:
 		_grace_active = false
 
 
+## Damage lingkungan (seperti kolam asam): mengurangi HP tanpa efek hit-stun, animasi hit, maupun knockback.
+func take_hazard_damage(amount: int) -> void:
+	if current_health <= 0 or amount <= 0:
+		return
+
+	current_health -= amount
+
+	if current_health <= 0:
+		die()
+
+
 func take_damage(amount: int) -> void:
 	if current_health <= 0:
 		return
@@ -271,12 +336,18 @@ func take_damage(amount: int) -> void:
 
 
 func _flash() -> void:
-	if sprite == null:
+	var target: CanvasItem = sprite
+	if target == null:
+		target = get_node_or_null("AnimatedSprite2D") as CanvasItem
+	if target == null:
 		return
-	sprite.modulate = Color(1, 0.3, 0.3)
+	_is_flashing = true
+	var cur_a := target.modulate.a
+	target.modulate = Color(1.0, 0.3, 0.3, cur_a)
 	await get_tree().create_timer(0.08).timeout
-	if is_instance_valid(self) and sprite:
-		sprite.modulate = Color.WHITE
+	if is_instance_valid(self):
+		_is_flashing = false
+		_update_hazard_visual_tint()
 
 
 func _spawn_death_fx() -> void:

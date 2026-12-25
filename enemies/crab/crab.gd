@@ -2,7 +2,7 @@
 extends BaseEnemy
 
 @export_group("Crab Attack")
-@export var attack_range: float = 70.0
+@export var attack_range: float = 92.0
 @export var attack_cooldown: float = 1.2
 @export var face_deadzone: float = 6.0
 
@@ -16,11 +16,19 @@ const ANIM_HIT := "hit"
 const ANIM_DEAD := "dead"
 
 var crab_sprite: AnimatedSprite2D
+@onready var attack_area_left: Area2D = get_node_or_null("AttackAreaLeft")
+@onready var attack_area_right: Area2D = get_node_or_null("AttackAreaRight")
 
 var _face_left: bool = false
 var _is_attacking: bool = false
 var _is_dying: bool = false
 var _hit_lock: bool = false
+var _attack_hit_dealt: bool = false
+var _anim_time: float = 0.0
+var _base_sprite_pos: Vector2 = Vector2(0.0, -14.0)
+var _base_sprite_scale: Vector2 = Vector2(0.72, 0.72)
+var _slash_vfx_timer: float = 0.0
+var _slash_vfx_left: bool = false
 
 var _attack_cd: float = 0.0
 
@@ -36,11 +44,19 @@ var _attack_token: int = 0
 func _ready() -> void:
 	super._ready()
 
+	if attack_area_left:
+		attack_area_left.monitoring = false
+	if attack_area_right:
+		attack_area_right.monitoring = false
+
 	crab_sprite = _find_animated_sprite()
 
 	if crab_sprite == null:
 		push_warning("Crab: AnimatedSprite2D tidak ditemukan!")
 		return
+
+	_base_sprite_pos = crab_sprite.position
+	_base_sprite_scale = crab_sprite.scale
 
 	# Animasi sekali jalan tidak boleh looping.
 	var frames := crab_sprite.sprite_frames
@@ -73,9 +89,15 @@ func _physics_process(delta: float) -> void:
 	if crab_sprite == null:
 		return
 
+	_anim_time += delta
+	if _slash_vfx_timer > 0.0:
+		_slash_vfx_timer = maxf(_slash_vfx_timer - delta, 0.0)
+
 	if not is_aggro:
 		if not _hit_lock and not _is_attacking:
 			_play(ANIM_IDLE)
+		_update_procedural_anim(delta)
+		queue_redraw()
 		return
 
 	_attack_cd = maxf(_attack_cd - delta, 0.0)
@@ -84,13 +106,19 @@ func _physics_process(delta: float) -> void:
 
 	# Prioritas animasi: mati > hit > attack > movement.
 	if _hit_lock or _is_attacking:
+		_update_procedural_anim(delta)
+		queue_redraw()
 		return
 
 	if _can_attack():
 		_start_attack()
+		_update_procedural_anim(delta)
+		queue_redraw()
 		return
 
 	_update_animation()
+	_update_procedural_anim(delta)
+	queue_redraw()
 
 
 # =========================================================
@@ -112,7 +140,7 @@ func _move_behavior(_delta: float) -> void:
 		player.global_position
 	)
 
-	velocity = direction * speed
+	velocity = direction * get_effective_speed() + knockback
 
 
 # =========================================================
@@ -152,7 +180,7 @@ func _update_animation() -> void:
 # =========================================================
 
 func _can_attack() -> bool:
-	if not is_aggro or _is_dying or _is_attacking or _hit_lock:
+	if not is_aggro or _is_dying or _is_attacking or _hit_lock or _grace_active:
 		return false
 
 	if _attack_cd > 0.0:
@@ -160,6 +188,11 @@ func _can_attack() -> bool:
 
 	if player == null or not is_instance_valid(player):
 		return false
+
+	if hit_area != null:
+		for body in hit_area.get_overlapping_bodies():
+			if body.is_in_group("player"):
+				return true
 
 	return global_position.distance_to(player.global_position) <= attack_range
 
@@ -170,6 +203,7 @@ func _start_attack() -> void:
 
 	_attack_cd = attack_cooldown
 	_is_attacking = true
+	_attack_hit_dealt = false
 
 	velocity = Vector2.ZERO
 
@@ -188,21 +222,78 @@ func _start_attack() -> void:
 	_attack_token += 1
 	var token := _attack_token
 
+	var active_area: Area2D = attack_area_left if _face_left else attack_area_right
+	var total_dur := _anim_length(selected_animation)
+	var windup_dur := clampf(total_dur * 0.30, 0.12, 0.30)
+	var strike_dur := maxf(0.14, total_dur * 0.35)
+	var recover_dur := maxf(0.05, total_dur - windup_dur - strike_dur)
+
 	crab_sprite.play(selected_animation)
 
-	await get_tree().create_timer(
-		_anim_length(selected_animation)
-	).timeout
-
-	if not is_instance_valid(self) or _is_dying:
+	await get_tree().create_timer(windup_dur).timeout
+	if not is_instance_valid(self) or _is_dying or token != _attack_token:
 		return
 
-	# Abaikan jika attack sudah diinterupsi oleh hit.
-	if token != _attack_token:
-		return
+	# Aktifkan area capit saat momen jepitan berlangsung (mencakup semua sudut)
+	_slash_vfx_left = _face_left
+	_slash_vfx_timer = 0.22
+	if active_area:
+		active_area.monitoring = true
+	_try_deal_claw_damage(active_area)
+
+	var strike_elapsed := 0.0
+	while strike_elapsed < strike_dur:
+		await get_tree().physics_frame
+		if not is_instance_valid(self) or _is_dying or token != _attack_token:
+			if active_area and is_instance_valid(active_area):
+				active_area.monitoring = false
+			return
+		strike_elapsed += get_physics_process_delta_time()
+		if not _attack_hit_dealt:
+			_try_deal_claw_damage(active_area)
+
+	if active_area:
+		active_area.monitoring = false
+
+	if recover_dur > 0.0:
+		await get_tree().create_timer(recover_dur).timeout
+		if not is_instance_valid(self) or _is_dying or token != _attack_token:
+			return
 
 	_is_attacking = false
 	_update_animation()
+
+
+func _try_deal_claw_damage(active_area: Area2D) -> void:
+	if _attack_hit_dealt or _is_dying or _grace_active:
+		return
+	if player == null or not is_instance_valid(player) or not player.has_method("take_damage"):
+		return
+
+	var hit := false
+	if active_area and active_area.monitoring:
+		for body in active_area.get_overlapping_bodies():
+			if body.is_in_group("player"):
+				hit = true
+				break
+
+	if not hit and hit_area != null:
+		for body in hit_area.get_overlapping_bodies():
+			if body.is_in_group("player"):
+				hit = true
+				break
+
+	# Cek jangkauan jepitan 360° yang memperhitungkan kapsul tinggi player (atas/bawah/diagonal/samping)
+	if not hit:
+		var rel := player.global_position - global_position
+		var rx := 86.0
+		var ry := 96.0
+		if (rel.x * rel.x) / (rx * rx) + (rel.y * rel.y) / (ry * ry) <= 1.0:
+			hit = true
+
+	if hit:
+		_attack_hit_dealt = true
+		player.take_damage(contact_damage)
 
 
 # =========================================================
@@ -228,28 +319,26 @@ func take_damage(amount: int) -> void:
 # =========================================================
 
 func _play_hit() -> void:
-	if _is_dying:
+	if _is_dying or _is_attacking:
+		return
+
+	if not consume_hit_stun():
 		return
 
 	if not _has_anim(ANIM_HIT):
-		push_warning("Crab: Animasi hit tidak ditemukan!")
 		return
-
-	# Interupsi attack jika Crab terkena serangan.
-	_attack_token += 1
-	_is_attacking = false
 
 	# Token baru membatalkan timer hit sebelumnya.
 	_hit_token += 1
 	var token := _hit_token
 
 	_hit_lock = true
-	velocity = Vector2.ZERO
+	velocity = knockback
 
 	crab_sprite.play(ANIM_HIT)
 
 	await get_tree().create_timer(
-		_anim_length(ANIM_HIT)
+		minf(hit_stun_duration, _anim_length(ANIM_HIT))
 	).timeout
 
 	if not is_instance_valid(self) or _is_dying:
@@ -283,6 +372,9 @@ func die() -> void:
 	_disable_collisions()
 
 	if crab_sprite != null and _has_anim(ANIM_DEAD):
+		crab_sprite.position = _base_sprite_pos
+		crab_sprite.scale = _base_sprite_scale
+		crab_sprite.rotation = 0.0
 		crab_sprite.play(ANIM_DEAD)
 
 		await get_tree().create_timer(
@@ -303,10 +395,19 @@ func _disable_collisions() -> void:
 
 	if hit_area is Area2D:
 		hit_area.set_deferred("monitoring", false)
+		hit_area.set_deferred("monitorable", false)
 
 		for child in hit_area.get_children():
 			if child is CollisionShape2D:
 				child.set_deferred("disabled", true)
+
+	for area in [attack_area_left, attack_area_right]:
+		if area is Area2D:
+			area.set_deferred("monitoring", false)
+			area.set_deferred("monitorable", false)
+			for child in area.get_children():
+				if child is CollisionShape2D:
+					child.set_deferred("disabled", true)
 
 
 # =========================================================
@@ -348,6 +449,63 @@ func _anim_length(anim_name: String) -> float:
 		total += frames.get_frame_duration(anim_name, i)
 
 	return total / fps
+
+
+func _update_procedural_anim(delta: float) -> void:
+	if crab_sprite == null or _is_dying:
+		return
+
+	var target_pos := _base_sprite_pos
+	var target_scale := _base_sprite_scale
+	var target_rot := 0.0
+
+	if _is_attacking:
+		var lunge_x := -16.0 if _face_left else 16.0
+		if _slash_vfx_timer > 0.0:
+			target_pos += Vector2(lunge_x, -4.0)
+			target_scale = Vector2(_base_sprite_scale.x * 1.14, _base_sprite_scale.y * 0.90)
+			target_rot = -0.10 if _face_left else 0.10
+		else:
+			target_pos += Vector2(-lunge_x * 0.35, 3.0)
+			target_scale = Vector2(_base_sprite_scale.x * 0.94, _base_sprite_scale.y * 1.07)
+	elif velocity.length() >= 12.0:
+		# Gerak menyamping khas kepiting: ayunan kiri-kanan + loncatan kaki ritmis
+		var scuttle := sin(_anim_time * 15.0)
+		target_pos.y -= absf(scuttle) * 9.0
+		target_rot = scuttle * 0.09
+		target_scale = Vector2(
+			_base_sprite_scale.x * (1.0 + scuttle * 0.05),
+			_base_sprite_scale.y * (1.0 - scuttle * 0.04)
+		)
+	else:
+		var breath := sin(_anim_time * 4.5)
+		target_scale = Vector2(
+			_base_sprite_scale.x * (1.0 + breath * 0.03),
+			_base_sprite_scale.y * (1.0 - breath * 0.03)
+		)
+
+	crab_sprite.position = crab_sprite.position.lerp(target_pos, clampf(delta * 18.0, 0.0, 1.0))
+	crab_sprite.scale = crab_sprite.scale.lerp(target_scale, clampf(delta * 16.0, 0.0, 1.0))
+	crab_sprite.rotation = lerpf(crab_sprite.rotation, target_rot, clampf(delta * 16.0, 0.0, 1.0))
+
+
+func _draw() -> void:
+	if _is_dying:
+		return
+
+	# Bayangan lantai oval lembut di bawah kepiting
+	draw_set_transform(Vector2(0.0, 36.0), 0.0, Vector2(1.0, 0.34))
+	draw_circle(Vector2.ZERO, 76.0, Color(0.02, 0.04, 0.08, 0.36))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+	# Kilatan tebasan capit beracun saat momen serangan
+	if _slash_vfx_timer > 0.0:
+		var alpha := clampf(_slash_vfx_timer / 0.22, 0.0, 1.0)
+		var center := Vector2(-56.0 if _slash_vfx_left else 56.0, 0.0)
+		var start_ang := PI * 0.55 if _slash_vfx_left else -PI * 0.55
+		var end_ang := PI * 1.45 if _slash_vfx_left else PI * 0.45
+		draw_arc(center, 66.0, start_ang, end_ang, 18, Color(0.45, 1.0, 0.30, 0.78 * alpha), 9.0 * alpha, true)
+		draw_arc(center, 58.0, start_ang, end_ang, 18, Color(0.92, 1.0, 0.75, 0.90 * alpha), 4.0 * alpha, true)
 
 
 func _find_animated_sprite() -> AnimatedSprite2D:

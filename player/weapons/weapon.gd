@@ -472,7 +472,9 @@ func _fire_laser_beam(charge_ratio: float = 0.0) -> void:
 	if scene_root == null or muzzle == null:
 		return
 
-	var start_pos := muzzle.global_position
+	var visual_start := muzzle.global_position
+	var pivot := get_parent() as Node2D
+	var ray_origin := pivot.global_position if (pivot and is_instance_valid(pivot)) else visual_start
 	var dir := Vector2.RIGHT.rotated(muzzle.global_rotation).normalized()
 	var max_range := maxf(200.0, float(_active_stats.get("laser_range", 1040.0)))
 	var min_w := maxf(6.0, float(_active_stats.get("beam_width", 10.0)))
@@ -490,34 +492,44 @@ func _fire_laser_beam(charge_ratio: float = 0.0) -> void:
 	if is_instance_valid(GameState) and GameState.has_method("apply_damage_upgrade"):
 		base_dmg = GameState.apply_damage_upgrade(base_dmg)
 
-	# Raycast terhadap dinding (layer 1 = World) agar laser berhenti saat menabrak tembok
-	var end_pos := start_pos + dir * max_range
+	# Raycast dari pangkal badan/pivot ke ujung jangkauan agar tidak tembus dinding & akurat di jarak tempel
+	var end_pos := visual_start + dir * max_range
 	var space := get_world_2d().direct_space_state
 	if space:
-		var wall_query := PhysicsRayQueryParameters2D.create(start_pos, end_pos, 1)
+		var wall_query := PhysicsRayQueryParameters2D.create(ray_origin, end_pos, 1)
 		var wall_hit := space.intersect_ray(wall_query)
 		if not wall_hit.is_empty():
 			end_pos = wall_hit["position"] as Vector2
 
-	var beam_len := start_pos.distance_to(end_pos)
-	# Lebar area hit ikut melebar signifikan sesuai durasi charge!
-	var hit_radius := 28.0 + beam_width * 1.15
+	var beam_len := maxf(0.0, (end_pos - ray_origin).dot(dir))
 
-	# Cari musuh di sepanjang garis laser, urutkan dari yang terdekat ke muzzle
+	# Cari musuh di sepanjang garis laser mulai dari tubuh player (point-blank) hingga ujung laser
 	var candidates: Array[Dictionary] = []
 	for enemy in get_tree().get_nodes_in_group("enemy"):
 		if not is_instance_valid(enemy) or not (enemy is Node2D):
 			continue
-		var enemy_pos := (enemy as Node2D).global_position
-		var rel := enemy_pos - start_pos
-		var proj := rel.dot(dir)
-		if proj < -12.0 or proj > beam_len + 18.0:
+		if ("_is_dying" in enemy and bool(enemy.get("_is_dying"))) or ("_is_dead" in enemy and bool(enemy.get("_is_dead"))):
 			continue
-		var closest_pt := start_pos + dir * clampf(proj, 0.0, beam_len)
-		var perp_dist := enemy_pos.distance_to(closest_pt)
+		if "current_health" in enemy and int(enemy.get("current_health")) <= 0:
+			continue
+
+		var enemy_node := enemy as Node2D
+		var hit_info := _get_enemy_hit_circle(enemy_node)
+		var enemy_center: Vector2 = hit_info["center"]
+		var enemy_radius: float = float(hit_info["radius"])
+
+		var rel := enemy_center - ray_origin
+		var proj := rel.dot(dir)
+		var min_proj := -maxf(28.0, enemy_radius * 0.70)
+		if proj < min_proj or proj > beam_len + enemy_radius:
+			continue
+
+		var closest_pt := ray_origin + dir * clampf(proj, 0.0, beam_len)
+		var perp_dist := enemy_center.distance_to(closest_pt)
+		var hit_radius := (beam_width * 0.65) + enemy_radius + 14.0
 		if perp_dist <= hit_radius:
 			candidates.append({
-				"node": enemy,
+				"node": enemy_node,
 				"dist": proj,
 				"hit_pt": closest_pt,
 			})
@@ -542,9 +554,14 @@ func _fire_laser_beam(charge_ratio: float = 0.0) -> void:
 			end_pos = hit_pt
 			break
 
+	# Jika tembakan berakhir sangat dekat (point-blank / menempel dinding), mulai sinar dari pivot agar visual tetap menghadap depan
+	var vfx_start := visual_start
+	if (end_pos - visual_start).dot(dir) < 12.0:
+		vfx_start = ray_origin
+
 	# Spawn visual sinar laser (durasi sedikit lebih lama saat full charge)
 	var vfx := LaserBeamVFX.new()
-	vfx.start_pos = start_pos
+	vfx.start_pos = vfx_start
 	vfx.end_pos = end_pos
 	vfx.beam_width = beam_width
 	vfx.tint = beam_color
@@ -557,6 +574,28 @@ func _fire_laser_beam(charge_ratio: float = 0.0) -> void:
 		GameState.shake_camera(lerpf(3.0, 12.5, charge_ratio), lerpf(0.12, 0.30, charge_ratio))
 
 	_play_recoil_and_sfx(lerpf(1.14, 0.84, charge_ratio), false)
+
+
+func _get_enemy_hit_circle(enemy: Node2D) -> Dictionary:
+	var center := enemy.global_position
+	var radius := 28.0
+	var col := enemy.get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if col != null and col.shape != null:
+		center = col.global_position
+		var gscale := col.global_scale.abs()
+		var s := maxf(gscale.x, gscale.y)
+		if col.shape is CircleShape2D:
+			radius = (col.shape as CircleShape2D).radius * s
+		elif col.shape is CapsuleShape2D:
+			var cap := col.shape as CapsuleShape2D
+			radius = maxf(cap.radius, cap.height * 0.42) * s
+		elif col.shape is RectangleShape2D:
+			var rect := col.shape as RectangleShape2D
+			radius = maxf(rect.size.x, rect.size.y) * 0.45 * s
+	return {
+		"center": center,
+		"radius": clampf(radius, 22.0, 95.0),
+	}
 
 
 func _apply_laser_damage(body: Node2D, base_dmg: int, text_style: String = "normal") -> void:
