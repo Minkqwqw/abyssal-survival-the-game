@@ -1,15 +1,15 @@
 [gd_scene format=3 uid="uid://0b6slkbhdayj"]
 
 [ext_resource type="Script" uid="uid://bfhe7db3e2bun" path="res://stages/base_stage.gd" id="1_basestage"]
+[ext_resource type="AudioStream" uid="uid://w3ojl8e05c2l" path="res://stages/floors/floor_1/Level1_Abyssal_Ritual_Groove.wav" id="2_3ih2w"]
 [ext_resource type="PackedScene" path="res://stages/exit_portal.tscn" id="2_portal"]
-[ext_resource type="AudioStream" uid="uid://b131ed84w5t7h" path="res://stages/floors/floor_1/Coral_Rush.wav" id="2_t8no3"]
-[ext_resource type="AudioStream" uid="uid://btcei1fnamrmj" path="res://stages/floors/floor_2/Crest_of_Valor.wav" id="3_20j0a"]
+[ext_resource type="AudioStream" uid="uid://btmmvaopg1nsj" path="res://stages/floors/floor_2/Level2_Crimson_Volt.wav" id="3_7efd1"]
 [ext_resource type="PackedScene" uid="uid://dj0yny2jftfsa" path="res://player/player.tscn" id="3_player"]
-[ext_resource type="AudioStream" uid="uid://bjrjubhecdetv" path="res://stages/floors/floor_4/Button_Mash_Euphoria.wav" id="4_3ih2w"]
-[ext_resource type="AudioStream" uid="uid://cqc2btx8tjpai" path="res://stages/floors/floor_3/Beneath_The_Crystalline_Shelf.wav" id="4_7efd1"]
+[ext_resource type="AudioStream" uid="uid://bedqgr5narpwm" path="res://stages/floors/floor_3/Level3_Amethyst_Deceiver.wav" id="4_7mw43"]
 [ext_resource type="PackedScene" path="res://enemies/spawner/enemy_spawner.tscn" id="4_spawner"]
 [ext_resource type="PackedScene" uid="uid://u4ihw5astl2w" path="res://enemies/crab/crab.tscn" id="5_crab"]
-[ext_resource type="AudioStream" uid="uid://dsx44klhwk0wj" path="res://stages/floors/floor_5/The_Last_Life_Remaining.wav" id="6_3ih2w"]
+[ext_resource type="AudioStream" uid="uid://3v2w1cq7nf1w" path="res://stages/floors/floor_4/Level4_Toxic_Jaws_Groove.wav" id="5_fnodw"]
+[ext_resource type="AudioStream" uid="uid://d1qh66eh8t8il" path="res://stages/floors/floor_5/Level5_Abyssal_Core_Ascension.wav" id="6_lg3x6"]
 [ext_resource type="PackedScene" uid="uid://c7k5p1y8hud01" path="res://ui/hud/hud.tscn" id="8_stage_hud"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_stage_wall_h"]
@@ -21,11 +21,11 @@ size = Vector2(48, 1400)
 [node name="BaseStage" type="Node2D" unique_id=2132015901]
 texture_filter = 1
 script = ExtResource("1_basestage")
-floor_1_bgm = ExtResource("2_t8no3")
-floor_2_bgm = ExtResource("3_20j0a")
-floor_3_bgm = ExtResource("4_7efd1")
-floor_4_bgm = ExtResource("4_3ih2w")
-floor_5_bgm = ExtResource("6_3ih2w")
+floor_1_bgm = ExtResource("2_3ih2w")
+floor_2_bgm = ExtResource("3_7efd1")
+floor_3_bgm = ExtResource("4_7mw43")
+floor_4_bgm = ExtResource("5_fnodw")
+floor_5_bgm = ExtResource("6_lg3x6")
 
 [node name="Background" type="ColorRect" parent="." unique_id=580472329]
 z_index = -10

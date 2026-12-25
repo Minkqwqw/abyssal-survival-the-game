@@ -11,8 +11,8 @@
 [ext_resource type="Texture2D" uid="uid://d0yow0fydnmfp" path="res://ui/main_menu/assets/arrow_right.png" id="9_arr_r"]
 [ext_resource type="Texture2D" uid="uid://b0h73r5qf8dc4" path="res://ui/main_menu/assets/main_panel.png" id="10_panel_tex"]
 [ext_resource type="Texture2D" uid="uid://3whbqlf3ptfq" path="res://ui/main_menu/assets/btn_close.png" id="11_close_tex"]
-[ext_resource type="AudioStream" uid="uid://dug7gjpt55v3k" path="res://ui/main_menu/bgm_main_menu.wav" id="12_xio0d"]
 [ext_resource type="Texture2D" uid="uid://o333557b2hyv" path="res://ui/main_menu/assets/checkbox_unchecked.png" id="13_chk_off"]
+[ext_resource type="AudioStream" uid="uid://cktw52lgcxuri" path="res://ui/main_menu/MainMenu_Abyssal_Overture.wav" id="13_tf5ef"]
 
 [node name="MainMenu" type="Control" unique_id=354826525]
 layout_mode = 3
@@ -218,7 +218,7 @@ text = "START GAME"
 horizontal_alignment = 1
 vertical_alignment = 1
 
-[node name="HowToPlayButton" type="TextureButton" parent="LeftMenuColumn"]
+[node name="HowToPlayButton" type="TextureButton" parent="LeftMenuColumn" unique_id=1783645965]
 custom_minimum_size = Vector2(320, 114)
 layout_mode = 2
 texture_normal = ExtResource("5_btn_norm")
@@ -227,7 +227,7 @@ texture_hover = ExtResource("6_btn_hov")
 ignore_texture_size = true
 stretch_mode = 0
 
-[node name="BtnLabel" type="Label" parent="LeftMenuColumn/HowToPlayButton"]
+[node name="BtnLabel" type="Label" parent="LeftMenuColumn/HowToPlayButton" unique_id=148060531]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -361,7 +361,6 @@ grow_horizontal = 2
 grow_vertical = 2
 texture = ExtResource("10_panel_tex")
 expand_mode = 1
-stretch_mode = 0
 
 [node name="HeaderLabel" type="Label" parent="CreditsModal/CenterPanel" unique_id=1050946050]
 layout_mode = 0
@@ -429,6 +428,6 @@ mouse_filter = 2
 color = Color(0, 0, 0, 0)
 
 [node name="MenuBGM" type="AudioStreamPlayer" parent="." unique_id=413858858]
-stream = ExtResource("12_xio0d")
+stream = ExtResource("13_tf5ef")
 volume_db = -14.0
 autoplay = true
