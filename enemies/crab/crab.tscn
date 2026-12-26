@@ -178,7 +178,7 @@ animations = [{
 }],
 "loop": true,
 "name": &"idle",
-"speed": 6.5
+"speed": 5.0
 }, {
 "frames": [{
 "duration": 1.0,
@@ -195,7 +195,7 @@ animations = [{
 }],
 "loop": true,
 "name": &"left",
-"speed": 9.5
+"speed": 6.8
 }, {
 "frames": [{
 "duration": 1.0,
@@ -212,7 +212,7 @@ animations = [{
 }],
 "loop": true,
 "name": &"right",
-"speed": 9.5
+"speed": 6.8
 }]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_cvnsp"]

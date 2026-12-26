@@ -445,29 +445,26 @@ func _update_procedural_anim(delta: float) -> void:
 		return
 
 	var moving := velocity.length() > 15.0
-	var bob_speed := 6.8 if moving else 3.8
+	var bob_speed := 3.2 if moving else 2.1
 	var pulse := sin(_anim_time * bob_speed)
-	var target_pos := _base_sprite_pos + Vector2(0.0, pulse * (13.0 if moving else 9.0))
+	var target_pos := _base_sprite_pos + Vector2(0.0, pulse * (8.5 if moving else 5.5))
 	var target_scale := Vector2(
-		_base_sprite_scale.x * (1.0 + pulse * 0.09),
-		_base_sprite_scale.y * (1.0 - pulse * 0.08)
+		_base_sprite_scale.x * (1.0 + pulse * 0.05),
+		_base_sprite_scale.y * (1.0 - pulse * 0.045)
 	)
-	var target_rot := clampf(velocity.x / 180.0, -0.28, 0.28)
-
-	if absf(velocity.x) > 12.0:
-		jelly_sprite.flip_h = velocity.x < 0.0
+	var target_rot := clampf(velocity.x / 240.0, -0.22, 0.22)
 
 	if _attack_active:
 		_shock_vfx = move_toward(_shock_vfx, 1.0, delta * 8.0)
-		var buzz := sin(_anim_time * 34.0)
-		target_scale = Vector2(_base_sprite_scale.x * (1.16 + buzz * 0.08), _base_sprite_scale.y * (0.92 - buzz * 0.06))
-		target_pos += Vector2(cos(_anim_time * 42.0) * 4.0, sin(_anim_time * 38.0) * 4.0)
+		var buzz := sin(_anim_time * 28.0)
+		target_scale = Vector2(_base_sprite_scale.x * (1.14 + buzz * 0.06), _base_sprite_scale.y * (0.92 - buzz * 0.05))
+		target_pos += Vector2(cos(_anim_time * 36.0) * 3.0, sin(_anim_time * 32.0) * 3.0)
 	else:
 		_shock_vfx = move_toward(_shock_vfx, 0.0, delta * 5.0)
 
-	jelly_sprite.position = jelly_sprite.position.lerp(target_pos, clampf(delta * 14.0, 0.0, 1.0))
-	jelly_sprite.scale = jelly_sprite.scale.lerp(target_scale, clampf(delta * 14.0, 0.0, 1.0))
-	jelly_sprite.rotation = lerpf(jelly_sprite.rotation, target_rot, clampf(delta * 10.0, 0.0, 1.0))
+	jelly_sprite.position = jelly_sprite.position.lerp(target_pos, clampf(delta * 9.0, 0.0, 1.0))
+	jelly_sprite.scale = jelly_sprite.scale.lerp(target_scale, clampf(delta * 9.0, 0.0, 1.0))
+	jelly_sprite.rotation = lerpf(jelly_sprite.rotation, target_rot, clampf(delta * 7.0, 0.0, 1.0))
 
 
 func _draw() -> void:

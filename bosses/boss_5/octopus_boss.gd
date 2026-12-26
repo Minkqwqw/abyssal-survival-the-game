@@ -41,17 +41,17 @@ const MAX_ACTIVE_CLOUDS: int = 4
 @export var boss_title: String = "OCTA - GURITA RAKSASA ABISAL"
 @export var max_health: int = 2300
 @export var speed: float = 130.0
-@export var keep_distance: float = 140.0
+@export var keep_distance: float = 185.0
 @export var contact_damage: int = 1
 @export var damage_cooldown: float = 0.85
 @export var knockback_resistance: float = 0.20
 @export var currency_reward: int = 75
 
 @export_group("Basic Attack - Tentacle Lash")
-@export var attack_trigger_range: float = 250.0
+@export var attack_trigger_range: float = 295.0
 @export var attack_cooldown: float = 2.3
 @export var attack_damage: int = 1
-@export var attack_reach: float = 170.0
+@export var attack_reach: float = 220.0
 @export var bolt_damage: int = 1
 @export var bolt_speed: float = 365.0
 
@@ -59,7 +59,7 @@ const MAX_ACTIVE_CLOUDS: int = 4
 @export var skill1_cooldown: float = 7.0
 @export var skill1_crouch_time: float = 0.22
 @export var skill1_air_time: float = 0.56
-@export var skill1_slam_radius: float = 195.0
+@export var skill1_slam_radius: float = 240.0
 @export var skill1_damage: int = 2
 @export var skill1_orb_speed: float = 305.0
 
@@ -100,8 +100,8 @@ var _skill2_cd_timer: float = 5.5
 var _strafe_sign: float = 1.0
 var _strafe_timer: float = 2.0
 var _base_visual_modulate: Color = Color.WHITE
-var _base_anim_scale: Vector2 = Vector2(0.62, 0.62)
-var _base_anim_pos_y: float = -14.0
+var _base_anim_scale: Vector2 = Vector2(0.98, 0.98)
+var _base_anim_pos_y: float = -22.0
 var _float_time: float = 0.0
 
 # Telegraph visual state
@@ -386,6 +386,14 @@ func _ready() -> void:
 		_base_anim_scale = anim.scale
 		_base_anim_pos_y = anim.position.y
 		_configure_animations()
+		BossFx.attach_living_motion(self, anim, {
+			"style": "kraken_glide",
+			"shadow_offset": Vector2(0.0, 138.0),
+			"shadow_radius": 208.0,
+			"shadow_ratio_y": 0.30,
+			"aura_color": Color(0.95, 0.28, 0.72, 1.0),
+			"aura_radius": 212.0,
+		})
 		_play_anim(&"idle")
 
 	# Pre-generate tekstur proyektil sekali saat spawn agar tidak ada spike di tengah pertarungan
@@ -420,6 +428,15 @@ func _configure_animations() -> void:
 	for looping in [&"idle", &"walk"]:
 		if frames.has_animation(looping):
 			frames.set_animation_loop(looping, true)
+	BossFx.tune_animation_speeds(anim, {
+		"idle": 5.0,
+		"walk": 6.0,
+		"attack": 9.5,
+		"skill_1": 7.5,
+		"skill_2": 7.5,
+		"hit": 11.0,
+		"death": 5.5,
+	})
 
 
 func _physics_process(delta: float) -> void:
@@ -434,7 +451,7 @@ func _physics_process(delta: float) -> void:
 
 	_float_time += delta
 	if anim and not _is_airborne:
-		anim.position.y = _base_anim_pos_y + sin(_float_time * 3.0) * 3.5
+		anim.position.y = _base_anim_pos_y
 
 	if _damage_lock_timer > 0.0:
 		_damage_lock_timer = maxf(_damage_lock_timer - delta, 0.0)
@@ -913,7 +930,7 @@ func _spawn_ink_bolt(
 	bolt.curve_rate = curve
 	bolt.sprite_texture = _get_bolt_texture(prim_col, core_col)
 	scene_root.add_child(bolt)
-	bolt.global_position = global_position + Vector2.RIGHT.rotated(angle) * 46.0
+	bolt.global_position = global_position + Vector2.RIGHT.rotated(angle) * 68.0
 	bolt.global_rotation = angle
 	_active_bolts.append(bolt)
 
@@ -954,12 +971,11 @@ func take_damage(amount: int) -> void:
 	if _is_dying or health <= 0 or amount <= 0:
 		return
 	if _is_invulnerable or _is_phase_transitioning:
-		_flash_invulnerable()
 		return
 
 	health = maxi(0, health - amount)
 	health_changed.emit(health, max_health)
-	BossHudHelper.update_health(health_bar, health, max_health, _is_invulnerable)
+	BossHudHelper.update_health(health_bar, health, max_health)
 
 	if player and is_instance_valid(player) and current_state == State.CHASE:
 		knockback = player.global_position.direction_to(global_position) * (110.0 * knockback_resistance)
@@ -987,23 +1003,38 @@ func _enter_phase_two() -> void:
 	knockback = Vector2.ZERO
 	queue_redraw()
 
-	if boss_title_label:
-		boss_title_label.text = "%s (FASE 2: OVERDRIVE)" % boss_title
-		boss_title_label.modulate = Color(1.0, 0.50, 0.82, 1.0)
-	BossHudHelper.set_phase2_immune(self, health_bar, true, 140.0, health, max_health)
-
-	_play_anim(&"skill_2", true)
-
-	var move_time := minf(phase_move_to_center_time, phase_transition_duration * 0.5)
-	var move_tw := create_tween()
-	move_tw.tween_property(self, "global_position", ARENA_CENTER, move_time).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	var to_center := ARENA_CENTER - global_position
+	if anim and absf(to_center.x) > 8.0:
+		anim.flip_h = to_center.x < 0.0
+	_play_anim(&"walk", true)
 
 	_base_visual_modulate = Color(1.12, 0.88, 1.06, 1.0)
-	if anim:
-		var glow_tw := create_tween()
-		glow_tw.tween_property(anim, "modulate", Color(1.35, 0.92, 1.45, 1.0), 0.3)
+	var move_time := minf(phase_move_to_center_time, 0.85)
+	var hold_time := maxf(0.75, phase_transition_duration - move_time - 0.65)
+	var on_peak := func() -> void:
+		if not is_instance_valid(self) or _is_dying:
+			return
+		if boss_title_label:
+			boss_title_label.text = "%s (FASE 2: OVERDRIVE)" % boss_title
+			boss_title_label.modulate = Color(1.0, 0.50, 0.82, 1.0)
+		_play_anim(&"skill_2", true)
+		if anim:
+			var tint_tw := create_tween()
+			tint_tw.tween_property(anim, "modulate", _base_visual_modulate, 0.30)
+			BossFx.squash_stretch(anim, _base_anim_scale, Vector2(1.20, 0.84), 0.10, 0.22)
+		var scene_root := get_tree().current_scene
+		if scene_root:
+			BossFx.spawn_impact_ring(scene_root, global_position, 240.0, Color(0.95, 0.26, 0.68, 1.0), 10.0, 0.42)
 
-	await get_tree().create_timer(phase_transition_duration).timeout
+	await BossHudHelper.play_phase2_cutscene(self, ARENA_CENTER, {
+		"move_time": move_time,
+		"hold_time": hold_time,
+		"return_time": 0.65,
+		"zoom_scale": 1.32,
+		"shake_intensity": 11.0,
+		"shake_duration": 0.44,
+		"on_peak": on_peak,
+	})
 	if not is_instance_valid(self) or _is_dying or token != _action_token:
 		return
 
@@ -1012,7 +1043,6 @@ func _enter_phase_two() -> void:
 
 	_is_phase_transitioning = false
 	_is_invulnerable = false
-	BossHudHelper.set_phase2_immune(self, health_bar, false, 140.0, health, max_health)
 	current_state = State.CHASE
 	_skill1_cd_timer = 1.2
 	_skill2_cd_timer = 2.6
@@ -1028,16 +1058,6 @@ func _play_hit_reaction() -> void:
 	await get_tree().create_timer(0.24).timeout
 	if is_instance_valid(self) and not _is_dying and token == _hit_anim_token:
 		_hit_anim_playing = false
-
-
-func _flash_invulnerable() -> void:
-	BossHudHelper.spawn_immune_popup(self, "IMMUNE!")
-	if anim == null:
-		return
-	anim.modulate = Color(1.0, 0.95, 0.45, 1.0)
-	var tw := create_tween()
-	var target_col := Color(1.35, 0.92, 1.45, 1.0) if _is_phase_transitioning else _base_visual_modulate
-	tw.tween_property(anim, "modulate", target_col, 0.12)
 
 
 func _flash_hit() -> void:

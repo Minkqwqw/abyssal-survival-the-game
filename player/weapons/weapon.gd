@@ -599,7 +599,10 @@ func _get_enemy_hit_circle(enemy: Node2D) -> Dictionary:
 
 
 func _apply_laser_damage(body: Node2D, base_dmg: int, text_style: String = "normal") -> void:
-	var is_immune := ("_is_invulnerable" in body and bool(body.get("_is_invulnerable"))) or ("_is_phase_transitioning" in body and bool(body.get("_is_phase_transitioning")))
+	var is_phase_transitioning := "_is_phase_transitioning" in body and bool(body.get("_is_phase_transitioning"))
+	if is_phase_transitioning:
+		return
+	var is_immune := "_is_invulnerable" in body and bool(body.get("_is_invulnerable"))
 	if is_immune:
 		DAMAGE_NUMBER.spawn_immune(body)
 		body.take_damage(base_dmg)

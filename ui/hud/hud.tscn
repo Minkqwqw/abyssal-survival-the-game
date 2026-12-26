@@ -178,7 +178,7 @@ theme_override_colors/font_color = Color(0.92, 0.96, 1, 1)
 theme_override_colors/font_outline_color = Color(0.03, 0.06, 0.11, 1)
 theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 17
-text = "Level 1: Sunken Bio-Lab — Stage 1 / 3 [NORMAL]"
+text = "Level 1 • Stage 1/3"
 vertical_alignment = 1
 
 [node name="ObjectivePill" type="Control" parent="TopLeftHUD"]

@@ -352,7 +352,7 @@ func _flash() -> void:
 
 func _spawn_death_fx() -> void:
 	if is_instance_valid(SfxManager):
-		SfxManager.play("enemy_death", -11.0, 0.88, 1.14, 45)
+		SfxManager.play("enemy_death", -17.5, 0.92, 1.10, 95)
 	var scene_root := get_tree().current_scene if get_tree() else null
 	if scene_root:
 		var vfx := EnemyDeathVFX.new()

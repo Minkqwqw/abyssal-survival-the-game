@@ -267,9 +267,8 @@ func _shoot_projectile() -> void:
 		player.global_position
 	)
 
+	projectile.global_position = spawn_position + direction * 16.0
 	get_tree().current_scene.add_child(projectile)
-
-	projectile.global_position = spawn_position
 
 	if projectile.has_method("setup"):
 		projectile.setup(direction, projectile_damage)
@@ -425,28 +424,25 @@ func _update_procedural_anim(delta: float) -> void:
 	if jelly_sprite == null or _is_dying:
 		return
 
-	var bob_speed := 4.8 if velocity.length() > 15.0 else 3.2
+	var bob_speed := 2.8 if velocity.length() > 15.0 else 1.9
 	var pulse := sin(_anim_time * bob_speed)
-	var target_pos := _base_sprite_pos + Vector2(0.0, pulse * 14.0)
+	var target_pos := _base_sprite_pos + Vector2(0.0, pulse * 8.0)
 	var target_scale := Vector2(
-		_base_sprite_scale.x * (1.0 + pulse * 0.08),
-		_base_sprite_scale.y * (1.0 - pulse * 0.07)
+		_base_sprite_scale.x * (1.0 + pulse * 0.045),
+		_base_sprite_scale.y * (1.0 - pulse * 0.04)
 	)
-	var target_rot := clampf(velocity.x / 160.0, -0.22, 0.22)
-
-	if absf(velocity.x) > 12.0:
-		jelly_sprite.flip_h = velocity.x < 0.0
+	var target_rot := clampf(velocity.x / 200.0, -0.18, 0.18)
 
 	if _is_attacking:
 		_charge_glow = move_toward(_charge_glow, 1.0, delta * 6.0)
-		var z := sin(_anim_time * 24.0) * 0.06
-		target_scale = Vector2(_base_sprite_scale.x * (1.12 + z), _base_sprite_scale.y * (0.94 - z))
+		var z := sin(_anim_time * 18.0) * 0.05
+		target_scale = Vector2(_base_sprite_scale.x * (1.10 + z), _base_sprite_scale.y * (0.94 - z))
 	else:
 		_charge_glow = move_toward(_charge_glow, 0.0, delta * 4.0)
 
-	jelly_sprite.position = jelly_sprite.position.lerp(target_pos, clampf(delta * 12.0, 0.0, 1.0))
-	jelly_sprite.scale = jelly_sprite.scale.lerp(target_scale, clampf(delta * 12.0, 0.0, 1.0))
-	jelly_sprite.rotation = lerpf(jelly_sprite.rotation, target_rot, clampf(delta * 8.0, 0.0, 1.0))
+	jelly_sprite.position = jelly_sprite.position.lerp(target_pos, clampf(delta * 8.5, 0.0, 1.0))
+	jelly_sprite.scale = jelly_sprite.scale.lerp(target_scale, clampf(delta * 8.5, 0.0, 1.0))
+	jelly_sprite.rotation = lerpf(jelly_sprite.rotation, target_rot, clampf(delta * 6.5, 0.0, 1.0))
 
 
 func _draw() -> void:
