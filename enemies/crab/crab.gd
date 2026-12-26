@@ -469,24 +469,24 @@ func _update_procedural_anim(delta: float) -> void:
 			target_pos += Vector2(-lunge_x * 0.35, 3.0)
 			target_scale = Vector2(_base_sprite_scale.x * 0.94, _base_sprite_scale.y * 1.07)
 	elif velocity.length() >= 12.0:
-		# Gerak menyamping khas kepiting: ayunan kiri-kanan + loncatan kaki ritmis
-		var scuttle := sin(_anim_time * 15.0)
-		target_pos.y -= absf(scuttle) * 9.0
-		target_rot = scuttle * 0.09
+		# Gerak menyamping kepiting menapak lantai (tanpa loncat naik-turun, biarkan animasi kaki yang menonjol)
+		var scuttle := sin(_anim_time * 7.5)
+		target_pos.x += scuttle * 2.0
+		target_rot = scuttle * 0.025
 		target_scale = Vector2(
-			_base_sprite_scale.x * (1.0 + scuttle * 0.05),
-			_base_sprite_scale.y * (1.0 - scuttle * 0.04)
+			_base_sprite_scale.x * (1.0 + scuttle * 0.018),
+			_base_sprite_scale.y * (1.0 - scuttle * 0.012)
 		)
 	else:
-		var breath := sin(_anim_time * 4.5)
+		var breath := sin(_anim_time * 3.2)
 		target_scale = Vector2(
-			_base_sprite_scale.x * (1.0 + breath * 0.03),
-			_base_sprite_scale.y * (1.0 - breath * 0.03)
+			_base_sprite_scale.x * (1.0 + breath * 0.018),
+			_base_sprite_scale.y * (1.0 - breath * 0.018)
 		)
 
-	crab_sprite.position = crab_sprite.position.lerp(target_pos, clampf(delta * 18.0, 0.0, 1.0))
-	crab_sprite.scale = crab_sprite.scale.lerp(target_scale, clampf(delta * 16.0, 0.0, 1.0))
-	crab_sprite.rotation = lerpf(crab_sprite.rotation, target_rot, clampf(delta * 16.0, 0.0, 1.0))
+	crab_sprite.position = crab_sprite.position.lerp(target_pos, clampf(delta * 12.0, 0.0, 1.0))
+	crab_sprite.scale = crab_sprite.scale.lerp(target_scale, clampf(delta * 12.0, 0.0, 1.0))
+	crab_sprite.rotation = lerpf(crab_sprite.rotation, target_rot, clampf(delta * 12.0, 0.0, 1.0))
 
 
 func _draw() -> void:

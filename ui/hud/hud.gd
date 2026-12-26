@@ -7,12 +7,12 @@ const HP_SEG_FULL_TEX: Texture2D = preload("res://ui/hud/assets/hp_segment_full.
 const HP_SEG_EMPTY_TEX: Texture2D = preload("res://ui/hud/assets/hp_segment_empty.png")
 const LOW_HP_SHADER: Shader = preload("res://ui/hud/low_health_vignette.gdshader")
 
-const BG_PIXEL_SCALE: float = 1.4
-const HP_SEGMENT_SIZE := Vector2(26.0, 26.0)
-const HP_FRAME_BORDER_X: float = 11.0
-const HP_FRAME_HEIGHT: float = 46.0
+const BG_PIXEL_SCALE: float = 1.3
+const HP_SEGMENT_SIZE := Vector2(22.0, 22.0)
+const HP_FRAME_BORDER_X: float = 10.0
+const HP_FRAME_HEIGHT: float = 40.0
 const HP_SEGMENT_GAP: float = 4.0
-const TOP_ROW_HEIGHT: float = 46.0
+const TOP_ROW_HEIGHT: float = 40.0
 
 @onready var hp_widget: Control = get_node_or_null("TopLeftHUD/Row1/HealthBarWidget")
 @onready var hp_frame: NinePatchRect = get_node_or_null("TopLeftHUD/Row1/HealthBarWidget/Frame")
@@ -129,14 +129,14 @@ func _setup_enemy_counter_chip() -> void:
 	if _enemy_counter_chip != null:
 		return
 
-	_enemy_counter_chip = _make_hud_chip(Color(0.12, 0.05, 0.07, 0.92), Color(1.0, 0.44, 0.40, 0.92), Vector2(210, TOP_ROW_HEIGHT))
+	_enemy_counter_chip = _make_hud_chip(Color(0.12, 0.05, 0.07, 0.92), Color(1.0, 0.44, 0.40, 0.92), Vector2(156, TOP_ROW_HEIGHT))
 	_enemy_counter_chip.name = "EnemyCounterChip"
 	_enemy_counter_chip.anchor_left = 0.5
 	_enemy_counter_chip.anchor_right = 0.5
 	_enemy_counter_chip.anchor_top = 0.0
 	_enemy_counter_chip.anchor_bottom = 0.0
-	_enemy_counter_chip.offset_left = -105.0
-	_enemy_counter_chip.offset_right = 105.0
+	_enemy_counter_chip.offset_left = -78.0
+	_enemy_counter_chip.offset_right = 78.0
 	_enemy_counter_chip.offset_top = 16.0
 	_enemy_counter_chip.offset_bottom = 16.0 + TOP_ROW_HEIGHT
 	_enemy_counter_chip.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -148,11 +148,11 @@ func _setup_enemy_counter_chip() -> void:
 	_enemy_counter_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_enemy_counter_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_enemy_counter_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_enemy_counter_lbl.add_theme_font_size_override("font_size", 19)
+	_enemy_counter_lbl.add_theme_font_size_override("font_size", 17)
 	_enemy_counter_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.86, 1.0))
 	_enemy_counter_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.05, 0.10, 1.0))
 	_enemy_counter_lbl.add_theme_constant_override("outline_size", 4)
-	_enemy_counter_lbl.text = "MUSUH  0 / 0"
+	_enemy_counter_lbl.text = "MUSUH 0/0"
 	_enemy_counter_chip.add_child(_enemy_counter_lbl)
 	add_child(_enemy_counter_chip)
 
@@ -170,19 +170,19 @@ func set_enemy_counter(remaining: int, total: int, show_counter: bool = true) ->
 	_enemy_counter_chip.visible = true
 	var rem := clampi(remaining, 0, total)
 	if rem <= 0:
-		_enemy_counter_lbl.text = "MUSUH  0 / %d  ✓" % total
+		_enemy_counter_lbl.text = "MUSUH 0/%d ✓" % total
 		_enemy_counter_lbl.add_theme_color_override("font_color", Color(0.45, 1.0, 0.78, 1.0))
 		if _enemy_counter_style:
 			_enemy_counter_style.bg_color = Color(0.04, 0.14, 0.12, 0.92)
 			_enemy_counter_style.border_color = Color(0.32, 0.96, 0.72, 0.92)
 	elif rem <= 5:
-		_enemy_counter_lbl.text = "MUSUH  %d / %d" % [rem, total]
+		_enemy_counter_lbl.text = "MUSUH %d/%d" % [rem, total]
 		_enemy_counter_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.45, 1.0))
 		if _enemy_counter_style:
 			_enemy_counter_style.bg_color = Color(0.14, 0.10, 0.04, 0.92)
 			_enemy_counter_style.border_color = Color(1.0, 0.76, 0.28, 0.95)
 	else:
-		_enemy_counter_lbl.text = "MUSUH  %d / %d" % [rem, total]
+		_enemy_counter_lbl.text = "MUSUH %d/%d" % [rem, total]
 		_enemy_counter_lbl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.84, 1.0))
 		if _enemy_counter_style:
 			_enemy_counter_style.bg_color = Color(0.12, 0.05, 0.07, 0.92)
@@ -201,22 +201,22 @@ func _setup_loadout_bar() -> void:
 	_bottom_left_bar.anchor_top = 1.0
 	_bottom_left_bar.anchor_bottom = 1.0
 	_bottom_left_bar.offset_left = 20.0
-	_bottom_left_bar.offset_top = -98.0
-	_bottom_left_bar.offset_right = 860.0
+	_bottom_left_bar.offset_top = -90.0
+	_bottom_left_bar.offset_right = 720.0
 	_bottom_left_bar.offset_bottom = -20.0
 	_bottom_left_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_bottom_left_bar.add_theme_constant_override("separation", 12)
+	_bottom_left_bar.add_theme_constant_override("separation", 10)
 	add_child(_bottom_left_bar)
 
-	var weapon_panel := _make_hud_chip(Color(0.03, 0.08, 0.14, 0.92), Color(0.32, 0.88, 1.0, 0.85), Vector2(390, 78))
+	var weapon_panel := _make_hud_chip(Color(0.03, 0.08, 0.14, 0.92), Color(0.32, 0.88, 1.0, 0.85), Vector2(300, 70))
 	var weapon_hbox := HBoxContainer.new()
 	weapon_hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	weapon_hbox.add_theme_constant_override("separation", 12)
+	weapon_hbox.add_theme_constant_override("separation", 10)
 	weapon_panel.add_child(weapon_hbox)
 
 	_weapon_icon_rect = TextureRect.new()
 	_weapon_icon_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_weapon_icon_rect.custom_minimum_size = Vector2(94, 58)
+	_weapon_icon_rect.custom_minimum_size = Vector2(78, 50)
 	_weapon_icon_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	_weapon_icon_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	_weapon_icon_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
@@ -225,7 +225,7 @@ func _setup_loadout_bar() -> void:
 	_weapon_card_lbl = Label.new()
 	_weapon_card_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_weapon_card_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_weapon_card_lbl.add_theme_font_size_override("font_size", 17)
+	_weapon_card_lbl.add_theme_font_size_override("font_size", 16)
 	_weapon_card_lbl.add_theme_color_override("font_color", Color(0.92, 0.99, 1.0, 1.0))
 	_weapon_card_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.06, 0.12, 1.0))
 	_weapon_card_lbl.add_theme_constant_override("outline_size", 4)
@@ -233,7 +233,7 @@ func _setup_loadout_bar() -> void:
 	_bottom_left_bar.add_child(weapon_panel)
 
 	# Indikator Peluru (angka & sisa peluru) / Laser Charge & Heat
-	_ammo_panel = _make_hud_chip(Color(0.03, 0.08, 0.14, 0.92), Color(0.32, 0.88, 1.0, 0.85), Vector2(220, 78))
+	_ammo_panel = _make_hud_chip(Color(0.03, 0.08, 0.14, 0.92), Color(0.32, 0.88, 1.0, 0.85), Vector2(164, 70))
 	_ammo_panel_style = _ammo_panel.get_theme_stylebox("panel") as StyleBoxFlat
 	var ammo_vbox := VBoxContainer.new()
 	ammo_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -244,7 +244,7 @@ func _setup_loadout_bar() -> void:
 	_ammo_lbl = Label.new()
 	_ammo_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ammo_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_ammo_lbl.add_theme_font_size_override("font_size", 28)
+	_ammo_lbl.add_theme_font_size_override("font_size", 24)
 	_ammo_lbl.add_theme_color_override("font_color", Color(0.92, 0.99, 1.0, 1.0))
 	_ammo_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.06, 0.12, 1.0))
 	_ammo_lbl.add_theme_constant_override("outline_size", 5)
@@ -254,11 +254,11 @@ func _setup_loadout_bar() -> void:
 	_ammo_sub_lbl = Label.new()
 	_ammo_sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_ammo_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_ammo_sub_lbl.add_theme_font_size_override("font_size", 13)
+	_ammo_sub_lbl.add_theme_font_size_override("font_size", 12)
 	_ammo_sub_lbl.add_theme_color_override("font_color", Color(0.68, 0.88, 0.96, 0.92))
 	_ammo_sub_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.06, 0.12, 1.0))
 	_ammo_sub_lbl.add_theme_constant_override("outline_size", 3)
-	_ammo_sub_lbl.text = "PELURU  •  [R] Reload"
+	_ammo_sub_lbl.text = "[R] Reload"
 	ammo_vbox.add_child(_ammo_sub_lbl)
 
 	_ammo_bar = ProgressBar.new()
@@ -304,24 +304,24 @@ func _setup_loadout_bar() -> void:
 	_bottom_right_bar.anchor_right = 1.0
 	_bottom_right_bar.anchor_top = 1.0
 	_bottom_right_bar.anchor_bottom = 1.0
-	_bottom_right_bar.offset_left = -480.0
-	_bottom_right_bar.offset_top = -98.0
+	_bottom_right_bar.offset_left = -420.0
+	_bottom_right_bar.offset_top = -90.0
 	_bottom_right_bar.offset_right = -20.0
 	_bottom_right_bar.offset_bottom = -20.0
 	_bottom_right_bar.alignment = BoxContainer.ALIGNMENT_END
 	_bottom_right_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_bottom_right_bar.add_theme_constant_override("separation", 12)
+	_bottom_right_bar.add_theme_constant_override("separation", 10)
 	add_child(_bottom_right_bar)
 
 	# 2 Slot Visual Battle Gear yang sedang dipasang
 	_gear_slots_box = HBoxContainer.new()
 	_gear_slots_box.name = "EquippedGearSlots"
 	_gear_slots_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_gear_slots_box.add_theme_constant_override("separation", 10)
+	_gear_slots_box.add_theme_constant_override("separation", 8)
 	_bottom_right_bar.add_child(_gear_slots_box)
 
 	# Indikator Cooldown Dash [SPACE]
-	_dash_panel = _make_hud_chip(Color(0.03, 0.08, 0.14, 0.92), Color(0.35, 0.96, 0.90, 0.85), Vector2(236, 78))
+	_dash_panel = _make_hud_chip(Color(0.03, 0.08, 0.14, 0.92), Color(0.35, 0.96, 0.90, 0.85), Vector2(176, 70))
 	_dash_panel_style = _dash_panel.get_theme_stylebox("panel") as StyleBoxFlat
 	var dash_vbox := VBoxContainer.new()
 	dash_vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -332,11 +332,11 @@ func _setup_loadout_bar() -> void:
 	_dash_lbl = Label.new()
 	_dash_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_dash_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_dash_lbl.add_theme_font_size_override("font_size", 16)
+	_dash_lbl.add_theme_font_size_override("font_size", 15)
 	_dash_lbl.add_theme_color_override("font_color", Color(0.50, 1.0, 0.92, 1.0))
 	_dash_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.06, 0.12, 1.0))
 	_dash_lbl.add_theme_constant_override("outline_size", 4)
-	_dash_lbl.text = "DASH [SPACE] SIAP"
+	_dash_lbl.text = "DASH [SPACE]"
 	dash_vbox.add_child(_dash_lbl)
 
 	_dash_bar = ProgressBar.new()
@@ -398,10 +398,10 @@ func _refresh_loadout_bar() -> void:
 		var w_name := String(stats.get("name", "Abyssal Nautilus Pistol"))
 		var w_lvl := int(stats.get("level", 1))
 		var has_sec := not GameState.equipped_secondary_weapon.is_empty() and GameState.owns_weapon(GameState.equipped_secondary_weapon)
-		var swap_hint := "  |  [Q] Ganti" if has_sec else ""
+		var swap_hint := "  •  [Q] Ganti" if has_sec else ""
 		var disp_dmg := GameState.apply_damage_upgrade(int(stats.get("damage", 20)))
-		var dmg_text := "DMG %d–%d" % [disp_dmg, roundi(float(disp_dmg) * float(stats.get("laser_max_damage_mult", 5.0)))] if bool(stats.get("is_laser", false)) else ("DMG %d" % disp_dmg)
-		_weapon_card_lbl.text = "%s (Lv.%d)\n%s%s" % [
+		var dmg_text := "Damage %d–%d" % [disp_dmg, roundi(float(disp_dmg) * float(stats.get("laser_max_damage_mult", 5.0)))] if bool(stats.get("is_laser", false)) else ("Damage %d" % disp_dmg)
+		_weapon_card_lbl.text = "%s • Level %d\n%s%s" % [
 			w_name,
 			w_lvl,
 			dmg_text,
@@ -432,10 +432,10 @@ func _refresh_equipped_gear_hud() -> void:
 			var g := WeaponCatalog.get_gear(gid)
 			accent = g.get("accent", Color(1.0, 0.85, 0.40, 1.0))
 			gear_tex = WeaponCatalog.get_gear_icon(gid)
-			lv_str = "Lv.%d" % GameState.get_gear_level(gid)
+			lv_str = "Level %d" % GameState.get_gear_level(gid)
 
 		var slot_panel := PanelContainer.new()
-		slot_panel.custom_minimum_size = Vector2(78, 78)
+		slot_panel.custom_minimum_size = Vector2(70, 70)
 		slot_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var sb := StyleBoxFlat.new()
 		sb.bg_color = Color(0.03, 0.08, 0.14, 0.92) if has_gear else Color(0.02, 0.05, 0.09, 0.72)
@@ -468,7 +468,7 @@ func _refresh_equipped_gear_hud() -> void:
 			lv_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			lv_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 			lv_lbl.text = lv_str
-			lv_lbl.add_theme_font_size_override("font_size", 14)
+			lv_lbl.add_theme_font_size_override("font_size", 12)
 			lv_lbl.add_theme_color_override("font_color", Color(1.0, 0.96, 0.72, 1.0))
 			lv_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.04, 0.08, 1.0))
 			lv_lbl.add_theme_constant_override("outline_size", 4)
@@ -479,8 +479,8 @@ func _refresh_equipped_gear_hud() -> void:
 			empty_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			empty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			empty_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			empty_lbl.text = "G%d" % (i + 1)
-			empty_lbl.add_theme_font_size_override("font_size", 16)
+			empty_lbl.text = "Gear %d" % (i + 1)
+			empty_lbl.add_theme_font_size_override("font_size", 13)
 			empty_lbl.add_theme_color_override("font_color", Color(0.42, 0.52, 0.62, 0.62))
 			inner.add_child(empty_lbl)
 
@@ -548,14 +548,14 @@ func _update_dash_cooldown_ui() -> void:
 		var pct := clampf((1.0 - (left / total_cd)) * 100.0, 0.0, 100.0)
 		_dash_bar.value = pct
 		_dash_bar.add_theme_stylebox_override("fill", _dash_fill_charging)
-		_dash_lbl.text = "DASH [SPACE]  %.1fs" % left
+		_dash_lbl.text = "DASH  %.1fs" % left
 		_dash_lbl.add_theme_color_override("font_color", Color(1.0, 0.82, 0.45, 1.0))
 		if _dash_panel_style:
 			_dash_panel_style.border_color = Color(0.95, 0.65, 0.25, 0.82)
 	else:
 		_dash_bar.value = 100.0
 		_dash_bar.add_theme_stylebox_override("fill", _dash_fill_ready)
-		_dash_lbl.text = "DASH [SPACE]  SIAP"
+		_dash_lbl.text = "DASH [SPACE]"
 		_dash_lbl.add_theme_color_override("font_color", Color(0.45, 1.0, 0.90, 1.0))
 		if _dash_panel_style:
 			_dash_panel_style.border_color = Color(0.35, 0.96, 0.90, 0.88)
@@ -578,11 +578,11 @@ func _update_weapon_ammo_ui() -> void:
 	var mode := String(st.get("mode", "ammo"))
 	if mode == "laser":
 		if _ammo_panel:
-			_ammo_panel.custom_minimum_size = Vector2(290, 78)
+			_ammo_panel.custom_minimum_size = Vector2(220, 70)
 		_ammo_bar.visible = true
 		if _ammo_sub_lbl:
 			_ammo_sub_lbl.visible = false
-		_ammo_lbl.add_theme_font_size_override("font_size", 16)
+		_ammo_lbl.add_theme_font_size_override("font_size", 15)
 		var overheated: bool = bool(st.get("overheated", false))
 		var is_charging: bool = bool(st.get("is_charging", false))
 		var heat: float = float(st.get("heat", 0.0))
@@ -591,7 +591,7 @@ func _update_weapon_ammo_ui() -> void:
 			var oh_dur: float = maxf(0.1, float(st.get("overheat_duration", 12.0)))
 			_ammo_bar.value = clampf((oh_left / oh_dur) * 100.0, 0.0, 100.0)
 			_ammo_bar.add_theme_stylebox_override("fill", _ammo_fill_danger)
-			_ammo_lbl.text = "OVERHEAT!  %.1fs" % oh_left
+			_ammo_lbl.text = "OVERHEAT %.1fs" % oh_left
 			_ammo_lbl.add_theme_color_override("font_color", Color(1.0, 0.42, 0.38, 1.0))
 			if _ammo_panel_style:
 				_ammo_panel_style.border_color = Color(1.0, 0.30, 0.28, 0.95)
@@ -601,7 +601,7 @@ func _update_weapon_ammo_ui() -> void:
 			var dmg_mult: float = float(st.get("damage_mult", 1.0))
 			_ammo_bar.value = clampf((c_time / c_max) * 100.0, 0.0, 100.0)
 			_ammo_bar.add_theme_stylebox_override("fill", _ammo_fill_laser)
-			_ammo_lbl.text = "CHARGE %.1f/%.0fs  (x%.1f)" % [c_time, c_max, dmg_mult]
+			_ammo_lbl.text = "CHARGE %.1fs (x%.1f)" % [c_time, dmg_mult]
 			_ammo_lbl.add_theme_color_override("font_color", Color(0.55, 1.0, 0.48, 1.0))
 			if _ammo_panel_style:
 				_ammo_panel_style.border_color = Color(0.48, 1.0, 0.38, 0.95)
@@ -609,13 +609,13 @@ func _update_weapon_ammo_ui() -> void:
 			_ammo_bar.value = clampf(heat, 0.0, 100.0)
 			var bar_style := _ammo_fill_danger if heat >= 75.0 else (_ammo_fill_warn if heat >= 45.0 else _ammo_fill_laser)
 			_ammo_bar.add_theme_stylebox_override("fill", bar_style)
-			_ammo_lbl.text = "PANAS %.0f%%  (TAHAN KLIK)" % heat
+			_ammo_lbl.text = "PANAS %.0f%%" % heat
 			_ammo_lbl.add_theme_color_override("font_color", Color(1.0, 0.80, 0.40, 1.0) if heat >= 50.0 else Color(0.65, 1.0, 0.60, 1.0))
 			if _ammo_panel_style:
 				_ammo_panel_style.border_color = Color(0.45, 0.98, 0.45, 0.85) if heat < 60.0 else Color(1.0, 0.65, 0.25, 0.90)
 	else:
 		if _ammo_panel:
-			_ammo_panel.custom_minimum_size = Vector2(220, 78)
+			_ammo_panel.custom_minimum_size = Vector2(164, 70)
 		_ammo_bar.visible = false
 		if _ammo_sub_lbl:
 			_ammo_sub_lbl.visible = true
@@ -627,32 +627,32 @@ func _update_weapon_ammo_ui() -> void:
 		var reloading: bool = bool(st.get("is_reloading", false))
 		var reserve_str := "∞" if unlimited else str(maxi(0, reserve))
 		if out_of_ammo:
-			_ammo_lbl.add_theme_font_size_override("font_size", 28)
+			_ammo_lbl.add_theme_font_size_override("font_size", 24)
 			_ammo_lbl.text = "0 / 0"
 			_ammo_lbl.add_theme_color_override("font_color", Color(1.0, 0.36, 0.34, 1.0))
 			if _ammo_sub_lbl:
-				_ammo_sub_lbl.text = "PELURU HABIS!"
+				_ammo_sub_lbl.text = "Peluru Habis"
 				_ammo_sub_lbl.add_theme_color_override("font_color", Color(1.0, 0.48, 0.45, 1.0))
 			if _ammo_panel_style:
 				_ammo_panel_style.border_color = Color(1.0, 0.28, 0.26, 0.95)
 		elif reloading:
 			var r_left: float = float(st.get("reload_left", 0.0))
-			_ammo_lbl.add_theme_font_size_override("font_size", 22)
-			_ammo_lbl.text = "RELOAD  %.1fs" % r_left
+			_ammo_lbl.add_theme_font_size_override("font_size", 20)
+			_ammo_lbl.text = "RELOAD %.1fs" % r_left
 			_ammo_lbl.add_theme_color_override("font_color", Color(1.0, 0.84, 0.42, 1.0))
 			if _ammo_sub_lbl:
-				_ammo_sub_lbl.text = "SISA: %s" % reserve_str
+				_ammo_sub_lbl.text = "SISA %s" % reserve_str
 				_ammo_sub_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.62, 0.95))
 			if _ammo_panel_style:
 				_ammo_panel_style.border_color = Color(1.0, 0.72, 0.25, 0.90)
 		else:
 			var ratio := float(ammo) / float(mag)
 			var is_low := ammo <= 0 or (mag > 1 and ratio <= 0.25) or ((not unlimited) and reserve <= 0)
-			_ammo_lbl.add_theme_font_size_override("font_size", 28)
+			_ammo_lbl.add_theme_font_size_override("font_size", 24)
 			_ammo_lbl.text = "%d / %s" % [ammo, reserve_str]
 			_ammo_lbl.add_theme_color_override("font_color", Color(1.0, 0.55, 0.45, 1.0) if is_low else Color(0.92, 0.99, 1.0, 1.0))
 			if _ammo_sub_lbl:
-				_ammo_sub_lbl.text = "PELURU  •  [R] Reload"
+				_ammo_sub_lbl.text = "[R] Reload"
 				_ammo_sub_lbl.add_theme_color_override("font_color", Color(1.0, 0.72, 0.55, 0.95) if is_low else Color(0.68, 0.88, 0.96, 0.92))
 			if _ammo_panel_style:
 				_ammo_panel_style.border_color = Color(1.0, 0.55, 0.30, 0.88) if is_low else Color(0.32, 0.88, 1.0, 0.85)
@@ -660,8 +660,8 @@ func _update_weapon_ammo_ui() -> void:
 
 func _get_low_hp_warning_text(severe: bool) -> String:
 	if severe:
-		return "⚠ DARAH SEKARAT (1 HP)! HINDARI SERANGAN!"
-	return "⚠ HP KRITIS! PERHATIKAN DARAHMU!"
+		return "⚠ Darah Kritis!"
+	return "⚠ Darah Rendah"
 
 
 func set_health(current_hp: int, max_hp: int) -> void:
@@ -683,8 +683,8 @@ func set_health(current_hp: int, max_hp: int) -> void:
 func set_pearls(amount: int) -> void:
 	if pearl_label:
 		pearl_label.text = str(maxi(0, amount))
-		pearl_label.add_theme_font_size_override("font_size", 20)
-	_resize_pill_to_label(pearl_widget, pearl_bg, pearl_label, 48.0, 18.0, 138.0, TOP_ROW_HEIGHT)
+		pearl_label.add_theme_font_size_override("font_size", 18)
+	_resize_pill_to_label(pearl_widget, pearl_bg, pearl_label, 44.0, 14.0, 96.0, TOP_ROW_HEIGHT)
 
 
 func set_depth_timer(elapsed_seconds: float, depth_meters: int) -> void:
@@ -694,28 +694,28 @@ func set_depth_timer(elapsed_seconds: float, depth_meters: int) -> void:
 
 	if timer_label:
 		timer_label.text = "%02d:%02d" % [mins, secs]
-		timer_label.add_theme_font_size_override("font_size", 19)
+		timer_label.add_theme_font_size_override("font_size", 17)
 
 	if depth_label:
 		depth_label.text = "%dm" % maxi(0, depth_meters)
-		depth_label.add_theme_font_size_override("font_size", 19)
+		depth_label.add_theme_font_size_override("font_size", 17)
 
 	if depth_timer_widget and depth_timer_bg:
 		var text_row := depth_timer_widget.get_node_or_null("TextRow") as Control
-		var content_w := 148.0
+		var content_w := 112.0
 
 		if text_row:
 			var div_lbl := text_row.get_node_or_null("DividerLabel") as Label
 			if div_lbl:
-				div_lbl.add_theme_font_size_override("font_size", 19)
+				div_lbl.add_theme_font_size_override("font_size", 17)
 			content_w = text_row.get_combined_minimum_size().x
 
-		var target_w := maxf(216.0, 56.0 + content_w + 16.0)
+		var target_w := maxf(168.0, 50.0 + content_w + 14.0)
 		depth_timer_widget.custom_minimum_size = Vector2(target_w, TOP_ROW_HEIGHT)
 		depth_timer_widget.size = depth_timer_widget.custom_minimum_size
 		if text_row:
-			text_row.offset_left = 54.0
-			text_row.offset_right = target_w - 12.0
+			text_row.offset_left = 48.0
+			text_row.offset_right = target_w - 10.0
 			text_row.offset_top = 0.0
 			text_row.offset_bottom = TOP_ROW_HEIGHT
 		_sync_ninepatch(depth_timer_bg, depth_timer_widget.size)
@@ -724,8 +724,8 @@ func set_depth_timer(elapsed_seconds: float, depth_meters: int) -> void:
 func set_stage_info(text: String) -> void:
 	if stage_title_label:
 		stage_title_label.text = text
-		stage_title_label.add_theme_font_size_override("font_size", 17)
-	_resize_pill_to_label(stage_pill, stage_pill_bg, stage_title_label, 20.0, 20.0, 210.0, TOP_ROW_HEIGHT)
+		stage_title_label.add_theme_font_size_override("font_size", 16)
+	_resize_pill_to_label(stage_pill, stage_pill_bg, stage_title_label, 16.0, 16.0, 116.0, TOP_ROW_HEIGHT)
 
 
 func set_objective(text: String, state: String = "default") -> void:
@@ -740,7 +740,7 @@ func set_objective(text: String, state: String = "default") -> void:
 		objective_pill.visible = true
 	if objective_label:
 		objective_label.text = text
-		objective_label.add_theme_font_size_override("font_size", 16)
+		objective_label.add_theme_font_size_override("font_size", 15)
 		match state:
 			"alert":
 				objective_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.92, 1.0))
@@ -770,9 +770,9 @@ func set_objective(text: String, state: String = "default") -> void:
 				objective_pill_bg.patch_margin_right = 10
 				objective_pill_bg.patch_margin_bottom = 8
 
-	var pad_x := 20.0 if state == "selected" else 18.0
-	var pill_h := 44.0 if state == "selected" else 38.0
-	_resize_pill_to_label(objective_pill, objective_pill_bg, objective_label, pad_x, pad_x, 220.0, pill_h)
+	var pad_x := 16.0 if state == "selected" else 14.0
+	var pill_h := 36.0 if state == "selected" else 34.0
+	_resize_pill_to_label(objective_pill, objective_pill_bg, objective_label, pad_x, pad_x, 120.0, pill_h)
 
 
 func _rebuild_hp_segments(count: int) -> void:

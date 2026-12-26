@@ -129,24 +129,24 @@ animations = [{
 }],
 "loop": true,
 "name": &"idle",
-"speed": 7.0
+"speed": 3.8
 }, {
 "frames": [{
 "duration": 1.0,
 "texture": SubResource("AtlasTexture_walk_0")
 }, {
 "duration": 1.0,
-"texture": SubResource("AtlasTexture_walk_1")
+"texture": SubResource("AtlasTexture_idle_1")
 }, {
 "duration": 1.0,
-"texture": SubResource("AtlasTexture_walk_2")
+"texture": SubResource("AtlasTexture_idle_2")
 }, {
 "duration": 1.0,
-"texture": SubResource("AtlasTexture_walk_3")
+"texture": SubResource("AtlasTexture_idle_3")
 }],
 "loop": true,
 "name": &"walk",
-"speed": 9.5
+"speed": 4.8
 }]
 
 [sub_resource type="CapsuleShape2D" id="CapsuleShape2D_0bb4r"]

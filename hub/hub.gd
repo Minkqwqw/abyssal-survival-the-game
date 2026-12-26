@@ -270,9 +270,9 @@ func _update_hud() -> void:
 	if hud and hud.has_method("set_depth_timer"):
 		hud.set_depth_timer(0.0, 0)
 	if hud and hud.has_method("set_stage_info"):
-		hud.set_stage_info("LOBBY (ZONA AMAN)  —  Terbuka: %d / %d  [%s]" % [max_lvl, total_lvl, diff_name])
+		hud.set_stage_info("LOBBY • %s" % diff_name)
 	if hud and hud.has_method("set_objective"):
-		hud.set_objective("[WASD] Gerak  •  [E] Interaksi (Lift / Shop / Upgrade)  •  [TAB] Inventaris", "default")
+		hud.set_objective("[E] Interaksi  •  [TAB] Inventaris", "default")
 
 	if checkpoint_label:
 		checkpoint_label.text = "Progres: Level %d / %d Terbuka   |   Pearls: %d" % [

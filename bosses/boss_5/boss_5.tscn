@@ -35,85 +35,69 @@ region = Rect2(1024, 512, 512, 512)
 atlas = ExtResource("2_sheet")
 region = Rect2(1536, 512, 512, 512)
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_hit_0"]
+[sub_resource type="AtlasTexture" id="AtlasTexture_skill1_0"]
 atlas = ExtResource("2_sheet")
 region = Rect2(0, 1024, 512, 512)
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_hit_1"]
+[sub_resource type="AtlasTexture" id="AtlasTexture_skill1_1"]
 atlas = ExtResource("2_sheet")
 region = Rect2(512, 1024, 512, 512)
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_hit_2"]
+[sub_resource type="AtlasTexture" id="AtlasTexture_skill1_2"]
 atlas = ExtResource("2_sheet")
 region = Rect2(1024, 1024, 512, 512)
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_hit_3"]
+[sub_resource type="AtlasTexture" id="AtlasTexture_skill1_3"]
 atlas = ExtResource("2_sheet")
 region = Rect2(1536, 1024, 512, 512)
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_idle_0"]
+[sub_resource type="AtlasTexture" id="AtlasTexture_skill2_0"]
 atlas = ExtResource("2_sheet")
 region = Rect2(0, 1536, 512, 512)
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_idle_1"]
+[sub_resource type="AtlasTexture" id="AtlasTexture_skill2_1"]
 atlas = ExtResource("2_sheet")
 region = Rect2(512, 1536, 512, 512)
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_idle_2"]
+[sub_resource type="AtlasTexture" id="AtlasTexture_skill2_2"]
 atlas = ExtResource("2_sheet")
 region = Rect2(1024, 1536, 512, 512)
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_idle_3"]
+[sub_resource type="AtlasTexture" id="AtlasTexture_skill2_3"]
 atlas = ExtResource("2_sheet")
 region = Rect2(1536, 1536, 512, 512)
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_death_0"]
+[sub_resource type="AtlasTexture" id="AtlasTexture_idle_0"]
 atlas = ExtResource("2_sheet")
 region = Rect2(0, 2048, 512, 512)
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_death_1"]
+[sub_resource type="AtlasTexture" id="AtlasTexture_idle_1"]
 atlas = ExtResource("2_sheet")
 region = Rect2(512, 2048, 512, 512)
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_death_2"]
+[sub_resource type="AtlasTexture" id="AtlasTexture_idle_2"]
 atlas = ExtResource("2_sheet")
 region = Rect2(1024, 2048, 512, 512)
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_death_3"]
+[sub_resource type="AtlasTexture" id="AtlasTexture_idle_3"]
 atlas = ExtResource("2_sheet")
 region = Rect2(1536, 2048, 512, 512)
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_skill1_0"]
+[sub_resource type="AtlasTexture" id="AtlasTexture_death_0"]
 atlas = ExtResource("2_sheet")
 region = Rect2(0, 2560, 512, 512)
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_skill1_1"]
+[sub_resource type="AtlasTexture" id="AtlasTexture_death_1"]
 atlas = ExtResource("2_sheet")
 region = Rect2(512, 2560, 512, 512)
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_skill1_2"]
+[sub_resource type="AtlasTexture" id="AtlasTexture_death_2"]
 atlas = ExtResource("2_sheet")
 region = Rect2(1024, 2560, 512, 512)
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_skill1_3"]
+[sub_resource type="AtlasTexture" id="AtlasTexture_death_3"]
 atlas = ExtResource("2_sheet")
 region = Rect2(1536, 2560, 512, 512)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_skill2_0"]
-atlas = ExtResource("2_sheet")
-region = Rect2(0, 3072, 512, 512)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_skill2_1"]
-atlas = ExtResource("2_sheet")
-region = Rect2(512, 3072, 512, 512)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_skill2_2"]
-atlas = ExtResource("2_sheet")
-region = Rect2(1024, 3072, 512, 512)
-
-[sub_resource type="AtlasTexture" id="AtlasTexture_skill2_3"]
-atlas = ExtResource("2_sheet")
-region = Rect2(1536, 3072, 512, 512)
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_octa"]
 animations = [{
@@ -132,7 +116,7 @@ animations = [{
 }],
 "loop": false,
 "name": &"attack",
-"speed": 7.0
+"speed": 9.5
 }, {
 "frames": [{
 "duration": 1.2,
@@ -149,24 +133,18 @@ animations = [{
 }],
 "loop": false,
 "name": &"death",
-"speed": 3.5
+"speed": 5.5
 }, {
 "frames": [{
 "duration": 1.0,
-"texture": SubResource("AtlasTexture_hit_0")
+"texture": SubResource("AtlasTexture_death_0")
 }, {
 "duration": 1.0,
-"texture": SubResource("AtlasTexture_hit_1")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_hit_2")
-}, {
-"duration": 1.0,
-"texture": SubResource("AtlasTexture_hit_3")
+"texture": SubResource("AtlasTexture_idle_0")
 }],
 "loop": false,
 "name": &"hit",
-"speed": 10.0
+"speed": 11.0
 }, {
 "frames": [{
 "duration": 1.0,
@@ -186,10 +164,10 @@ animations = [{
 "speed": 5.0
 }, {
 "frames": [{
-"duration": 1.2,
+"duration": 1.1,
 "texture": SubResource("AtlasTexture_skill1_0")
 }, {
-"duration": 1.2,
+"duration": 1.1,
 "texture": SubResource("AtlasTexture_skill1_1")
 }, {
 "duration": 1.0,
@@ -200,7 +178,7 @@ animations = [{
 }],
 "loop": false,
 "name": &"skill_1",
-"speed": 5.0
+"speed": 7.5
 }, {
 "frames": [{
 "duration": 1.0,
@@ -217,7 +195,7 @@ animations = [{
 }],
 "loop": false,
 "name": &"skill_2",
-"speed": 5.0
+"speed": 7.5
 }, {
 "frames": [{
 "duration": 1.0,
@@ -238,10 +216,10 @@ animations = [{
 }]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_body"]
-radius = 68.0
+radius = 96.0
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_hit"]
-radius = 84.0
+radius = 122.0
 
 [node name="Boss5" type="CharacterBody2D"]
 collision_layer = 4
@@ -250,14 +228,14 @@ motion_mode = 1
 script = ExtResource("1_script")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="."]
-position = Vector2(0, -14)
-scale = Vector2(0.62, 0.62)
+position = Vector2(0, -22)
+scale = Vector2(0.98, 0.98)
 sprite_frames = SubResource("SpriteFrames_octa")
 animation = &"idle"
 autoplay = "idle"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="."]
-position = Vector2(0, 12)
+position = Vector2(0, 18)
 shape = SubResource("CircleShape2D_body")
 
 [node name="HitArea" type="Area2D" parent="."]
@@ -265,7 +243,7 @@ collision_layer = 0
 collision_mask = 2
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="HitArea"]
-position = Vector2(0, 12)
+position = Vector2(0, 18)
 shape = SubResource("CircleShape2D_hit")
 
 [node name="CanvasLayer" type="CanvasLayer" parent="."]

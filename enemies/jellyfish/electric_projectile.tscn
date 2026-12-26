@@ -3,54 +3,88 @@
 [ext_resource type="Script" uid="uid://vf7urs8d5qs7" path="res://enemies/jellyfish/electric_projectile.gd" id="1_xof81"]
 [ext_resource type="Texture2D" path="res://enemies/jellyfish/electric_orb.png" id="2_haytp"]
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_yhdke"]
+[sub_resource type="AtlasTexture" id="AtlasTexture_orb_0"]
 atlas = ExtResource("2_haytp")
 region = Rect2(0, 0, 192, 192)
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_xswpq"]
+[sub_resource type="AtlasTexture" id="AtlasTexture_orb_1"]
 atlas = ExtResource("2_haytp")
 region = Rect2(192, 0, 192, 192)
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_ss24s"]
+[sub_resource type="AtlasTexture" id="AtlasTexture_orb_2"]
 atlas = ExtResource("2_haytp")
 region = Rect2(384, 0, 192, 192)
 
-[sub_resource type="AtlasTexture" id="AtlasTexture_qf7d1"]
+[sub_resource type="AtlasTexture" id="AtlasTexture_orb_3"]
 atlas = ExtResource("2_haytp")
 region = Rect2(576, 0, 192, 192)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_imp_0"]
+atlas = ExtResource("2_haytp")
+region = Rect2(0, 192, 192, 192)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_imp_1"]
+atlas = ExtResource("2_haytp")
+region = Rect2(192, 192, 192, 192)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_imp_2"]
+atlas = ExtResource("2_haytp")
+region = Rect2(384, 192, 192, 192)
+
+[sub_resource type="AtlasTexture" id="AtlasTexture_imp_3"]
+atlas = ExtResource("2_haytp")
+region = Rect2(576, 192, 192, 192)
 
 [sub_resource type="SpriteFrames" id="SpriteFrames_w85yv"]
 animations = [{
 "frames": [{
 "duration": 1.0,
-"texture": SubResource("AtlasTexture_yhdke")
+"texture": SubResource("AtlasTexture_imp_0")
 }, {
 "duration": 1.0,
-"texture": SubResource("AtlasTexture_xswpq")
+"texture": SubResource("AtlasTexture_imp_1")
 }, {
 "duration": 1.0,
-"texture": SubResource("AtlasTexture_ss24s")
+"texture": SubResource("AtlasTexture_imp_2")
 }, {
 "duration": 1.0,
-"texture": SubResource("AtlasTexture_qf7d1")
+"texture": SubResource("AtlasTexture_imp_3")
+}],
+"loop": false,
+"name": &"impact",
+"speed": 18.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_orb_0")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_orb_1")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_orb_2")
+}, {
+"duration": 1.0,
+"texture": SubResource("AtlasTexture_orb_3")
 }],
 "loop": true,
 "name": &"orb",
-"speed": 10.0
+"speed": 14.0
 }]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_vr4ea"]
-radius = 51.009804
+radius = 24.0
 
 [node name="ElectricProjectile" type="Area2D" unique_id=491736117]
-z_index = 6
-scale = Vector2(0.7, 0.7)
+z_index = 8
+scale = Vector2(0.72, 0.72)
 collision_layer = 16
 collision_mask = 3
 script = ExtResource("1_xof81")
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1800175856]
-position = Vector2(-12, 0)
+position = Vector2(-26, 0)
+scale = Vector2(0.76, 0.76)
 sprite_frames = SubResource("SpriteFrames_w85yv")
 animation = &"orb"
 autoplay = "orb"
