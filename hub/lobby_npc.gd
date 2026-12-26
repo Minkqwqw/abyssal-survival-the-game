@@ -38,6 +38,9 @@ var _swim_speed: float = 160.0
 var _bob_time: float = 0.0
 var _base_anim_pos: Vector2 = Vector2.ZERO
 var _cached_player: Node2D = null
+var _alert_badge: Label = null
+var _alert_active: bool = false
+var _alert_base_y: float = -124.0
 
 signal arrived_at_target
 
@@ -70,6 +73,8 @@ func _process(delta: float) -> void:
 	_bob_time += delta
 	if anim and enable_float_bob:
 		anim.position.y = _base_anim_pos.y + sin(_bob_time * bob_speed) * bob_amplitude
+	if _alert_active and _alert_badge:
+		_alert_badge.position.y = _alert_base_y + sin(_bob_time * 5.2) * 5.0
 
 	if _is_swimming_to_target:
 		_process_swim_to(delta)
@@ -148,6 +153,26 @@ func play_story_anim(anim_name: String) -> void:
 func clear_story_anim() -> void:
 	_story_anim_override = ""
 	_play_idle()
+
+
+func set_alert_badge(active: bool, badge_text: String = "!") -> void:
+	_alert_active = active
+	if _alert_badge == null and active:
+		_alert_badge = Label.new()
+		_alert_badge.name = "AlertBadgeLabel"
+		_alert_badge.z_index = 20
+		_alert_badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_alert_badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_alert_badge.size = Vector2(64.0, 44.0)
+		_alert_badge.position = Vector2(-32.0, _alert_base_y)
+		_alert_badge.add_theme_font_size_override("font_size", 34)
+		_alert_badge.add_theme_color_override("font_color", Color(1.0, 0.86, 0.22, 1.0))
+		_alert_badge.add_theme_color_override("font_outline_color", Color(0.16, 0.05, 0.02, 1.0))
+		_alert_badge.add_theme_constant_override("outline_size", 7)
+		add_child(_alert_badge)
+	if _alert_badge:
+		_alert_badge.text = badge_text
+		_alert_badge.visible = active
 
 
 func swim_to(target_pos: Vector2, move_speed: float = 160.0) -> void:

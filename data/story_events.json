@@ -1,0 +1,68 @@
+{
+  "events": {
+    "floor3_camera_1": {
+      "id": "floor3_camera_1",
+      "title": "Kamera Pengawasan #1",
+      "dialogue": [
+        {
+          "speaker": "Dr. Nereus",
+          "portrait": "nereus",
+          "text": "[PLACEHOLDER: Kamera Pengawasan #1 — Dr. Nereus] Kau masih terus turun? Pergilah sebelum semuanya menjadi lebih buruk."
+        }
+      ]
+    },
+    "floor4_camera_2": {
+      "id": "floor4_camera_2",
+      "title": "Notif Subjek Terakhir & Kamera #2",
+      "dialogue": [
+        {
+          "speaker": "Sistem",
+          "portrait": "system",
+          "text": "[PLACEHOLDER: Notif Subjek Terakhir] Seluruh pengujian dihentikan. Subjek terakhir telah dipindahkan ke fasilitas utama."
+        },
+        {
+          "speaker": "Dr. Nereus",
+          "portrait": "nereus",
+          "text": "[PLACEHOLDER: Kamera #2 — Dr. Nereus] Kau masih hidup? Aku benar-benar tidak punya pilihan lain."
+        }
+      ]
+    },
+    "floor5_intro": {
+      "id": "floor5_intro",
+      "title": "Terminal Dr. Nereus",
+      "dialogue": [
+        {
+          "speaker": "Sistem",
+          "portrait": "system",
+          "text": "[PLACEHOLDER: Terminal Dr. Nereus] Director Dr. Nereus | Project: Recovery Formula | Final Experiment: ACTIVE."
+        },
+        {
+          "speaker": "Dr. Nereus",
+          "portrait": "nereus",
+          "text": "[PLACEHOLDER: Konfrontasi Awal Lantai 5] Kau sudah sampai di inti fasilitas. Tidak ada lagi jalan mundur."
+        }
+      ]
+    },
+    "floor5_ending": {
+      "id": "floor5_ending",
+      "title": "Ending & Epilog",
+      "dialogue": [
+        {
+          "speaker": "Octa",
+          "portrait": "octa",
+          "text": "[PLACEHOLDER: Plot Twist Octa] Kak... Opus... tolong selamatkan anak kecil di kapsul medis itu..."
+        },
+        {
+          "speaker": "Dr. Nereus",
+          "portrait": "nereus",
+          "text": "[PLACEHOLDER: Dr. Nereus & Evakuasi] Fasilitas utama mulai runtuh! Bawa kapsul medis anakku lewat saluran evakuasi — aku akan menahan pintu!"
+        },
+        {
+          "speaker": "Sistem",
+          "portrait": "system",
+          "text": "[PLACEHOLDER: Epilog] Opus berhasil keluar ke terumbu karang yang sehat sambil menggenggam Tag Octa dan menjaga anak kecil tersebut."
+        }
+      ]
+    }
+  }
+}

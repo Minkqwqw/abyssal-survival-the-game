@@ -25,6 +25,7 @@ const VIEWBOX_BOTTOM: int = 810
 @onready var reactor_prompt: Label = get_node_or_null("ReactorZone/PromptLabel")
 @onready var reactor_glow: Polygon2D = get_node_or_null("ReactorZone/ReactorPulseGlow")
 @onready var upgrade_glow: Polygon2D = get_node_or_null("UpgradeStation/TechPulseGlow")
+@onready var upgrade_station: Area2D = get_node_or_null("UpgradeStation")
 @onready var npc_upgrade_spot: Marker2D = get_node_or_null("NPC_UpgradeSpot")
 @onready var npc_shop_spot: Marker2D = get_node_or_null("NPC_ShopSpot")
 @onready var finn_npc: Node2D = get_node_or_null("NPC_UpgradeSpot/FinnNPC")
@@ -95,6 +96,13 @@ func _ready() -> void:
 		GameState.currency_changed.connect(_on_currency_changed)
 	if is_instance_valid(GameState) and not GameState.difficulty_changed.is_connected(_on_difficulty_changed):
 		GameState.difficulty_changed.connect(_on_difficulty_changed)
+	if is_instance_valid(LobbyProgressState):
+		if not LobbyProgressState.floor_unlocked.is_connected(_on_progress_updated):
+			LobbyProgressState.floor_unlocked.connect(_on_progress_updated)
+		if not LobbyProgressState.lore_item_delivered.is_connected(_on_lore_delivered_updated):
+			LobbyProgressState.lore_item_delivered.connect(_on_lore_delivered_updated)
+		if not LobbyProgressState.lore_item_collected.is_connected(_on_lore_collected_updated):
+			LobbyProgressState.lore_item_collected.connect(_on_lore_collected_updated)
 
 	_apply_lobby_progression_state()
 	_update_hud()
@@ -129,7 +137,7 @@ func _configure_player_viewbox() -> void:
 
 
 func _input(event: InputEvent) -> void:
-	if _intro_dialogue_active:
+	if _intro_dialogue_active or _is_finn_lore_dialogue_active():
 		return
 	if event.is_action_pressed("inventory"):
 		if not (_active_pause_menu and is_instance_valid(_active_pause_menu)):
@@ -138,7 +146,7 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _intro_dialogue_active:
+	if _intro_dialogue_active or _is_finn_lore_dialogue_active():
 		return
 	if event.is_action_pressed("ui_cancel"):
 		if _active_profile_menu and is_instance_valid(_active_profile_menu):
@@ -311,6 +319,8 @@ func _on_shelly_intro_finished() -> void:
 		SfxManager.play("stage_clear", -9.0, 1.0, 1.06)
 
 	_apply_lobby_progression_state()
+	if upgrade_station and upgrade_station.has_method("refresh_finn_indicator"):
+		upgrade_station.refresh_finn_indicator()
 	if _player_at_reactor:
 		_update_reactor_prompt()
 	_update_hud()
@@ -382,9 +392,21 @@ func _on_currency_changed(_new_currency: int) -> void:
 	_update_hud()
 
 
+func _is_finn_lore_dialogue_active() -> bool:
+	return upgrade_station != null and upgrade_station.has_method("is_lore_dialogue_active") and bool(upgrade_station.is_lore_dialogue_active())
+
+
+func _on_lore_delivered_updated(_item_id: String, _unlocked_floor: int) -> void:
+	_update_hud()
+
+
+func _on_lore_collected_updated(_item_id: String) -> void:
+	_update_hud()
+
+
 func _update_hud() -> void:
 	var coins := GameState.currency if is_instance_valid(GameState) else 0
-	var max_lvl := StageManager.max_unlocked_level if "max_unlocked_level" in StageManager else StageManager.max_unlocked_stage
+	var max_lvl := LobbyProgressState.current_unlocked_floor if is_instance_valid(LobbyProgressState) else (StageManager.max_unlocked_level if "max_unlocked_level" in StageManager else StageManager.max_unlocked_stage)
 	var total_lvl := StageManager.TOTAL_LEVELS if "TOTAL_LEVELS" in StageManager else StageManager.TOTAL_STAGES
 	var diff_name := GameState.get_difficulty_name() if is_instance_valid(GameState) else "NORMAL"
 
@@ -399,7 +421,9 @@ func _update_hud() -> void:
 	if hud and hud.has_method("set_stage_info"):
 		hud.set_stage_info("LOBBY • %s" % diff_name)
 	if hud and hud.has_method("set_objective"):
-		if _is_shop_unlocked():
+		if _is_shop_unlocked() and is_instance_valid(LobbyProgressState) and LobbyProgressState.has_pending_lore_for_finn():
+			hud.set_objective("TEMUI FINN (!) di Upgrade Station [E] untuk menyerahkan item clue Boss & buka Lantai berikutnya!", "alert")
+		elif _is_shop_unlocked():
 			hud.set_objective("[WASD] Gerak  •  [E] Interaksi (Lift / Shop Shelly / Upgrade Finn)  •  [TAB] Inventaris", "default")
 		else:
 			hud.set_objective("MISI PERTAMA: Dekati Lift Lab di utara & tekan [E] untuk masuk ke Stage 1! (Toko terbuka setelah kembali)", "alert")

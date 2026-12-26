@@ -112,9 +112,10 @@ func _ready() -> void:
 # ============================================================
 
 func is_level_unlocked(level_id: int) -> bool:
+	var unlocked_floor := LobbyProgressState.current_unlocked_floor if is_instance_valid(LobbyProgressState) else max_unlocked_level
 	return (
 		level_id >= 1
-		and level_id <= max_unlocked_level
+		and level_id <= unlocked_floor
 		and level_id <= TOTAL_LEVELS
 	)
 
@@ -168,6 +169,9 @@ func unlock_level(level_id: int) -> void:
 		return
 
 	max_unlocked_level = clamped_lvl
+
+	if is_instance_valid(LobbyProgressState) and LobbyProgressState.current_unlocked_floor < max_unlocked_level:
+		LobbyProgressState.current_unlocked_floor = max_unlocked_level
 
 	if is_instance_valid(GameState):
 		GameState.unlock_floor(max_unlocked_level)
@@ -353,8 +357,9 @@ func complete_stage(stage_id: int) -> void:
 		load_stage(next_stage)
 	else:
 		# Seluruh 3 stage dalam level telah selesai.
+		# Lantai 2-5 dibuka secara eksplisit melalui penyerahan Boss Lore Item ke Finn di Lobby.
 		if current_level_id < TOTAL_LEVELS:
-			unlock_level(current_level_id + 1)
+			save_progress()
 			return_to_lobby()
 		else:
 			save_progress()
@@ -488,7 +493,7 @@ func load_progress() -> void:
 		return
 
 	max_unlocked_stage = 1
-	max_unlocked_level = 1
+	max_unlocked_level = LobbyProgressState.current_unlocked_floor if is_instance_valid(LobbyProgressState) else 1
 	current_level_id = 1
 
 	if is_instance_valid(GameState):
@@ -502,13 +507,15 @@ func load_progress() -> void:
 
 func reset_progress() -> void:
 	max_unlocked_stage = 1
-	max_unlocked_level = 1
+	max_unlocked_level = LobbyProgressState.current_unlocked_floor if is_instance_valid(LobbyProgressState) else 1
 	current_level_id = 1
 	current_stage_id = 0
 	run_elapsed_seconds = 0.0
 
 	if is_instance_valid(GameState):
 		GameState.reset_state(false)
+	if is_instance_valid(LobbyProgressState):
+		LobbyProgressState.reset_progress()
 
 	save_progress()
 

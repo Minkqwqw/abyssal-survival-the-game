@@ -57,7 +57,15 @@ func _ready() -> void:
 	back_button.pressed.connect(_on_back_pressed)
 	_setup_level_cards()
 	_update_header()
-	_update_preview(StageManager.max_unlocked_level if is_instance_valid(StageManager) else 1)
+	_update_preview(_get_unlocked_floor())
+
+
+func _get_unlocked_floor() -> int:
+	if is_instance_valid(LobbyProgressState):
+		return clampi(LobbyProgressState.current_unlocked_floor, 1, 5)
+	if is_instance_valid(StageManager):
+		return clampi(StageManager.max_unlocked_level, 1, 5)
+	return 1
 
 
 func _style_flat_button(btn: Button, bg: Color, border: Color, disabled_bg: Color = Color(0.05, 0.07, 0.11, 0.7)) -> void:
@@ -91,19 +99,21 @@ func _unhandled_input(event: InputEvent) -> void:
 
 func _update_header() -> void:
 	var pearls := GameState.currency if is_instance_valid(GameState) else 0
-	var max_lvl := StageManager.max_unlocked_level if is_instance_valid(StageManager) else 1
+	var max_lvl := _get_unlocked_floor()
 	var diff_name: String = GameState.get_difficulty_name() if is_instance_valid(GameState) else "NORMAL"
 	subtitle_info_label.text = "Pilih Tujuan Kedalaman (Level 1 - 5)   |   Terbuka: %d / 5   |   Abyssal Pearls: %d   |   Kesulitan: %s" % [max_lvl, pearls, diff_name]
 
 
 func _setup_level_cards() -> void:
+	var unlocked_floor := _get_unlocked_floor()
+	var has_pending_finn := is_instance_valid(LobbyProgressState) and LobbyProgressState.has_pending_lore_for_finn()
 	for info in LEVEL_INFO:
 		var lvl: int = info["level"]
 		var card: Panel = cards_container.get_node_or_null("LevelCard%d" % lvl)
 		if not card:
 			continue
 
-		var unlocked: bool = StageManager.is_level_unlocked(lvl) if is_instance_valid(StageManager) else (lvl == 1)
+		var unlocked: bool = lvl <= unlocked_floor
 		var accent: Color = info["accent"]
 
 		var border: Line2D = card.get_node_or_null("CardBorder")
@@ -143,8 +153,12 @@ func _setup_level_cards() -> void:
 			if level_lbl:
 				level_lbl.modulate = Color(0.55, 0.58, 0.65, 1.0)
 			if status_lbl:
-				status_lbl.text = "TERKUNCI (Selesaikan Lv.%d)" % (lvl - 1)
-				status_lbl.modulate = Color(0.95, 0.45, 0.45, 0.9)
+				if lvl == unlocked_floor + 1 and has_pending_finn:
+					status_lbl.text = "SERAHKAN CLUE KE FINN"
+					status_lbl.modulate = Color(1.0, 0.86, 0.36, 1.0)
+				else:
+					status_lbl.text = "TERKUNCI (Buka via Finn Lv.%d)" % (lvl - 1)
+					status_lbl.modulate = Color(0.95, 0.45, 0.45, 0.9)
 			if select_btn:
 				select_btn.disabled = true
 				select_btn.text = "TERKUNCI"
@@ -160,7 +174,7 @@ func _setup_level_cards() -> void:
 func _update_preview(lvl: int) -> void:
 	var idx := clampi(lvl - 1, 0, LEVEL_INFO.size() - 1)
 	var info: Dictionary = LEVEL_INFO[idx]
-	var unlocked: bool = StageManager.is_level_unlocked(lvl) if is_instance_valid(StageManager) else (lvl == 1)
+	var unlocked: bool = lvl <= _get_unlocked_floor()
 	var status_tag := "SIAP DIJELAJAHI" if unlocked else "SEKTOR TERKUNCI"
 	if preview_title_label:
 		preview_title_label.text = "%s — %s  [%s]" % [info["name"].to_upper(), info["subtitle"], status_tag]

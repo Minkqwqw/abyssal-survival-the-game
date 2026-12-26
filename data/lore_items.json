@@ -1,0 +1,88 @@
+{
+  "items": {
+    "collar_01": {
+      "id": "collar_01",
+      "floor": 1,
+      "boss_name": "Kepiting Mutan",
+      "title": "Research Collar Rusak",
+      "short_clue": "[PLACEHOLDER] Kalung logam biru rusak dengan label ID pudar — identik dengan milik Opus & Octa.",
+      "next_floor": 2,
+      "accent_color": "#38e8ff",
+      "finn_dialogue": [
+        {
+          "speaker": "Finn",
+          "portrait": "finn_surprised",
+          "text": "[PLACEHOLDER: Lore Lantai 1 — Research Collar Rusak] Kalung ini sama persis dengan yang dipasang saat penangkapan. Lab ini ternyata terdiri dari banyak lantai!"
+        },
+        {
+          "speaker": "Finn",
+          "portrait": "finn_cheerful",
+          "text": "[PLACEHOLDER: Unlock Lantai 2] Aku sudah membuka jalur lift menuju Lantai 2: Crimson Reef. Hati-hati di sana, Opus!"
+        }
+      ]
+    },
+    "record_02": {
+      "id": "record_02",
+      "floor": 2,
+      "boss_name": "Ubur-Ubur Kembar",
+      "title": "Rekaman Subjek 02-A & 02-B",
+      "short_clue": "[PLACEHOLDER] Dua perangkat ID berisi log adaptasi arus dan catatan 'pemulihan jaringan belum memenuhi kebutuhan'.",
+      "next_floor": 3,
+      "accent_color": "#ff6658",
+      "finn_dialogue": [
+        {
+          "speaker": "Finn",
+          "portrait": "finn_normal",
+          "text": "[PLACEHOLDER: Lore Lantai 2 — Rekaman Subjek 02-A/02-B] Ada istilah 'pemulihan jaringan' di log ini... eksperimen mereka punya tujuan besar di balik mutasi."
+        },
+        {
+          "speaker": "Finn",
+          "portrait": "finn_cheerful",
+          "text": "[PLACEHOLDER: Unlock Lantai 3] Kode sektor dari rekaman ini membuka akses Lantai 3: Amethyst Cavern!"
+        }
+      ]
+    },
+    "record_03": {
+      "id": "record_03",
+      "floor": 3,
+      "boss_name": "Angler Fish",
+      "title": "Collar Menyala & Rekaman 03",
+      "short_clue": "[PLACEHOLDER] Sinyal terminal ruang kontrol: formula pemulihan belum cukup, data dipindah ke fasilitas utama.",
+      "next_floor": 4,
+      "accent_color": "#b86cff",
+      "finn_dialogue": [
+        {
+          "speaker": "Finn",
+          "portrait": "finn_surprised",
+          "text": "[PLACEHOLDER: Lore Lantai 3 — Rekaman Subjek 03 & Terminal] Suara kamera tadi berasal dari petinggi fasilitas utama. Daftar subjek terkunci — mungkin Octa ada di sana."
+        },
+        {
+          "speaker": "Finn",
+          "portrait": "finn_cheerful",
+          "text": "[PLACEHOLDER: Unlock Lantai 4] Akses menuju Lantai 4: Biohazard Dump sekarang terbuka!"
+        }
+      ]
+    },
+    "tag_04": {
+      "id": "tag_04",
+      "floor": 4,
+      "boss_name": "Hiu Berjalan",
+      "title": "Lab Tracking Tag ID 04 & Log Final",
+      "short_clue": "[PLACEHOLDER] Seluruh pengujian dihentikan. Subjek terakhir dipindah ke fasilitas utama.",
+      "next_floor": 5,
+      "accent_color": "#5cf268",
+      "finn_dialogue": [
+        {
+          "speaker": "Finn",
+          "portrait": "finn_surprised",
+          "text": "[PLACEHOLDER: Lore Lantai 4 — Tracking Tag 04 & Log Final] 'Pengujian terakhir' sudah aktif dan waktu kita menipis. Ini jalan terakhir menuju fasilitas utama!"
+        },
+        {
+          "speaker": "Finn",
+          "portrait": "finn_normal",
+          "text": "[PLACEHOLDER: Unlock Lantai 5] Aku sudah membuka akses Lantai 5: Breached Abyssal Core. Bersiaplah sebaik mungkin sebelum turun, Opus."
+        }
+      ]
+    }
+  }
+}

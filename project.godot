@@ -18,6 +18,8 @@ config/icon="res://icon.svg"
 [autoload]
 
 GameState="*res://autoload/game_state.gd"
+LoreDatabase="*res://autoload/lore_database.gd"
+LobbyProgressState="*res://autoload/lobby_progress_state.gd"
 SaveManager="*res://autoload/save_manager.gd"
 StageManager="*res://autoload/stage_manager.gd"
 SfxManager="*res://autoload/sfx_manager.gd"

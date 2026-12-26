@@ -26,6 +26,9 @@ const SPEAKER_COLORS: Dictionary = {
 	"Opus": Color(0.55, 0.94, 1.0, 1.0),
 	"Finn": Color(1.0, 0.72, 0.36, 1.0),
 	"Shelly": Color(0.52, 0.96, 0.82, 1.0),
+	"Dr. Nereus": Color(1.0, 0.38, 0.48, 1.0),
+	"Sistem": Color(0.45, 0.96, 0.62, 1.0),
+	"Octa": Color(0.84, 0.56, 1.0, 1.0),
 }
 
 var _lines: Array[Dictionary] = []
@@ -35,6 +38,7 @@ var _shown_chars: float = 0.0
 var _is_typing: bool = false
 var _active: bool = false
 var _opus_portrait: AtlasTexture = null
+var _procedural_portraits: Dictionary = {}
 
 var _panel: PanelContainer
 var _portrait_frame: PanelContainer
@@ -162,6 +166,8 @@ func _show_line(index: int) -> void:
 		_portrait_rect.texture = _opus_portrait
 	elif PORTRAIT_PATHS.has(portrait_key) and ResourceLoader.exists(String(PORTRAIT_PATHS[portrait_key])):
 		_portrait_rect.texture = load(String(PORTRAIT_PATHS[portrait_key])) as Texture2D
+	elif portrait_key in ["nereus", "system", "octa"]:
+		_portrait_rect.texture = _get_procedural_portrait(portrait_key, accent)
 	else:
 		_portrait_rect.texture = _opus_portrait
 
@@ -170,6 +176,33 @@ func _show_line(index: int) -> void:
 	_text_lbl.text = ""
 	_is_typing = true
 	_hint_lbl.text = "[SPACE / E / KLIK] Selesai  ▶" if _idx == _lines.size() - 1 else "[SPACE / E / KLIK] Lanjut (%d/%d)  ▶" % [_idx + 1, _lines.size()]
+
+
+func _get_procedural_portrait(key: String, accent: Color) -> Texture2D:
+	if _procedural_portraits.has(key):
+		return _procedural_portraits[key] as Texture2D
+	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0.05, 0.09, 0.14, 1.0))
+	var center := Vector2(32.0, 32.0)
+	for y in range(64):
+		for x in range(64):
+			var dist := Vector2(x, y).distance_to(center)
+			if key == "nereus":
+				if dist <= 18.0 and dist >= 13.0:
+					img.set_pixel(x, y, accent)
+				elif dist <= 7.0:
+					img.set_pixel(x, y, Color(1.0, 0.25, 0.32, 1.0))
+			elif key == "system":
+				if (y >= 16 and y <= 48 and x >= 12 and x <= 52) and (y % 8 < 2 or x == 12 or x == 52 or y == 16 or y == 48):
+					img.set_pixel(x, y, accent)
+			elif key == "octa":
+				if dist <= 16.0:
+					img.set_pixel(x, y, accent)
+				elif y > 36 and y < 56 and (absi(x - 22) <= 2 or absi(x - 32) <= 2 or absi(x - 42) <= 2):
+					img.set_pixel(x, y, accent.darkened(0.2))
+	var tex := ImageTexture.create_from_image(img)
+	_procedural_portraits[key] = tex
+	return tex
 
 
 func _process(delta: float) -> void:

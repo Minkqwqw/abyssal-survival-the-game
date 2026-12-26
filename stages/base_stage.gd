@@ -57,6 +57,8 @@ const VIEWBOX_BOTTOM: int = 829
 @onready var menu_btn: TextureButton = get_node_or_null("StageHUD/MenuButton")
 
 const STAGE_CLEAR_UI_PATH: String = "res://ui/stage_clear/stage_clear.tscn"
+const BOSS_DROP_ITEM_SCENE: PackedScene = preload("res://stages/boss_drop_item.tscn")
+const STORY_EVENT_TRIGGER_SCENE: PackedScene = preload("res://stages/story_event_trigger.tscn")
 const BOSS_1_PATH: String = "res://bosses/crab_boss/crab_boss.tscn"
 const BOSS_2_PATH: String = "res://bosses/jellyfish_boss/jellyfish_boss.tscn"
 const BOSS_3_PATH: String = "res://bosses/anglerfish_boss/anglerfish_boss.tscn"
@@ -66,6 +68,8 @@ const BOSS_5_PATH: String = "res://bosses/boss_5/boss_5.tscn"
 var boss_spawned: bool = false
 var player_dead: bool = false
 var combat_active: bool = false
+var _active_boss: Node2D = null
+var _boss_last_pos: Vector2 = Vector2(0.0, -140.0)
 var _trigger_neck_x: float = 96.0
 var _trigger_line_node: Line2D = null
 var _active_pause_menu: Node = null
@@ -302,6 +306,7 @@ func _ready() -> void:
 	_setup_trigger_line()
 	if combat_active and _is_boss_only_stage() and not boss_spawned:
 		_spawn_boss()
+	_schedule_stage_intro_story_event(active_level)
 
 
 func _setup_stage_atmosphere(active_level: int) -> void:
@@ -337,6 +342,8 @@ func _process(delta: float) -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	if _active_boss and is_instance_valid(_active_boss):
+		_boss_last_pos = _active_boss.global_position
 	if not combat_active and player and is_instance_valid(player):
 		if player.global_position.y <= trigger_line_y:
 			start_combat()
@@ -597,6 +604,9 @@ func _spawn_boss() -> void:
 	else:
 		boss.global_position = Vector2(0, -162)
 
+	_active_boss = boss as Node2D
+	_boss_last_pos = boss.global_position
+
 	if boss.has_signal("boss_died"):
 		boss.boss_died.connect(_on_boss_died)
 
@@ -608,7 +618,110 @@ func _on_boss_died() -> void:
 		GameState.shake_camera(14.0, 0.55)
 		var lvl_mult: int = maxi(1, StageManager.current_level_id if is_instance_valid(StageManager) else 1)
 		GameState.add_currency(GameState.scale_currency(15 * stage_id * lvl_mult))
+
+	_active_boss = null
+	var active_level := _get_active_level()
+
+	# Lantai 5 Final Boss: Putar cutscene placeholder ending lalu transisi ke Victory / Credits / Main Menu
+	if active_level >= StageManager.TOTAL_LEVELS:
+		if _run_story_event("floor5_ending", _on_floor5_ending_finished):
+			return
+		_unlock_exit_portal()
+		return
+
+	# Lantai 1-4 Boss: Spawn BossDropItem jika lore item lantai ini belum pernah diambil
+	var item_id := LoreDatabase.get_item_id_for_floor(active_level) if is_instance_valid(LoreDatabase) else ""
+	var already_collected := is_instance_valid(LobbyProgressState) and LobbyProgressState.has_collected_lore(item_id)
+
+	if not item_id.is_empty() and not already_collected and BOSS_DROP_ITEM_SCENE:
+		var drop: Area2D = BOSS_DROP_ITEM_SCENE.instantiate() as Area2D
+		if drop:
+			drop.global_position = _get_safe_drop_position()
+			if drop.has_method("setup"):
+				drop.call("setup", item_id)
+			if drop.has_signal("item_collected"):
+				drop.connect("item_collected", _on_boss_drop_collected.bind(active_level), CONNECT_ONE_SHOT)
+			call_deferred("add_child", drop)
+			_set_objective_text("Ambil item drop Boss [E] sebelum kembali ke Lobby!", "selected")
+			return
+
+	# Jika item sudah diambil sebelumnya (replay lantai): cek event kamera Lantai 4 lalu buka Exit Portal
+	if active_level == 4 and _run_story_event("floor4_camera_2", _unlock_exit_portal):
+		return
 	_unlock_exit_portal()
+
+
+func _get_safe_drop_position() -> Vector2:
+	var raw_pos := _boss_last_pos
+	if boss_spawn_point and raw_pos.length() > 640.0:
+		raw_pos = boss_spawn_point.global_position
+	return Vector2(
+		clampf(raw_pos.x, -420.0, 420.0),
+		clampf(raw_pos.y, -260.0, 220.0)
+	)
+
+
+func _on_boss_drop_collected(_item_id: String, active_level: int) -> void:
+	if active_level == 4 and _run_story_event("floor4_camera_2", _unlock_exit_portal):
+		return
+	_unlock_exit_portal()
+
+
+func _on_floor5_ending_finished() -> void:
+	if is_instance_valid(StageManager):
+		StageManager.save_progress()
+		StageManager.open_victory_screen()
+	else:
+		_unlock_exit_portal()
+
+
+func _schedule_stage_intro_story_event(active_level: int) -> void:
+	if stage_id != 1:
+		return
+	var event_id := ""
+	if active_level == 3:
+		event_id = "floor3_camera_1"
+	elif active_level == 5:
+		event_id = "floor5_intro"
+	if event_id.is_empty():
+		return
+	if is_instance_valid(LobbyProgressState) and LobbyProgressState.has_triggered_event(event_id):
+		return
+
+	var timer := get_tree().create_timer(0.45)
+	timer.timeout.connect(func():
+		if is_inside_tree() and not player_dead:
+			_run_story_event(event_id)
+	)
+
+
+func _run_story_event(event_id: String, on_finished: Callable = Callable()) -> bool:
+	if event_id.is_empty() or STORY_EVENT_TRIGGER_SCENE == null:
+		return false
+	if is_instance_valid(LobbyProgressState) and LobbyProgressState.has_triggered_event(event_id):
+		return false
+
+	var trigger: Area2D = STORY_EVENT_TRIGGER_SCENE.instantiate() as Area2D
+	if trigger == null:
+		return false
+	trigger.set("event_id", event_id)
+	trigger.set("trigger_once", true)
+	trigger.set("auto_trigger_on_enter", false)
+	add_child(trigger)
+
+	if trigger.has_signal("event_finished"):
+		trigger.connect("event_finished", func(_eid: String):
+			if is_instance_valid(trigger):
+				trigger.queue_free()
+			if on_finished.is_valid():
+				on_finished.call()
+		, CONNECT_ONE_SHOT)
+
+	var started: bool = trigger.has_method("trigger_event") and bool(trigger.call("trigger_event", event_id))
+	if not started:
+		trigger.queue_free()
+		return false
+	return true
 
 
 func _grant_stage_clear_supply_reward(play_sfx: bool = true) -> int:
