@@ -2,46 +2,211 @@ class_name BossHudHelper
 extends RefCounted
 
 # ============================================================
-# BOSS HUD & PHASE 2 IMMUNE VISUAL HELPER
+# BOSS HUD & PHASE 2 CINEMATIC CUTSCENE HELPER
 # ============================================================
 # Menyeragamkan bar HP boss agar solid/tidak transparan,
-# menampilkan angka HP, serta memberi notifikasi visual jelas
-# (banner, bar emas, shield ring, dan popup deflect) saat
-# boss memasuki Fase 2 dan sedang IMMUNE (kebal).
+# menampilkan angka HP, serta menangani animasi sinematik
+# transisi Fase 2 (boss ke tengah, kamera zoom ke boss, dan
+# player terkunci sementara tanpa efek kuning/IMMUNE).
 # ============================================================
 
-class ImmuneShieldAura extends Node2D:
-	var shield_radius: float = 110.0
-	var _t: float = 0.0
-	var _label: Label = null
 
-	func _ready() -> void:
-		z_index = 20
-		_label = Label.new()
-		_label.text = "IMMUNE!"
-		_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_label.position = Vector2(-90.0, -shield_radius - 38.0)
-		_label.size = Vector2(180.0, 34.0)
-		_label.add_theme_font_size_override("font_size", 22)
-		_label.add_theme_color_override("font_color", Color(1.0, 0.92, 0.35, 1.0))
-		_label.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.0, 1.0))
-		_label.add_theme_constant_override("outline_size", 5)
-		add_child(_label)
+class Phase2CutsceneController extends Node:
+	var boss: Node2D = null
+	var center_pos: Vector2 = Vector2.ZERO
+	var move_time: float = 0.85
+	var hold_time: float = 0.95
+	var return_time: float = 0.65
+	var zoom_scale: float = 1.45
+	var shake_intensity: float = 9.0
+	var shake_duration: float = 0.38
+	var on_peak: Callable = Callable()
+
+	var _player: Node2D = null
+	var _player_cam: Camera2D = null
+	var _cutscene_cam: Camera2D = null
+	var _start_zoom: Vector2 = Vector2.ONE
+	var _locked_player: bool = false
+	var _cleaned_up: bool = false
+	var _shake_mag: float = 0.0
+	var _shake_timer: float = 0.0
+	var _shake_total: float = 0.0
 
 	func _process(delta: float) -> void:
-		_t += delta
-		if _label:
-			var pulse := 0.78 + 0.22 * sin(_t * 9.0)
-			_label.modulate = Color(1.0, 1.0, 1.0, pulse)
-		queue_redraw()
+		if _cutscene_cam != null and is_instance_valid(_cutscene_cam) and _shake_timer > 0.0:
+			_shake_timer = maxf(0.0, _shake_timer - delta)
+			var decay := _shake_timer / maxf(0.001, _shake_total)
+			var mag := _shake_mag * decay
+			_cutscene_cam.offset = Vector2(randf_range(-mag, mag), randf_range(-mag, mag))
+			if _shake_timer <= 0.0:
+				_cutscene_cam.offset = Vector2.ZERO
+				_shake_mag = 0.0
 
-	func _draw() -> void:
-		var pulse := 0.5 + 0.5 * sin(_t * 8.0)
-		var r := shield_radius + pulse * 6.0
-		draw_circle(Vector2.ZERO, r, Color(1.0, 0.85, 0.20, 0.14 + 0.06 * pulse))
-		draw_arc(Vector2.ZERO, r, 0.0, TAU, 56, Color(1.0, 0.88, 0.30, 0.95), 4.5, true)
-		draw_arc(Vector2.ZERO, r - 10.0, _t * 2.5, _t * 2.5 + PI * 1.35, 36, Color(0.55, 0.96, 1.0, 0.85), 3.0, true)
-		draw_arc(Vector2.ZERO, r - 10.0, _t * 2.5 + PI, _t * 2.5 + PI * 2.35, 36, Color(1.0, 0.96, 0.65, 0.85), 3.0, true)
+	func _exit_tree() -> void:
+		_cleanup()
+
+	func run_sequence() -> void:
+		if boss == null or not is_instance_valid(boss) or not is_inside_tree():
+			_cleanup()
+			queue_free()
+			return
+
+		var tree := get_tree()
+		var scene_root := tree.current_scene
+		_player = tree.get_first_node_in_group("player") as Node2D
+
+		# 1. Kunci kontrol & aksi player selama sesi animasi berlangsung
+		if _player != null and is_instance_valid(_player) and _player.has_method("set_cutscene_lock"):
+			_player.set_cutscene_lock(true)
+			_locked_player = true
+
+		# 2. Siapkan kamera sinematik mulai tepat dari posisi & zoom kamera player sekarang
+		if _player != null and is_instance_valid(_player):
+			_player_cam = _player.get_node_or_null("Camera2D") as Camera2D
+
+		var start_pos := _player.global_position if (_player != null and is_instance_valid(_player)) else boss.global_position
+		_start_zoom = Vector2.ONE
+		if _player_cam != null and is_instance_valid(_player_cam):
+			start_pos = _player_cam.get_screen_center_position()
+			_start_zoom = _player_cam.zoom
+
+		if scene_root != null:
+			_cutscene_cam = Camera2D.new()
+			_cutscene_cam.name = "BossPhase2CutsceneCamera"
+			_cutscene_cam.position_smoothing_enabled = false
+			_cutscene_cam.limit_smoothed = false
+			if _player_cam != null and is_instance_valid(_player_cam):
+				_cutscene_cam.limit_left = _player_cam.limit_left
+				_cutscene_cam.limit_right = _player_cam.limit_right
+				_cutscene_cam.limit_top = _player_cam.limit_top
+				_cutscene_cam.limit_bottom = _player_cam.limit_bottom
+			_cutscene_cam.global_position = start_pos
+			_cutscene_cam.zoom = _start_zoom
+			scene_root.add_child(_cutscene_cam)
+			_cutscene_cam.make_current()
+
+		var target_zoom := _start_zoom * maxf(1.05, zoom_scale)
+		var vp_size := get_viewport().get_visible_rect().size if get_viewport() else Vector2(1280.0, 720.0)
+		var cam_center_target := _compute_clamped_cam_pos(center_pos, _cutscene_cam, target_zoom, vp_size)
+
+		# 3. Tahap 1: Boss bergerak ke tengah + kamera pan & zoom in ke boss
+		var enter_dur := maxf(0.25, move_time)
+		var enter_tw := create_tween()
+		enter_tw.set_parallel(true)
+		enter_tw.tween_property(boss, "global_position", center_pos, enter_dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		if _cutscene_cam != null and is_instance_valid(_cutscene_cam):
+			enter_tw.tween_property(_cutscene_cam, "global_position", cam_center_target, enter_dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+			enter_tw.tween_property(_cutscene_cam, "zoom", target_zoom, enter_dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+
+		await enter_tw.finished
+		if not _is_still_active():
+			_finish_and_free()
+			return
+
+		# 4. Tahap 2: Puncak animasi Fase 2 di tengah arena
+		if is_instance_valid(SfxManager):
+			SfxManager.play("boss_phase2", -7.0, 0.96, 1.04, 400)
+		if shake_intensity > 0.0 and shake_duration > 0.0:
+			_shake_mag = shake_intensity
+			_shake_total = shake_duration
+			_shake_timer = shake_duration
+		if on_peak.is_valid():
+			on_peak.call()
+
+		if hold_time > 0.0:
+			await get_tree().create_timer(hold_time).timeout
+			if not _is_still_active():
+				_finish_and_free()
+				return
+
+		# 5. Tahap 3: Kamera zoom out & kembali mulus ke posisi player
+		if _cutscene_cam != null and is_instance_valid(_cutscene_cam):
+			_cutscene_cam.offset = Vector2.ZERO
+			_shake_timer = 0.0
+			var return_pos := start_pos
+			if _player != null and is_instance_valid(_player):
+				return_pos = _compute_clamped_cam_pos(_player.global_position, _player_cam, _start_zoom, vp_size)
+			var ret_dur := maxf(0.2, return_time)
+			var ret_tw := create_tween()
+			ret_tw.set_parallel(true)
+			ret_tw.tween_property(_cutscene_cam, "global_position", return_pos, ret_dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+			ret_tw.tween_property(_cutscene_cam, "zoom", _start_zoom, ret_dur).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+			await ret_tw.finished
+
+		_finish_and_free()
+
+	func _is_still_active() -> bool:
+		if not is_instance_valid(self) or not is_inside_tree():
+			return false
+		if boss == null or not is_instance_valid(boss) or not boss.is_inside_tree():
+			return false
+		if "_is_dying" in boss and bool(boss.get("_is_dying")):
+			return false
+		return true
+
+	func _compute_clamped_cam_pos(world_pos: Vector2, ref_cam: Camera2D, cam_zoom: Vector2, vp_size: Vector2) -> Vector2:
+		if ref_cam == null or not is_instance_valid(ref_cam):
+			return world_pos
+		var half_view := (vp_size * 0.5) / Vector2(maxf(0.01, cam_zoom.x), maxf(0.01, cam_zoom.y))
+		var out := world_pos
+		var span_x := float(ref_cam.limit_right - ref_cam.limit_left)
+		if span_x > half_view.x * 2.0:
+			out.x = clampf(out.x, float(ref_cam.limit_left) + half_view.x, float(ref_cam.limit_right) - half_view.x)
+		elif span_x > 0.0:
+			out.x = float(ref_cam.limit_left + ref_cam.limit_right) * 0.5
+
+		var span_y := float(ref_cam.limit_bottom - ref_cam.limit_top)
+		if span_y > half_view.y * 2.0:
+			out.y = clampf(out.y, float(ref_cam.limit_top) + half_view.y, float(ref_cam.limit_bottom) - half_view.y)
+		elif span_y > 0.0:
+			out.y = float(ref_cam.limit_top + ref_cam.limit_bottom) * 0.5
+		return out
+
+	func _cleanup() -> void:
+		if _cleaned_up:
+			return
+		_cleaned_up = true
+
+		if _player_cam != null and is_instance_valid(_player_cam) and _player_cam.is_inside_tree():
+			_player_cam.make_current()
+			_player_cam.reset_smoothing()
+
+		if _cutscene_cam != null and is_instance_valid(_cutscene_cam):
+			_cutscene_cam.queue_free()
+		_cutscene_cam = null
+
+		if _locked_player and _player != null and is_instance_valid(_player) and _player.has_method("set_cutscene_lock"):
+			_player.set_cutscene_lock(false)
+		_locked_player = false
+
+	func _finish_and_free() -> void:
+		_cleanup()
+		if is_instance_valid(self):
+			queue_free()
+
+
+static func play_phase2_cutscene(boss: Node2D, center_pos: Vector2, cfg: Dictionary = {}) -> void:
+	if boss == null or not is_instance_valid(boss) or not boss.is_inside_tree():
+		return
+	var scene_root := boss.get_tree().current_scene
+	if scene_root == null:
+		return
+
+	var ctrl := Phase2CutsceneController.new()
+	ctrl.name = "Phase2CutsceneController"
+	ctrl.boss = boss
+	ctrl.center_pos = center_pos
+	ctrl.move_time = float(cfg.get("move_time", 0.85))
+	ctrl.hold_time = float(cfg.get("hold_time", 0.95))
+	ctrl.return_time = float(cfg.get("return_time", 0.65))
+	ctrl.zoom_scale = float(cfg.get("zoom_scale", 1.45))
+	ctrl.shake_intensity = float(cfg.get("shake_intensity", 9.0))
+	ctrl.shake_duration = float(cfg.get("shake_duration", 0.38))
+	if cfg.has("on_peak") and cfg["on_peak"] is Callable:
+		ctrl.on_peak = cfg["on_peak"]
+
+	scene_root.add_child(ctrl)
+	await ctrl.run_sequence()
 
 
 static func style_boss_hud(
@@ -99,164 +264,16 @@ static func style_boss_hud(
 		title_label.add_theme_color_override("font_outline_color", Color(0.02, 0.04, 0.08, 1.0))
 		title_label.add_theme_constant_override("outline_size", 5)
 
-	# Buat banner peringatan Phase 2 Immune tepat di bawah HealthBar
-	if canvas and canvas.get_node_or_null("ImmuneBanner") == null:
-		var banner := PanelContainer.new()
-		banner.name = "ImmuneBanner"
-		banner.visible = false
-		banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		banner.anchor_left = 0.5
-		banner.anchor_right = 0.5
-		banner.offset_left = -350.0
-		banner.offset_top = health_bar.offset_bottom + 8.0
-		banner.offset_right = 350.0
-		banner.offset_bottom = health_bar.offset_bottom + 52.0
-
-		var banner_style := StyleBoxFlat.new()
-		banner_style.bg_color = Color(0.14, 0.09, 0.02, 0.95)
-		banner_style.border_color = Color(1.0, 0.85, 0.25, 1.0)
-		banner_style.set_border_width_all(2)
-		banner_style.set_corner_radius_all(8)
-		banner_style.content_margin_left = 14
-		banner_style.content_margin_right = 14
-		banner_style.content_margin_top = 4
-		banner_style.content_margin_bottom = 4
-		banner.add_theme_stylebox_override("panel", banner_style)
-
-		var lbl := Label.new()
-		lbl.name = "BannerLabel"
-		lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		lbl.add_theme_font_size_override("font_size", 19)
-		lbl.add_theme_color_override("font_color", Color(1.0, 0.94, 0.45, 1.0))
-		lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.0, 1.0))
-		lbl.add_theme_constant_override("outline_size", 4)
-		lbl.text = "FASE 2 TRANSISI — BOSS SEDANG IMMUNE (KEBAL)!"
-		banner.add_child(lbl)
-		canvas.add_child(banner)
-
-	update_health(health_bar, int(health_bar.value), int(health_bar.max_value), false)
+	update_health(health_bar, int(health_bar.value), int(health_bar.max_value))
 	if boss:
 		boss.set_meta("boss_hud_styled", true)
 
 
-static func update_health(health_bar: ProgressBar, current_hp: int, max_hp: int, is_immune: bool = false) -> void:
+static func update_health(health_bar: ProgressBar, current_hp: int, max_hp: int, _unused_immune: bool = false) -> void:
 	if health_bar == null:
 		return
 	health_bar.max_value = maxi(1, max_hp)
 	health_bar.value = clampi(current_hp, 0, maxi(1, max_hp))
 	var hp_lbl := health_bar.get_node_or_null("HpValueLabel") as Label
 	if hp_lbl:
-		if is_immune:
-			hp_lbl.text = "IMMUNE (KEBAL)  —  %d / %d" % [maxi(0, current_hp), maxi(1, max_hp)]
-		else:
-			hp_lbl.text = "%d / %d" % [maxi(0, current_hp), maxi(1, max_hp)]
-
-
-static func set_phase2_immune(
-	boss: Node2D,
-	health_bar: ProgressBar,
-	active: bool,
-	shield_radius: float = 110.0,
-	current_hp: int = 0,
-	max_hp: int = 1
-) -> void:
-	if health_bar:
-		var canvas := health_bar.get_parent() as CanvasLayer
-		var banner := canvas.get_node_or_null("ImmuneBanner") as PanelContainer if canvas else null
-		if active:
-			var immune_fill := StyleBoxFlat.new()
-			immune_fill.bg_color = Color(0.98, 0.78, 0.16, 1.0)
-			immune_fill.border_color = Color(1.0, 1.0, 0.85, 0.9)
-			immune_fill.set_border_width_all(2)
-			immune_fill.set_corner_radius_all(4)
-			health_bar.add_theme_stylebox_override("fill", immune_fill)
-
-			if banner:
-				var banner_y: float = float(boss.get_meta("immune_banner_y", health_bar.offset_bottom + 8.0)) if (boss and is_instance_valid(boss)) else (health_bar.offset_bottom + 8.0)
-				banner.offset_top = banner_y
-				banner.offset_bottom = banner_y + 44.0
-				banner.visible = true
-				banner.modulate = Color.WHITE
-				var lbl := banner.get_node_or_null("BannerLabel") as Label
-				if lbl:
-					lbl.text = "⚡ FASE 2 — BOSS SEDANG IMMUNE (KEBAL SEMENTARA)!"
-					lbl.add_theme_color_override("font_color", Color(1.0, 0.93, 0.38, 1.0))
-		else:
-			if health_bar.has_meta("normal_fill_style"):
-				health_bar.add_theme_stylebox_override("fill", health_bar.get_meta("normal_fill_style"))
-			if banner:
-				var lbl := banner.get_node_or_null("BannerLabel") as Label
-				if lbl:
-					lbl.text = "⚔ FASE 2 DIMULAI — PERISAI HILANG, SERANG SEKARANG!"
-					lbl.add_theme_color_override("font_color", Color(0.45, 1.0, 0.78, 1.0))
-				banner.visible = true
-				banner.modulate = Color.WHITE
-				var tw := banner.create_tween()
-				tw.tween_interval(1.3)
-				tw.tween_property(banner, "modulate:a", 0.0, 0.45)
-				tw.tween_callback(func():
-					if is_instance_valid(banner):
-						banner.visible = false
-						banner.modulate = Color.WHITE
-				)
-
-		update_health(health_bar, current_hp, max_hp, active)
-
-	if boss == null or not is_instance_valid(boss):
-		return
-
-	if active:
-		if is_instance_valid(SfxManager):
-			SfxManager.play("boss_phase2", -7.0, 0.96, 1.04, 400)
-		if is_instance_valid(GameState) and GameState.has_method("shake_camera"):
-			GameState.shake_camera(10.5, 0.42)
-
-	var existing := boss.get_node_or_null("Phase2ImmuneAura")
-	if active:
-		if existing == null:
-			var aura := ImmuneShieldAura.new()
-			aura.name = "Phase2ImmuneAura"
-			aura.shield_radius = shield_radius
-			boss.add_child(aura)
-	else:
-		if existing and is_instance_valid(existing):
-			existing.queue_free()
-
-
-static func spawn_immune_popup(boss: Node2D, custom_text: String = "IMMUNE!") -> void:
-	if boss == null or not is_instance_valid(boss) or not boss.is_inside_tree():
-		return
-	var now := Time.get_ticks_msec()
-	var last_ms := int(boss.get_meta("last_immune_popup_ms", 0))
-	if now - last_ms < 220:
-		return
-	boss.set_meta("last_immune_popup_ms", now)
-	if is_instance_valid(SfxManager):
-		SfxManager.play("boss_immune", -12.0, 0.95, 1.08, 180)
-
-	var scene_root := boss.get_tree().current_scene
-	if scene_root == null:
-		return
-
-	var holder := Node2D.new()
-	holder.z_index = 40
-	holder.global_position = boss.global_position + Vector2(randf_range(-42.0, 42.0), -82.0)
-
-	var lbl := Label.new()
-	lbl.text = custom_text
-	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	lbl.position = Vector2(-80.0, -16.0)
-	lbl.size = Vector2(160.0, 34.0)
-	lbl.add_theme_font_size_override("font_size", 21)
-	lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.30, 1.0))
-	lbl.add_theme_color_override("font_outline_color", Color(0.08, 0.04, 0.0, 1.0))
-	lbl.add_theme_constant_override("outline_size", 4)
-	holder.add_child(lbl)
-	scene_root.add_child(holder)
-
-	var tw := holder.create_tween()
-	tw.set_parallel(true)
-	tw.tween_property(holder, "global_position:y", holder.global_position.y - 44.0, 0.55).set_ease(Tween.EASE_OUT)
-	tw.tween_property(holder, "modulate:a", 0.0, 0.55)
-	tw.chain().tween_callback(holder.queue_free)
+		hp_lbl.text = "%d / %d" % [maxi(0, current_hp), maxi(1, max_hp)]

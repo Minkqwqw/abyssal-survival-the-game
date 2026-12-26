@@ -241,32 +241,37 @@ func _find_positions(count: int, taken: Array[Vector2], player: Node2D, min_play
 		if _is_valid_position(pos, combined, player, min_player_dist):
 			result.append(pos)
 
-	# Prioritas 2: Longgarkan jarak antar musuh lebih dulu, tetap jaga jarak jauh dari player (80%)
+	# Prioritas 2: Longgarkan jarak antar musuh lebih dulu, tetap jaga jarak jauh dari player (80%) dan bebas tembok
 	if result.size() < count:
-		var fallback_attempts := (count - result.size()) * 50
+		var fallback_attempts := (count - result.size()) * 60
 		var fa := 0
 		while result.size() < count and fa < fallback_attempts:
 			fa += 1
 			var pos := _random_point_in_area()
+			if _is_inside_world_wall(pos):
+				continue
 			if player == null or not is_instance_valid(player) or pos.distance_to(player.global_position) >= min_player_dist * 0.8:
 				result.append(pos)
 
-	# Prioritas 3 (terakhir): Pilih titik terjauh dari player agar tidak pernah spawn menempel di player
+	# Prioritas 3 (terakhir): Pilih titik terjauh dari player yang bebas tembok agar tidak pernah spawn menempel di player atau dinding
 	while result.size() < count:
 		result.append(_farthest_point_from_player(player))
 
 	return result
 
 
-func _farthest_point_from_player(player: Node2D, samples: int = 20) -> Vector2:
+func _farthest_point_from_player(player: Node2D, samples: int = 24) -> Vector2:
 	var best_pos := _random_point_in_area()
-	if player == null or not is_instance_valid(player):
-		return best_pos
-	var best_dist := best_pos.distance_to(player.global_position)
+	var found_clear := not _is_inside_world_wall(best_pos)
+	var best_dist := best_pos.distance_to(player.global_position) if (player and is_instance_valid(player)) else 0.0
 	for _i in range(samples - 1):
 		var candidate := _random_point_in_area()
-		var d := candidate.distance_to(player.global_position)
-		if d > best_dist:
+		var clear := not _is_inside_world_wall(candidate)
+		if found_clear and not clear:
+			continue
+		var d := candidate.distance_to(player.global_position) if (player and is_instance_valid(player)) else 0.0
+		if (clear and not found_clear) or d > best_dist:
+			found_clear = clear
 			best_dist = d
 			best_pos = candidate
 	return best_pos
@@ -305,12 +310,29 @@ func _random_point_in_area() -> Vector2:
 
 
 func _is_valid_position(pos: Vector2, taken: Array[Vector2], player: Node2D, min_player_dist: float) -> bool:
+	if _is_inside_world_wall(pos):
+		return false
 	if player and is_instance_valid(player) and pos.distance_to(player.global_position) < min_player_dist:
 		return false
 	for other in taken:
 		if pos.distance_to(other) < min_distance_between_enemies:
 			return false
 	return true
+
+
+func _is_inside_world_wall(pos: Vector2) -> bool:
+	var world := get_world_2d()
+	if world == null or world.direct_space_state == null:
+		return false
+	var q := PhysicsShapeQueryParameters2D.new()
+	var circle := CircleShape2D.new()
+	circle.radius = 34.0
+	q.shape = circle
+	q.transform = Transform2D(0.0, pos)
+	q.collision_mask = 1
+	q.collide_with_bodies = true
+	q.collide_with_areas = false
+	return not world.direct_space_state.intersect_shape(q, 1).is_empty()
 
 
 # ============================================================

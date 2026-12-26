@@ -104,6 +104,7 @@ var _telegraph_mode: String = ""       # "", "charge", "slash", "radial"
 var _telegraph_timer: float = 0.0
 var _telegraph_total: float = 0.5
 var _telegraph_dir: Vector2 = Vector2.DOWN
+var _vfx_time: float = 0.0
 var _active_projectiles: Array[Node] = []
 
 
@@ -150,6 +151,14 @@ func _ready() -> void:
 		anim.scale = _base_visual_scale
 		anim.self_modulate = _base_self_modulate
 		_configure_animation_loops()
+		BossFx.attach_living_motion(self, anim, {
+			"style": "crab_march",
+			"shadow_offset": Vector2(0.0, 74.0),
+			"shadow_radius": 134.0,
+			"shadow_ratio_y": 0.30,
+			"aura_color": Color(0.95, 0.34, 0.54, 1.0),
+			"aura_radius": 136.0,
+		})
 		_play_anim("idle")
 	elif sprite:
 		_base_visual_scale = sprite.scale
@@ -172,19 +181,22 @@ func _configure_animation_loops() -> void:
 	if anim == null or anim.sprite_frames == null:
 		return
 	var frames := anim.sprite_frames
-	for one_shot_anim in ["attack", "attack_left", "attack_right", "skill", "hit", "death", "dead"]:
+	for one_shot_anim in ["attack", "attack_left", "attack_right", "charge_windup", "charge_brake", "hit", "death", "dead"]:
 		if frames.has_animation(one_shot_anim):
 			frames.set_animation_loop(one_shot_anim, false)
-	for loop_anim in ["idle", "walk", "move", "down", "left", "right", "up", "charge_left", "charge_right"]:
+	for loop_anim in ["idle", "walk", "move", "skill", "charge", "down", "left", "right", "up", "charge_left", "charge_right"]:
 		if frames.has_animation(loop_anim):
 			frames.set_animation_loop(loop_anim, true)
 	BossFx.tune_animation_speeds(anim, {
-		"idle": 5.5,
-		"walk": 8.0,
-		"attack": 9.0,
-		"skill": 7.5,
-		"hit": 10.0,
-		"death": 4.5,
+		"idle": 4.2,
+		"walk": 6.2,
+		"attack": 10.5,
+		"charge": 8.0,
+		"charge_windup": 8.0,
+		"charge_brake": 8.0,
+		"skill": 5.8,
+		"hit": 10.5,
+		"death": 6.0,
 	})
 
 
@@ -203,6 +215,7 @@ func _physics_process(delta: float) -> void:
 		_barrage_cd = maxf(_barrage_cd - delta, 0.0)
 		_radial_cd = maxf(_radial_cd - delta, 0.0)
 	_damage_lock = maxf(_damage_lock - delta, 0.0)
+	_vfx_time += delta
 	knockback = knockback.move_toward(Vector2.ZERO, 900.0 * delta)
 	if not _telegraph_mode.is_empty():
 		_telegraph_timer = maxf(_telegraph_timer - delta, 0.0)
@@ -233,10 +246,10 @@ func _physics_process(delta: float) -> void:
 			var active_charge_speed := charge_speed * (1.22 if phase == 2 else 1.0)
 			velocity = charge_dir * active_charge_speed
 			_afterimage_timer += delta
-			if _afterimage_timer >= 0.055:
+			if _afterimage_timer >= 0.11:
 				_afterimage_timer = 0.0
-				var tint := Color(1.0, 0.38, 0.55, 0.55) if phase == 2 else Color(1.0, 0.85, 0.35, 0.48)
-				BossFx.spawn_afterimage(anim, tint, 0.22)
+				var tint := Color(0.95, 0.45, 0.55, 0.28) if phase == 2 else Color(0.75, 0.90, 0.96, 0.24)
+				BossFx.spawn_afterimage(anim, tint, 0.16)
 		_:
 			# Diam total (pusing, windup, menembak). Tidak boleh akumulasi dengan knockback di bawah.
 			velocity = Vector2.ZERO
@@ -285,9 +298,10 @@ func _update_facing_to_player() -> void:
 	else:
 		facing_dir = Vector2.DOWN if dir.y >= 0.0 else Vector2.UP
 
-	# Arahkan titik Mouth sedikit ke arah player agar gelembung/sabit keluar dari posisi depan boss
+	# Posisikan titik Mouth tepat pada mulut kepiting (menyesuaikan arah flip_h) agar gelembung keluar persis dari mulut!
 	if mouth:
-		mouth.position = dir * 42.0
+		var mouth_x := -38.0 if face_left else 38.0
+		mouth.position = Vector2(mouth_x, 8.0) + dir * 12.0
 
 
 func _update_directional_animation() -> void:
@@ -505,13 +519,6 @@ func _attack_charge() -> void:
 	velocity = Vector2.ZERO
 	_update_facing_to_player()
 
-	var prep_anim: String = "attack_left" if face_left else "attack_right"
-	if not _has_anim(prep_anim):
-		prep_anim = "attack"
-		if anim:
-			anim.flip_h = face_left
-	_play_anim(prep_anim, true)
-
 	# Kunci arah serbuan dan tampilkan jalur telegraph jelas di lantai
 	if player and is_instance_valid(player):
 		charge_dir = global_position.direction_to(player.global_position)
@@ -519,19 +526,25 @@ func _attack_charge() -> void:
 	else:
 		charge_dir = Vector2.DOWN
 
+	# Gunakan pose ancang-ancang dash merunduk (bukan angkat capit!)
+	if anim:
+		anim.flip_h = face_left
+	var prep_anim: String = "charge_windup" if _has_anim("charge_windup") else "idle"
+	_play_anim(prep_anim, true)
+
 	var windup_dur := 0.46 if phase == 2 else 0.52
 	_telegraph_mode = "charge"
 	_telegraph_dir = charge_dir
 	_telegraph_total = windup_dur
 	_telegraph_timer = windup_dur
 	queue_redraw()
-	BossFx.squash_stretch(_get_visual_node(), _get_phase_scale(), Vector2(1.18, 0.80), 0.14, 0.20)
+	BossFx.squash_stretch(_get_visual_node(), _get_phase_scale(), Vector2(1.14, 0.86), 0.14, 0.20)
 
-	# Peringatan: berkedip kuning keemasan sebelum menyerbu
+	# Peringatan singkat sebelum menyerbu (halus, tidak menyilaukan)
 	var target_node: Node2D = _get_visual_node()
 	if target_node != null:
 		var tween := create_tween()
-		tween.tween_property(target_node, "modulate", Color(1.0, 0.92, 0.25), windup_dur * 0.5)
+		tween.tween_property(target_node, "modulate", Color(1.0, 0.88, 0.82), windup_dur * 0.5)
 		tween.tween_property(target_node, "modulate", Color.WHITE, windup_dur * 0.5)
 		await tween.finished
 	else:
@@ -547,12 +560,12 @@ func _attack_charge() -> void:
 	state = State.CHARGE
 	if is_instance_valid(SfxManager):
 		SfxManager.play("bazooka", -10.0, 1.05, 1.18)
-	BossFx.squash_stretch(_get_visual_node(), _get_phase_scale(), Vector2(1.24, 0.82), 0.06, 0.16)
-	var charge_anim := "charge_left" if face_left else "charge_right"
+	BossFx.squash_stretch(_get_visual_node(), _get_phase_scale(), Vector2(1.14, 0.90), 0.06, 0.16)
+	var charge_anim := "charge" if _has_anim("charge") else ("charge_left" if face_left else "charge_right")
 	if not _has_anim(charge_anim):
-		charge_anim = "attack" if _has_anim("attack") else "walk"
-		if anim:
-			anim.flip_h = face_left
+		charge_anim = "walk"
+	if anim:
+		anim.flip_h = face_left
 	_play_anim(charge_anim, true)
 
 	var dash_time := 0.62 if phase == 1 else 0.70
@@ -561,6 +574,8 @@ func _attack_charge() -> void:
 		return
 
 	if state == State.CHARGE:
+		if _has_anim("charge_brake"):
+			_play_anim("charge_brake", true)
 		if phase == 2:
 			var scene_root := get_tree().current_scene
 			if scene_root:
@@ -643,16 +658,19 @@ func _attack_bubbles() -> void:
 		_choose_next_action()
 		return
 
+	_update_facing_to_player()
+	if anim:
+		anim.flip_h = face_left
 	_play_anim("skill", true)
 
 	var target_node: Node2D = _get_visual_node()
 	if target_node:
 		var tween := create_tween()
-		tween.tween_property(target_node, "scale", _get_phase_scale() * 1.08, 0.18)
-		tween.tween_property(target_node, "scale", _get_phase_scale(), 0.18)
+		tween.tween_property(target_node, "scale", _get_phase_scale() * 1.06, 0.16)
+		tween.tween_property(target_node, "scale", _get_phase_scale(), 0.16)
 		await tween.finished
 	else:
-		await get_tree().create_timer(0.36).timeout
+		await get_tree().create_timer(0.32).timeout
 
 	if not _is_token_valid(token):
 		return
@@ -683,9 +701,11 @@ func _attack_bubbles() -> void:
 
 
 func _fire_sweeping_bubble(step_idx: int) -> void:
+	if anim:
+		anim.flip_h = face_left
 	var origin := mouth.global_position if mouth else global_position
 	var to_player := (player.global_position - origin).angle()
-	# Pola menyapu terarah kiri-kanan (lebih rapi, mudah dibaca, dan bebas lag)
+	# Pola menyapu terarah kiri-kanan langsung dari mulut kepiting
 	var sweep_offset := sin(float(step_idx) * 0.85) * deg_to_rad(28.0)
 	var angle := to_player + sweep_offset
 	var spd := randf_range(bubble_speed_min, bubble_speed_max * 0.92) * (1.08 if phase == 2 else 1.0)
@@ -714,6 +734,9 @@ func _attack_radial_skill() -> void:
 		_choose_next_action()
 		return
 
+	_update_facing_to_player()
+	if anim:
+		anim.flip_h = face_left
 	_play_anim("skill", true)
 
 	# Efek aura merah muda menyala + lingkaran sihir telegraph saat memanggil skill radial
@@ -853,11 +876,10 @@ func take_damage(amount: int) -> void:
 	if _is_dying or health <= 0:
 		return
 	if _is_invulnerable or _is_phase_transitioning:
-		_flash_invulnerable()
 		return
 
 	health = maxi(health - amount, 0)
-	BossHudHelper.update_health(health_bar, health, max_health, _is_invulnerable)
+	BossHudHelper.update_health(health_bar, health, max_health)
 	health_changed.emit(health, max_health)
 
 	if player and is_instance_valid(player) and state == State.SCUTTLE:
@@ -871,17 +893,6 @@ func take_damage(amount: int) -> void:
 
 	if health <= 0:
 		die()
-
-
-func _flash_invulnerable() -> void:
-	BossHudHelper.spawn_immune_popup(self, "IMMUNE!")
-	var target_node: Node2D = _get_visual_node()
-	if target_node == null:
-		return
-	target_node.modulate = Color(1.0, 0.95, 0.45)
-	await get_tree().create_timer(0.08).timeout
-	if is_instance_valid(self) and target_node and not _is_dying:
-		target_node.modulate = Color(1.0, 0.9, 0.55) if _is_phase_transitioning else Color.WHITE
 
 
 func _play_hit_reaction() -> void:
@@ -921,37 +932,52 @@ func _enter_phase_two() -> void:
 		1.0
 	)
 
-	if boss_title_label:
-		boss_title_label.text = "%s (FASE 2: AMUKAN)" % boss_title
-		boss_title_label.modulate = Color(1.0, 0.55, 0.68)
-	BossHudHelper.set_phase2_immune(self, health_bar, true, 120.0, health, max_health)
-
-	_play_anim("skill" if _has_anim("skill") else "idle", true)
-
-	# Bergerak ke tengah stage selama proses transisi fase 2 (kebal)
 	var stage_center := Vector2((ARENA_MIN_X + ARENA_MAX_X) * 0.5, (ARENA_MIN_Y + ARENA_MAX_Y) * 0.5)
-	var move_time := minf(phase_move_to_center_time, phase_transition_duration * 0.5)
-	var move_tween := create_tween()
-	move_tween.tween_property(self, "global_position", stage_center, move_time).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	var to_center := stage_center - global_position
+	if anim and absf(to_center.x) > 8.0:
+		anim.flip_h = to_center.x < 0.0
+	_play_anim("walk" if _has_anim("walk") else "idle", true)
 
 	var target_node: Node2D = _get_visual_node()
 	if target_node:
-		target_node.self_modulate = _phase_tint
-		var visual_tween := create_tween()
-		visual_tween.set_parallel(true)
-		visual_tween.tween_property(target_node, "scale", _get_phase_scale(), 0.4)
-		visual_tween.tween_property(target_node, "modulate", Color(1.0, 0.9, 0.45), 0.3)
+		target_node.modulate = Color.WHITE
 
-	await get_tree().create_timer(phase_transition_duration).timeout
+	var move_time := minf(phase_move_to_center_time, 0.85)
+	var hold_time := maxf(0.75, phase_transition_duration - move_time - 0.65)
+	var on_peak := func() -> void:
+		if not is_instance_valid(self) or _is_dying:
+			return
+		if boss_title_label:
+			boss_title_label.text = "%s (FASE 2: AMUKAN)" % boss_title
+			boss_title_label.modulate = Color(1.0, 0.55, 0.68)
+		_play_anim("skill" if _has_anim("skill") else "idle", true)
+		var v_node: Node2D = _get_visual_node()
+		if v_node:
+			v_node.self_modulate = _phase_tint
+			v_node.modulate = Color.WHITE
+			var scale_tw := create_tween()
+			scale_tw.tween_property(v_node, "scale", _get_phase_scale(), 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		var scene_root := get_tree().current_scene
+		if scene_root:
+			BossFx.spawn_impact_ring(scene_root, global_position, 190.0, Color(0.96, 0.30, 0.52, 1.0), 9.0, 0.40)
+
+	await BossHudHelper.play_phase2_cutscene(self, stage_center, {
+		"move_time": move_time,
+		"hold_time": hold_time,
+		"return_time": 0.65,
+		"zoom_scale": 1.48,
+		"shake_intensity": 9.5,
+		"shake_duration": 0.40,
+		"on_peak": on_peak,
+	})
 	if not _is_token_valid(token):
 		return
 
-	if target_node:
+	if target_node and is_instance_valid(target_node):
 		target_node.modulate = Color.WHITE
 
 	_is_phase_transitioning = false
 	_is_invulnerable = false
-	BossHudHelper.set_phase2_immune(self, health_bar, false, 120.0, health, max_health)
 	_charge_cd = 1.0
 	_barrage_cd = 2.0
 	_radial_cd = 2.5
@@ -1063,19 +1089,18 @@ func _draw() -> void:
 		"charge":
 			var fwd := _telegraph_dir.normalized()
 			var perp := Vector2(-fwd.y, fwd.x)
-			var dist := 420.0 if phase == 2 else 360.0
-			var half_w := 44.0
+			var dist := 400.0 if phase == 2 else 340.0
+			var half_w := 38.0
 			var cur_w := lerpf(10.0, half_w, prog)
 			var outer := PackedVector2Array([perp * half_w, fwd * dist + perp * half_w, fwd * dist - perp * half_w, -perp * half_w])
 			var inner := PackedVector2Array([perp * cur_w, fwd * dist + perp * cur_w, fwd * dist - perp * cur_w, -perp * cur_w])
-			draw_colored_polygon(outer, Color(1.0, 0.65, 0.15, 0.16))
-			draw_colored_polygon(inner, Color(1.0, 0.35, 0.18, 0.34))
-			draw_polyline(PackedVector2Array([outer[0], outer[1], outer[2], outer[3], outer[0]]), Color(1.0, 0.82, 0.25, 0.90), 3.0)
+			draw_colored_polygon(outer, Color(1.0, 0.32, 0.30, 0.10))
+			draw_colored_polygon(inner, Color(1.0, 0.38, 0.32, 0.18 + 0.08 * prog))
+			draw_polyline(PackedVector2Array([outer[0], outer[1], outer[2], outer[3], outer[0]]), Color(1.0, 0.55, 0.45, 0.62), 2.2, true)
 		"slash":
 			var ang := _telegraph_dir.angle()
-			draw_arc(Vector2.ZERO, melee_slash_reach * prog, ang - 0.85, ang + 0.85, 20, Color(1.0, 0.32, 0.38, 0.82), 5.0, false)
+			draw_arc(Vector2.ZERO, melee_slash_reach * prog, ang - 0.80, ang + 0.80, 20, Color(1.0, 0.42, 0.55, 0.65), 4.0, true)
 		"radial":
-			var r := lerpf(60.0, 145.0, prog)
-			draw_circle(Vector2.ZERO, r, Color(1.0, 0.25, 0.60, 0.16 * prog))
-			draw_arc(Vector2.ZERO, r, 0.0, TAU, 32, Color(1.0, 0.45, 0.78, 0.92), 3.5, false)
-			draw_arc(Vector2.ZERO, r * 0.72, prog * TAU, prog * TAU + PI * 1.3, 24, Color(1.0, 0.90, 0.55, 0.85), 2.5, false)
+			var r := lerpf(56.0, 128.0, prog)
+			draw_circle(Vector2.ZERO, r, Color(1.0, 0.35, 0.58, 0.10 * prog))
+			draw_arc(Vector2.ZERO, r, 0.0, TAU, 28, Color(1.0, 0.50, 0.72, 0.68), 2.5, true)

@@ -118,20 +118,18 @@ func _adjust_duo_hud(red: JellyfishBossBase, blue: JellyfishBossBase) -> void:
 		blue_bar.offset_top = 90.0
 		blue_bar.offset_bottom = 110.0
 
-	red.set_meta("immune_banner_y", 118.0)
-	blue.set_meta("immune_banner_y", 158.0)
-
 
 func _on_boss_child_died() -> void:
 	_defeated_bosses += 1
-
-	# Cari apakah masih ada bos yang hidup di encounter
-	for boss in _active_bosses:
-		if is_instance_valid(boss) and not boss._is_dying:
-			if boss.has_method("trigger_enrage"):
-				boss.trigger_enrage()
 
 	# Jika semua bos sudah dikalahkan -> selesaikan encounter
 	if _defeated_bosses >= _total_bosses:
 		boss_died.emit()
 		queue_free()
+		return
+
+	# Khusus Jellyfish Duo: saat salah satu mati duluan, yang tersisa masuk efek Fase 2 + animasi sinematik
+	for boss in _active_bosses:
+		if is_instance_valid(boss) and not boss._is_dying and boss.health > 0:
+			if boss.has_method("trigger_enrage"):
+				boss.trigger_enrage()

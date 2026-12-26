@@ -6,6 +6,8 @@ extends Area2D
 @export var puddle_seed: int = 11
 @export var contour_points: int = 36
 @export var damage_per_tick: int = 1
+@export var enemy_damage_per_tick: int = 8
+@export_range(0.25, 1.0, 0.05) var enemy_slow_multiplier: float = 0.55
 @export var tick_interval: float = 1.0
 
 var _targets_inside: Array[Node2D] = []
@@ -120,33 +122,43 @@ func _physics_process(delta: float) -> void:
 		_target_timers[body] = timer
 
 
-func _is_floor_4() -> bool:
-	if is_instance_valid(GameState) and GameState.has_method("get_active_floor"):
-		return GameState.get_active_floor() == 4
-	if is_instance_valid(StageManager):
-		return StageManager.current_level_id == 4
-	return false
+func _exit_tree() -> void:
+	var pool_id := get_instance_id()
+	for body in _targets_inside:
+		if is_instance_valid(body) and body.has_method("clear_hazard_slow"):
+			body.clear_hazard_slow(pool_id)
+	_targets_inside.clear()
+	_target_timers.clear()
 
 
 func _is_immune_to_acid(body: Node2D) -> bool:
-	# Khusus lantai 4: Walking Shark & Boss Walking Shark kebal terhadap cairan asam
-	if _is_floor_4() and (body is WalkingShark or body is WalkingSharkBoss):
-		return true
-	return false
+	# Walking Shark & Boss Walking Shark kebal terhadap cairan asam
+	return body is WalkingShark or body is WalkingSharkBoss
 
 
 func _apply_acid_damage(body: Node2D) -> void:
-	if not body.has_method("take_damage"):
+	if body == null or not is_instance_valid(body):
 		return
 
-	# Khusus lantai 4: hilangkan efek knockback saat musuh lain terkena cairan asam
-	var suppress_knockback := _is_floor_4() and body.is_in_group("enemy") and ("knockback" in body)
-	var prev_knockback: Vector2 = body.knockback if suppress_knockback else Vector2.ZERO
+	# Musuh (selain Shark) menerima damage asam tanpa efek hit-stun / animasi hit / knockback
+	if body.is_in_group("enemy"):
+		if ("_is_dying" in body and bool(body.get("_is_dying"))) or ("_is_dead" in body and bool(body.get("_is_dead"))):
+			return
+		if "current_health" in body and int(body.get("current_health")) <= 0:
+			return
+		var dmg := maxi(1, enemy_damage_per_tick)
+		DamageNumber.spawn_damage(body, dmg, "acid")
+		if body.has_method("take_hazard_damage"):
+			body.take_hazard_damage(dmg)
+		elif body.has_method("take_damage"):
+			var prev_kb: Vector2 = body.knockback if ("knockback" in body) else Vector2.ZERO
+			body.take_damage(dmg)
+			if is_instance_valid(body) and ("knockback" in body):
+				body.knockback = prev_kb
+		return
 
-	body.take_damage(damage_per_tick)
-
-	if suppress_knockback and is_instance_valid(body) and ("knockback" in body):
-		body.knockback = prev_knockback
+	if body.has_method("take_damage"):
+		body.take_damage(damage_per_tick)
 
 
 func _on_body_entered(body: Node2D) -> void:
@@ -157,11 +169,16 @@ func _on_body_entered(body: Node2D) -> void:
 		_targets_inside.append(body)
 		# Beri damage pertama setelah jeda singkat (0.35s) agar tidak langsung instan jika hanya menyerempet
 		_target_timers[body] = tick_interval - 0.35
+		# Terapkan efek slow ke musuh selama berada di kolam asam (tanpa stun/knockback)
+		if body.is_in_group("enemy") and body.has_method("set_hazard_slow"):
+			body.set_hazard_slow(get_instance_id(), enemy_slow_multiplier)
 
 
 func _on_body_exited(body: Node2D) -> void:
 	_targets_inside.erase(body)
 	_target_timers.erase(body)
+	if is_instance_valid(body) and body.has_method("clear_hazard_slow"):
+		body.clear_hazard_slow(get_instance_id())
 
 
 func _draw() -> void:

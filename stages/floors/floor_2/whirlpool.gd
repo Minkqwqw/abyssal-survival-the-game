@@ -141,6 +141,10 @@ func _physics_process(delta: float) -> void:
 	for body: CharacterBody2D in _affected_bodies:
 		if not is_instance_valid(body):
 			continue
+		if body.has_method("is_cutscene_locked") and body.is_cutscene_locked():
+			continue
+		if "_is_phase_transitioning" in body and bool(body.get("_is_phase_transitioning")):
+			continue
 
 		var offset: Vector2 = global_position - body.global_position
 		var dist: float = offset.length()

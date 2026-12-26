@@ -413,7 +413,7 @@ func _update_hud() -> void:
 	if hud and hud.has_method("set_depth_timer"):
 		hud.set_depth_timer(0.0, 0)
 	if hud and hud.has_method("set_stage_info"):
-		hud.set_stage_info("LOBBY (ZONA AMAN)  —  Terbuka: %d / %d  [%s]" % [max_lvl, total_lvl, diff_name])
+		hud.set_stage_info("LOBBY • %s" % diff_name)
 	if hud and hud.has_method("set_objective"):
 		if _is_shop_unlocked():
 			hud.set_objective("[WASD] Gerak  •  [E] Interaksi (Lift / Shop Shelly / Upgrade Finn)  •  [TAB] Inventaris", "default")

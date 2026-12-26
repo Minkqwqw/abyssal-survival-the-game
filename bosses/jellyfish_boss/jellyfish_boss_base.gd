@@ -84,6 +84,15 @@ func _ready() -> void:
 		_base_anim_pos_y = anim.position.y
 		_float_time = randf_range(0.0, TAU)
 		_setup_animations()
+		var is_storm := boss_title.to_lower().contains("storm")
+		BossFx.attach_living_motion(self, anim, {
+			"style": "jelly_float",
+			"shadow_offset": Vector2(0.0, 148.0),
+			"shadow_radius": 115.0,
+			"shadow_ratio_y": 0.28,
+			"aura_color": Color(0.28, 0.88, 1.0, 1.0) if is_storm else Color(1.0, 0.25, 0.36, 1.0),
+			"aura_radius": 124.0,
+		})
 		_play_anim(&"idle")
 
 	_init_boss_hud()
@@ -111,12 +120,12 @@ func _setup_animations() -> void:
 		if frames.has_animation(looping):
 			frames.set_animation_loop(looping, true)
 	BossFx.tune_animation_speeds(anim, {
-		"idle": 5.5,
-		"walk": 7.5,
+		"idle": 3.8,
+		"walk": 4.6,
 		"attack": 8.5,
 		"skill": 7.5,
-		"hit": 10.0,
-		"death": 4.5,
+		"hit": 10.5,
+		"death": 6.5,
 	})
 
 
@@ -127,7 +136,7 @@ func _physics_process(delta: float) -> void:
 
 	_float_time += delta
 	if anim:
-		anim.position.y = _base_anim_pos_y + sin(_float_time * 3.4) * 5.0
+		anim.position.y = _base_anim_pos_y
 
 	if _damage_lock_timer > 0.0:
 		_damage_lock_timer = maxf(_damage_lock_timer - delta, 0.0)
@@ -184,22 +193,18 @@ func take_damage(amount: int) -> void:
 	if _is_dying or health <= 0 or amount <= 0:
 		return
 	if _is_invulnerable or _is_phase_transitioning:
-		_flash_invulnerable()
 		return
 
 	health = maxi(0, health - amount)
 	health_changed.emit(health, max_health)
-	BossHudHelper.update_health(health_bar, health, max_health, _is_invulnerable)
+	BossHudHelper.update_health(health_bar, health, max_health)
 
 	if health <= 0:
 		die()
 	else:
 		_on_health_damaged()
-		if phase == 1 and health <= int(max_health * 0.5):
-			_enter_phase_two()
-		else:
-			_flash_hit()
-			_play_hit_reaction()
+		_flash_hit()
+		_play_hit_reaction()
 
 
 func _can_play_hit_anim() -> bool:
@@ -219,26 +224,11 @@ func _play_hit_reaction() -> void:
 
 
 func trigger_enrage() -> void:
-	if _is_enraged or _is_dying:
+	if _is_enraged or phase >= 2 or _is_dying or health <= 0:
 		return
 	_is_enraged = true
 	speed *= 1.18
-	_base_visual_modulate = Color(1.24, 0.82, 0.82, 1.0)
-	if anim:
-		anim.modulate = _base_visual_modulate
-		BossFx.squash_stretch(anim, _base_anim_scale, Vector2(1.20, 0.85), 0.10, 0.22)
-	if boss_title_label:
-		var suffix := " (FASE 2 • AMUKAN)" if phase == 2 else " (AMUKAN KEMBAR)"
-		boss_title_label.text = "%s%s" % [boss_title, suffix]
-		boss_title_label.modulate = Color(1.0, 0.45, 0.35, 1.0)
-	BossFx.spawn_callout(self, "AMUKAN KEMBAR!", Color(1.0, 0.48, 0.32, 1.0))
-	var scene_root := get_tree().current_scene
-	if scene_root:
-		BossFx.spawn_impact_ring(scene_root, global_position, 175.0, Color(1.0, 0.38, 0.28, 1.0), 8.0, 0.35)
-	if is_instance_valid(SfxManager):
-		SfxManager.play("boss_phase2", -7.0, 1.04, 1.12)
-	if is_instance_valid(GameState):
-		GameState.shake_camera(9.0, 0.30)
+	_enter_phase_two()
 
 
 func _on_health_damaged() -> void:
@@ -246,6 +236,8 @@ func _on_health_damaged() -> void:
 
 
 func _enter_phase_two() -> void:
+	if phase >= 2 or _is_dying or health <= 0:
+		return
 	phase = 2
 	_is_phase_transitioning = true
 	_is_invulnerable = true
@@ -253,25 +245,40 @@ func _enter_phase_two() -> void:
 
 	_on_phase_two_transition_start()
 
-	if boss_title_label:
-		var suffix := " (FASE 2 • AMUKAN)" if _is_enraged else " (FASE 2)"
-		boss_title_label.text = "%s%s" % [boss_title, suffix]
-		boss_title_label.modulate = Color(1.0, 0.85, 0.35, 1.0)
-	BossHudHelper.set_phase2_immune(self, health_bar, true, 130.0, health, max_health)
+	var is_storm := boss_title.to_lower().contains("storm")
+	var p2_col := Color(0.30, 0.92, 1.0, 1.0) if is_storm else Color(1.0, 0.28, 0.26, 1.0)
+	var title_col := Color(0.42, 0.94, 1.0, 1.0) if is_storm else Color(1.0, 0.44, 0.36, 1.0)
+	_base_visual_modulate = Color(0.92, 1.12, 1.24, 1.0) if is_storm else Color(1.24, 0.82, 0.82, 1.0)
 
-	_play_anim(&"skill" if _has_anim(&"skill") else &"idle", true)
-
-	# Bergerak ke tengah stage saat proses masuk fase 2 (kebal)
 	var stage_center := Vector2((ARENA_MIN_X + ARENA_MAX_X) * 0.5, (ARENA_MIN_Y + ARENA_MAX_Y) * 0.5)
-	var move_time := minf(phase_move_to_center_time, phase_transition_duration * 0.5)
-	var move_tween := create_tween()
-	move_tween.tween_property(self, "global_position", stage_center, move_time).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	_play_anim(&"walk" if _has_anim(&"walk") else &"idle", true)
 
-	if anim:
-		var glow_tween := create_tween()
-		glow_tween.tween_property(anim, "modulate", Color(1.35, 1.15, 0.55, 1.0), 0.3)
+	var move_time := minf(phase_move_to_center_time, 0.85)
+	var hold_time := maxf(0.75, phase_transition_duration - move_time - 0.65)
+	var on_peak := func() -> void:
+		if not is_instance_valid(self) or _is_dying:
+			return
+		if boss_title_label:
+			boss_title_label.text = "%s (FASE 2: AMUKAN KEMBAR)" % boss_title
+			boss_title_label.modulate = title_col
+		_play_anim(&"skill" if _has_anim(&"skill") else &"idle", true)
+		if anim:
+			var tint_tw := create_tween()
+			tint_tw.tween_property(anim, "modulate", _base_visual_modulate, 0.30)
+			BossFx.squash_stretch(anim, _base_anim_scale, Vector2(1.22, 0.82), 0.10, 0.22)
+		var scene_root := get_tree().current_scene
+		if scene_root:
+			BossFx.spawn_electric_burst_nova(scene_root, global_position, 220.0, p2_col, Color(1.0, 0.96, 0.96, 1.0), 14, 0.48)
 
-	await get_tree().create_timer(phase_transition_duration).timeout
+	await BossHudHelper.play_phase2_cutscene(self, stage_center, {
+		"move_time": move_time,
+		"hold_time": hold_time,
+		"return_time": 0.65,
+		"zoom_scale": 1.48,
+		"shake_intensity": 9.5,
+		"shake_duration": 0.40,
+		"on_peak": on_peak,
+	})
 	if not is_instance_valid(self) or _is_dying:
 		return
 
@@ -280,7 +287,6 @@ func _enter_phase_two() -> void:
 
 	_is_phase_transitioning = false
 	_is_invulnerable = false
-	BossHudHelper.set_phase2_immune(self, health_bar, false, 130.0, health, max_health)
 	_on_phase_two_started()
 
 
@@ -292,16 +298,6 @@ func _on_phase_two_transition_start() -> void:
 ## Virtual hook setelah transisi fase 2 selesai dan boss kembali bertarung
 func _on_phase_two_started() -> void:
 	pass
-
-
-func _flash_invulnerable() -> void:
-	BossHudHelper.spawn_immune_popup(self, "IMMUNE!")
-	if anim == null:
-		return
-	anim.modulate = Color(1.0, 0.95, 0.45, 1.0)
-	var tween := create_tween()
-	var target_col := Color(1.35, 1.15, 0.55, 1.0) if _is_phase_transitioning else _base_visual_modulate
-	tween.tween_property(anim, "modulate", target_col, 0.12)
 
 
 func _flash_hit() -> void:

@@ -195,6 +195,14 @@ func _ready() -> void:
 	if anim:
 		_base_anim_scale = anim.scale
 		_configure_animations()
+		BossFx.attach_living_motion(self, anim, {
+			"style": "angler_swim",
+			"shadow_offset": Vector2(0.0, 138.0),
+			"shadow_radius": 148.0,
+			"shadow_ratio_y": 0.28,
+			"aura_color": Color(0.68, 0.36, 1.0, 1.0),
+			"aura_radius": 152.0,
+		})
 	BossFx.get_glow_orb_texture(Color(0.76, 0.34, 1.0, 1.0), Color(1.0, 0.92, 0.48, 1.0), 36)
 
 	_init_boss_hud()
@@ -213,12 +221,12 @@ func _configure_animations() -> void:
 		if frames.has_animation(looping):
 			frames.set_animation_loop(looping, true)
 	BossFx.tune_animation_speeds(anim, {
-		"idle": 5.5,
-		"walk": 7.5,
-		"attack": 9.0,
-		"skill": 7.5,
-		"hit": 10.0,
-		"death": 4.5,
+		"idle": 6.5,
+		"walk": 9.0,
+		"attack": 10.0,
+		"skill": 8.5,
+		"hit": 11.0,
+		"death": 6.5,
 	})
 
 
@@ -471,25 +479,56 @@ func _enter_phase_two() -> void:
 	velocity = Vector2.ZERO
 	queue_redraw()
 
-	_trigger_phase_banner("FASE 2: KEGELAPAN ABISAL")
-	BossHudHelper.set_phase2_immune(self, health_bar, true, 145.0, health, max_health)
-	# Kurangi jarak pandang player
-	FloorDarkness.set_abyss_vision_active(true, 1.8)
-
-	_play_anim("skill", true)
-
-	# Bergerak ke tengah stage saat proses masuk fase 2 (kebal)
 	var stage_center := Vector2((ARENA_MIN_X + ARENA_MAX_X) * 0.5, (ARENA_MIN_Y + ARENA_MAX_Y) * 0.5)
-	var move_time := minf(phase_move_to_center_time, phase_transition_duration * 0.5)
-	var move_tween := create_tween()
-	move_tween.tween_property(self, "global_position", stage_center, move_time).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	var to_center := stage_center - global_position
+	if absf(to_center.x) > 4.0:
+		_update_facing(to_center.x)
+	_play_anim("walk", true)
+
+	# Pasang cahaya lembut sementara agar boss terlihat jelas saat kamera zoom in di Floor 3 yang gelap
+	var cutscene_light := _create_cutscene_light()
+	if cutscene_light:
+		var light_in := create_tween()
+		light_in.tween_property(cutscene_light, "energy", 1.35, 0.55)
 
 	if lure_light:
 		lure_light.enabled = true
-		lure_light.energy = 2.4
-		lure_light.color = Color(1.0, 0.85, 0.35)
+		lure_light.color = Color(0.82, 0.48, 1.0)
+		lure_light.energy = 1.6
 
-	await get_tree().create_timer(phase_transition_duration).timeout
+	var move_time := minf(phase_move_to_center_time, 0.85)
+	var hold_time := maxf(0.75, phase_transition_duration - move_time - 0.65)
+	var on_peak := func() -> void:
+		if not is_instance_valid(self) or _is_dying:
+			return
+		_trigger_phase_banner("FASE 2: KEGELAPAN ABISAL")
+		FloorDarkness.set_abyss_vision_active(true, 1.8)
+		_play_anim("skill", true)
+		if anim:
+			BossFx.squash_stretch(anim, _base_anim_scale, Vector2(1.18, 0.86), 0.10, 0.22)
+		if lure_light:
+			lure_light.enabled = true
+			lure_light.energy = 2.2
+			lure_light.color = Color(0.82, 0.48, 1.0)
+		var scene_root := get_tree().current_scene
+		if scene_root:
+			BossFx.spawn_impact_ring(scene_root, global_position, 195.0, Color(0.74, 0.36, 1.0, 1.0), 9.0, 0.40)
+
+	await BossHudHelper.play_phase2_cutscene(self, stage_center, {
+		"move_time": move_time,
+		"hold_time": hold_time,
+		"return_time": 0.65,
+		"zoom_scale": 1.40,
+		"shake_intensity": 9.5,
+		"shake_duration": 0.40,
+		"on_peak": on_peak,
+	})
+
+	if cutscene_light and is_instance_valid(cutscene_light):
+		var light_out := cutscene_light.create_tween()
+		light_out.tween_property(cutscene_light, "energy", 0.0, 0.35)
+		light_out.tween_callback(cutscene_light.queue_free)
+
 	if not is_instance_valid(self) or _is_dying or token != _action_token:
 		return
 
@@ -499,9 +538,34 @@ func _enter_phase_two() -> void:
 
 	_is_phase_transitioning = false
 	_is_invulnerable = false
-	BossHudHelper.set_phase2_immune(self, health_bar, false, 145.0, health, max_health)
 	# Jeda singkat sebelum teleportasi pertama di Phase 2
 	_teleport_cd = 1.0
+
+
+func _create_cutscene_light() -> PointLight2D:
+	var light := PointLight2D.new()
+	light.name = "Phase2CutsceneLight"
+	var tex := GradientTexture2D.new()
+	tex.width = 256
+	tex.height = 256
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(0.5, 0.0)
+	var grad := Gradient.new()
+	grad.offsets = PackedFloat32Array([0.0, 0.55, 0.85, 1.0])
+	grad.colors = PackedColorArray([
+		Color(1.0, 1.0, 1.0, 1.0),
+		Color(0.88, 0.78, 1.0, 0.82),
+		Color(0.55, 0.35, 0.90, 0.32),
+		Color(0.0, 0.0, 0.0, 0.0)
+	])
+	tex.gradient = grad
+	light.texture = tex
+	light.scale = Vector2(2.6, 2.6)
+	light.energy = 0.0
+	light.color = Color(0.82, 0.68, 1.0, 1.0)
+	add_child(light)
+	return light
 
 
 func _process_phase_mechanics(delta: float) -> void:
@@ -616,7 +680,7 @@ func _trigger_phase_banner(phase_name: String) -> void:
 	if boss_title_label:
 		boss_title_label.text = "%s  —  %s" % [boss_title, phase_name]
 		var orig_mod := boss_title_label.modulate
-		boss_title_label.modulate = Color(1.0, 0.9, 0.4, 1.0)
+		boss_title_label.modulate = Color(0.84, 0.56, 1.0, 1.0)
 		var tween := create_tween()
 		tween.tween_property(boss_title_label, "modulate", orig_mod, 1.5)
 
@@ -823,8 +887,6 @@ func take_damage(amount: int) -> void:
 	if _is_dying or health <= 0:
 		return
 	if _is_invulnerable or _is_phase_transitioning:
-		BossHudHelper.spawn_immune_popup(self, "IMMUNE!")
-		_deflect_effect()
 		return
 
 	# Rule 1: Serangan normal pemain tidak dapat mengenai boss di luar jarak pandang (kecuali God Mode aktif)
@@ -835,7 +897,7 @@ func take_damage(amount: int) -> void:
 
 	health = maxi(health - amount, 0)
 	health_changed.emit(health, max_health)
-	BossHudHelper.update_health(health_bar, health, max_health, _is_invulnerable)
+	BossHudHelper.update_health(health_bar, health, max_health)
 
 	_flash()
 	_check_phase_transitions()

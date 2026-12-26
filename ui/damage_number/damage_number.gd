@@ -69,6 +69,13 @@ static func _spawn_internal(parent_node: Node, world_pos: Vector2, text: String,
 			font_color = Color(1.0, 0.90, 0.52, 1.0)
 			outline_color = Color(0.10, 0.08, 0.02, 0.96)
 			popup._duration = 0.72
+		"acid":
+			font_size = 17
+			font_color = Color(0.50, 1.0, 0.36, 1.0)
+			outline_color = Color(0.03, 0.14, 0.03, 0.96)
+			outline_size = 4
+			popup._duration = 0.62
+			popup._velocity.y = -52.0
 
 	lbl.add_theme_font_size_override("font_size", font_size)
 	lbl.add_theme_color_override("font_color", font_color)

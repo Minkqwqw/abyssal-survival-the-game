@@ -57,6 +57,14 @@ var _lunge_direction: Vector2 = Vector2.ZERO
 
 var _facing_right: bool = false
 var _lure_time: float = 0.0
+var _is_invulnerable: bool = false
+var _hit_token: int = 0
+var _lure_base_x: float = -148.0
+var _lure_base_y: float = -54.0
+var _anim_time: float = 0.0
+var _base_sprite_pos: Vector2 = Vector2.ZERO
+var _base_sprite_scale: Vector2 = Vector2(1.02, 1.02)
+var _afterimage_timer: float = 0.0
 
 var _attack_hit_targets: Array[int] = []
 
@@ -70,6 +78,13 @@ func _ready() -> void:
 
 	# Simpan speed setelah scaling dari GameState.
 	_base_speed = speed
+	if lure_light:
+		_lure_base_x = lure_light.position.x
+		_lure_base_y = lure_light.position.y
+	if anim_sprite:
+		_base_sprite_pos = anim_sprite.position
+		_base_sprite_scale = anim_sprite.scale
+	_anim_time = randf_range(0.0, TAU)
 
 	# Hubungkan signal animasi.
 	if not anim_sprite.animation_finished.is_connected(_on_animation_finished):
@@ -109,6 +124,9 @@ func _physics_process(delta: float) -> void:
 
 	if _attack_cooldown_timer > 0.0:
 		_attack_cooldown_timer -= delta
+	if _hit_stun_cd > 0.0:
+		_hit_stun_cd = maxf(_hit_stun_cd - delta, 0.0)
+	_anim_time += delta
 
 	_update_lure(delta)
 	_update_vision_visibility()
@@ -121,35 +139,45 @@ func _physics_process(delta: float) -> void:
 	# Belum aggro.
 	if not is_aggro:
 		velocity = knockback
-		knockback = knockback.move_toward(Vector2.ZERO, 800.0 * delta)
+		knockback = knockback.move_toward(Vector2.ZERO, 1150.0 * delta)
 
 		move_and_slide()
 
 		if not _is_hit:
 			_play_animation("idle")
 
+		_update_procedural_anim(delta)
+		queue_redraw()
 		return
 
 	# Sedang terkena hit.
 	if _is_hit:
 		velocity = knockback
-		knockback = knockback.move_toward(Vector2.ZERO, 800.0 * delta)
+		knockback = knockback.move_toward(Vector2.ZERO, 1150.0 * delta)
 
 		move_and_slide()
+		_update_procedural_anim(delta)
+		queue_redraw()
 		return
 
 	# Sedang melakukan telegraph.
 	if _is_telegraphing:
 		_process_telegraph(delta)
+		_update_procedural_anim(delta)
+		queue_redraw()
 		return
 
 	# Sedang melakukan lunge.
 	if _is_lunging:
 		_process_lunge(delta)
+		_update_procedural_anim(delta)
+		queue_redraw()
 		return
 
 	# Pergerakan normal.
 	_process_movement(delta)
+	_update_procedural_anim(delta)
+	queue_redraw()
 
 
 # ============================================================
@@ -157,6 +185,9 @@ func _physics_process(delta: float) -> void:
 # ============================================================
 
 func is_in_player_vision() -> bool:
+	# Jika tidak ada FloorDarkness aktif di stage ini, musuh selalu terlihat
+	if FloorDarkness.active_instance == null or not is_instance_valid(FloorDarkness.active_instance):
+		return true
 	if player == null or not is_instance_valid(player):
 		return false
 
@@ -167,13 +198,14 @@ func is_in_player_vision() -> bool:
 
 
 func _update_vision_visibility() -> void:
+	var in_vision := is_in_player_vision()
+	var god_mode_active := is_instance_valid(GameState) and GameState.god_mode
+	_is_invulnerable = (not god_mode_active) and (not in_vision)
+
 	if anim_sprite == null:
 		return
 
-	var target_alpha: float = visible_alpha
-
-	if not is_in_player_vision():
-		target_alpha = invisible_alpha
+	var target_alpha: float = visible_alpha if in_vision else invisible_alpha
 
 	var current_color: Color = anim_sprite.modulate
 	current_color.a = target_alpha
@@ -187,8 +219,8 @@ func _update_vision_visibility() -> void:
 func _process_movement(delta: float) -> void:
 	var distance: float = global_position.distance_to(player.global_position)
 
-	# Kecepatan berbeda berdasarkan penglihatan player.
-	var current_speed: float = _base_speed
+	# Kecepatan berbeda berdasarkan penglihatan player + slow hazard.
+	var current_speed: float = get_effective_speed(_base_speed)
 
 	if is_in_player_vision():
 		current_speed *= visible_speed_multiplier
@@ -196,7 +228,7 @@ func _process_movement(delta: float) -> void:
 		current_speed *= invisible_speed_multiplier
 
 	# Mulai menyerang jika player berada dalam jangkauan.
-	if distance <= lunge_range and _attack_cooldown_timer <= 0.0:
+	if not _grace_active and distance <= lunge_range and _attack_cooldown_timer <= 0.0:
 		_start_lunge()
 		return
 
@@ -204,7 +236,7 @@ func _process_movement(delta: float) -> void:
 
 	velocity = direction * current_speed + knockback
 
-	knockback = knockback.move_toward(Vector2.ZERO, 800.0 * delta)
+	knockback = knockback.move_toward(Vector2.ZERO, 1150.0 * delta)
 
 	move_and_slide()
 
@@ -262,12 +294,17 @@ func _start_lunge_movement() -> void:
 func _process_lunge(delta: float) -> void:
 	_lunge_timer -= delta
 
-	velocity = _lunge_direction * (_base_speed * lunge_speed_multiplier)
+	velocity = _lunge_direction * (get_effective_speed(_base_speed) * lunge_speed_multiplier)
 	velocity += knockback
 
-	knockback = knockback.move_toward(Vector2.ZERO, 800.0 * delta)
+	knockback = knockback.move_toward(Vector2.ZERO, 1150.0 * delta)
 
 	move_and_slide()
+
+	_afterimage_timer += delta
+	if _afterimage_timer >= 0.04:
+		_afterimage_timer = 0.0
+		_spawn_lunge_afterimage()
 
 	_check_lunge_damage()
 
@@ -296,31 +333,31 @@ func _finish_lunge() -> void:
 # ============================================================
 
 func _check_lunge_damage() -> void:
-	if not attack_area.monitoring:
+	if _grace_active or _is_dead:
 		return
 
-	for body in attack_area.get_overlapping_bodies():
-		if not body.is_in_group("player"):
-			continue
+	if attack_area.monitoring:
+		for body in attack_area.get_overlapping_bodies():
+			_try_deal_lunge_hit(body)
 
-		if not body.has_method("take_damage"):
-			continue
+	if hit_area != null:
+		for body in hit_area.get_overlapping_bodies():
+			_try_deal_lunge_hit(body)
 
-		var target_id: int = body.get_instance_id()
-
-		# Setiap player hanya terkena satu kali per lunge.
-		if _attack_hit_targets.has(target_id):
-			continue
-
-		_attack_hit_targets.append(target_id)
-		body.take_damage(contact_damage)
-
-	# Cadangan jika tabrakan badan terjadi saat lunge
+	# Cadangan jika tabrakan badan terjadi saat lunge (memperhitungkan kapsul tinggi player)
 	if player and is_instance_valid(player) and not _attack_hit_targets.has(player.get_instance_id()):
-		if global_position.distance_to(player.global_position) <= 48.0:
-			_attack_hit_targets.append(player.get_instance_id())
-			if player.has_method("take_damage"):
-				player.take_damage(contact_damage)
+		if global_position.distance_to(player.global_position) <= 68.0:
+			_try_deal_lunge_hit(player)
+
+
+func _try_deal_lunge_hit(body: Node2D) -> void:
+	if body == null or not body.is_in_group("player") or not body.has_method("take_damage"):
+		return
+	var target_id: int = body.get_instance_id()
+	if _attack_hit_targets.has(target_id):
+		return
+	_attack_hit_targets.append(target_id)
+	body.take_damage(contact_damage)
 
 
 # ============================================================
@@ -373,6 +410,8 @@ func _update_facing() -> void:
 	_facing_right = direction_x > 0.0
 
 	anim_sprite.flip_h = _facing_right
+	if lure_light:
+		lure_light.position.x = absf(_lure_base_x) if _facing_right else -absf(_lure_base_x)
 
 
 # ============================================================
@@ -426,12 +465,26 @@ func take_damage(amount: int) -> void:
 	# BaseEnemy mengurangi HP dan memanggil die() jika HP habis.
 	super.take_damage(amount)
 
-	# Jangan memainkan hit jika sudah mati.
-	if _is_dead:
+	# Jangan memainkan hit jika sudah mati atau sedang lunge/telegraph.
+	if _is_dead or _is_lunging or _is_telegraphing:
 		return
 
+	if not consume_hit_stun():
+		return
+
+	_hit_token += 1
+	var token := _hit_token
 	_is_hit = true
-	_play_animation("hit")
+	if anim_sprite and anim_sprite.sprite_frames and anim_sprite.sprite_frames.has_animation("hit"):
+		anim_sprite.stop()
+		anim_sprite.play("hit")
+		anim_sprite.frame = 0
+
+	# Stun singkat saja agar tidak diam lama saat terkena serangan beruntun
+	await get_tree().create_timer(hit_stun_duration).timeout
+	if is_instance_valid(self) and not _is_dead and token == _hit_token and _is_hit:
+		_is_hit = false
+		_play_animation("walk" if is_aggro else "idle")
 
 
 func _flash() -> void:
@@ -482,11 +535,18 @@ func die() -> void:
 	if has_node("CollisionShape2D"):
 		$CollisionShape2D.set_deferred("disabled", true)
 
+	if anim_sprite:
+		anim_sprite.position = _base_sprite_pos
+		anim_sprite.scale = _base_sprite_scale
+		anim_sprite.rotation = 0.0
 	_play_animation("death")
 
-	# Tunggu animasi death selesai.
-	if anim_sprite.sprite_frames.has_animation("death"):
-		await anim_sprite.animation_finished
+	# Tunggu durasi animasi death (bounded timer agar tidak pernah deadlock).
+	if anim_sprite and anim_sprite.sprite_frames and anim_sprite.sprite_frames.has_animation("death"):
+		var fps := anim_sprite.sprite_frames.get_animation_speed("death")
+		var fcnt := anim_sprite.sprite_frames.get_frame_count("death")
+		var dur := (float(fcnt) / fps) if fps > 0.0 else 0.6
+		await get_tree().create_timer(clampf(dur, 0.2, 1.5)).timeout
 
 	if is_instance_valid(self):
 		super.die()
@@ -509,3 +569,75 @@ func _update_lure(delta: float) -> void:
 		lure_max_energy,
 		pulse
 	)
+
+
+func _update_procedural_anim(delta: float) -> void:
+	if anim_sprite == null or _is_dead:
+		return
+
+	var target_pos := _base_sprite_pos
+	var target_scale := _base_sprite_scale
+	var target_rot := 0.0
+
+	if _is_telegraphing:
+		var prog := clampf(1.0 - (_telegraph_timer / maxf(0.05, lunge_telegraph_duration)), 0.0, 1.0)
+		var tremor := sin(_anim_time * 52.0) * (4.0 + prog * 4.0)
+		target_scale = Vector2(_base_sprite_scale.x * lerpf(0.95, 0.84, prog), _base_sprite_scale.y * lerpf(1.04, 1.16, prog))
+		target_pos += Vector2(tremor, 0.0)
+	elif _is_lunging:
+		target_scale = Vector2(_base_sprite_scale.x * 1.24, _base_sprite_scale.y * 0.84)
+		var pitch := clampf(_lunge_direction.y * 0.28, -0.28, 0.28)
+		target_rot = pitch if _facing_right else -pitch
+	else:
+		var moving := velocity.length() > 12.0
+		var swim_spd := 5.8 if moving else 3.2
+		var wave := sin(_anim_time * swim_spd)
+		target_pos.y += wave * (14.0 if moving else 9.0)
+		target_scale = Vector2(
+			_base_sprite_scale.x * (1.0 + wave * 0.05),
+			_base_sprite_scale.y * (1.0 - wave * 0.04)
+		)
+		if moving:
+			var pitch := clampf(velocity.y / maxf(1.0, _base_speed), -1.0, 1.0) * 0.18
+			target_rot = (pitch if _facing_right else -pitch) + cos(_anim_time * swim_spd) * 0.05
+
+	anim_sprite.position = anim_sprite.position.lerp(target_pos, clampf(delta * 16.0, 0.0, 1.0))
+	anim_sprite.scale = anim_sprite.scale.lerp(target_scale, clampf(delta * 16.0, 0.0, 1.0))
+	anim_sprite.rotation = lerpf(anim_sprite.rotation, target_rot, clampf(delta * 12.0, 0.0, 1.0))
+	if lure_light:
+		lure_light.position.y = _lure_base_y + (anim_sprite.position.y - _base_sprite_pos.y)
+
+
+func _spawn_lunge_afterimage() -> void:
+	if anim_sprite == null or anim_sprite.sprite_frames == null:
+		return
+	if not anim_sprite.sprite_frames.has_animation(anim_sprite.animation):
+		return
+	var tex := anim_sprite.sprite_frames.get_frame_texture(anim_sprite.animation, anim_sprite.frame)
+	if tex == null:
+		return
+	var scene_root := get_tree().current_scene
+	if scene_root == null:
+		return
+	var ghost := Sprite2D.new()
+	ghost.texture = tex
+	ghost.global_position = anim_sprite.global_position
+	ghost.global_scale = anim_sprite.global_scale
+	ghost.global_rotation = anim_sprite.global_rotation
+	ghost.flip_h = anim_sprite.flip_h
+	ghost.z_index = z_index - 1
+	ghost.modulate = Color(0.28, 0.85, 0.92, 0.42 * anim_sprite.modulate.a)
+	scene_root.add_child(ghost)
+	var tw := ghost.create_tween()
+	tw.tween_property(ghost, "modulate:a", 0.0, 0.22).set_ease(Tween.EASE_OUT)
+	tw.tween_callback(ghost.queue_free)
+
+
+func _draw() -> void:
+	if _is_dead:
+		return
+	# Bayangan lantai lembut di dasar laut
+	var alpha := 0.34 * (anim_sprite.modulate.a if anim_sprite else 1.0)
+	draw_set_transform(Vector2(0.0, 138.0), 0.0, Vector2(1.0, 0.28))
+	draw_circle(Vector2.ZERO, 128.0, Color(0.02, 0.02, 0.08, alpha))
+	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

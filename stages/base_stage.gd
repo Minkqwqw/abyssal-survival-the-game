@@ -276,7 +276,7 @@ func _ready() -> void:
 				arena_entered.disconnect(Callable(spawner, "_on_arena_entered"))
 			spawner.set_process(false)
 		_update_enemy_counter_hud(0, 0, false)
-		_set_objective_text("Lewati garis kuning untuk menantang Boss!", "alert")
+		_set_objective_text("Masuk arena Boss", "alert")
 	elif spawner:
 		# Jika spawner menggunakan enemy_scene_list (sistem baru), skip scaling lama
 		var uses_new_system: bool = "enemy_scene_list" in spawner and not spawner.enemy_scene_list.is_empty()
@@ -291,7 +291,7 @@ func _ready() -> void:
 		var init_total: int = spawner.get_total_enemies() if spawner.has_method("get_total_enemies") else 0
 		if init_total > 0:
 			_update_enemy_counter_hud(init_total, init_total, true)
-			_set_objective_text("Lewati garis kuning untuk mulai bertarung!", "default")
+			_set_objective_text("Masuk arena", "default")
 		else:
 			_update_enemy_counter_hud(0, 0, false)
 	else:
@@ -362,10 +362,8 @@ func _get_active_level() -> int:
 
 func _update_stage_header(active_level: int = -1) -> void:
 	var lvl := active_level if active_level > 0 else _get_active_level()
-	var lvl_title := StageManager.get_level_title(lvl) if is_instance_valid(StageManager) else ("Level %d" % lvl)
-	var diff_name: String = GameState.get_difficulty_name() if is_instance_valid(GameState) else "NORMAL"
-	var god_tag := "  [GOD MODE]" if (is_instance_valid(GameState) and GameState.god_mode) else ""
-	var header_text := "%s  —  Stage %d / %d  [%s]%s" % [lvl_title, stage_id, StageManager.TOTAL_STAGES, diff_name, god_tag]
+	var god_tag := "  •  God Mode" if (is_instance_valid(GameState) and GameState.god_mode) else ""
+	var header_text := "Level %d • Stage %d/%d%s" % [lvl, stage_id, StageManager.TOTAL_STAGES, god_tag]
 	if stage_hud and stage_hud.has_method("set_stage_info"):
 		stage_hud.set_stage_info(header_text)
 	elif stage_label:
@@ -589,7 +587,7 @@ func _spawn_boss() -> void:
 	boss_spawned = true
 
 	_update_enemy_counter_hud(0, 0, false)
-	_set_objective_text("PERINGATAN: Boss Stage 3 Muncul! Kalahkan Boss!", "alert")
+	_set_objective_text("Kalahkan Boss!", "alert")
 
 	var boss := boss_scene.instantiate()
 	add_child(boss)
@@ -688,16 +686,15 @@ func _unlock_exit_portal() -> void:
 	var banner_sub := "Supply Diterima: +2 HP & Tambahan Ammo! — Menuju Utara [E]"
 	if stage_id < StageManager.TOTAL_STAGES:
 		var next_stage := stage_id + 1
-		var next_tag := "Stage %d (Boss)" % next_stage if next_stage == StageManager.TOTAL_STAGES else "Stage %d" % next_stage
-		clear_msg = "Stage %d Selesai! (+2 HP & Tambahan Ammo) Dekati Pintu Utara & Tekan [E] ke %s" % [stage_id, next_tag]
+		clear_msg = "Pintu terbuka [E]"
 		if next_stage == StageManager.TOTAL_STAGES:
 			banner_sub = "Supply Boss: +2 HP & Tambahan Ammo! — Menuju Utara [E]"
 	elif _get_active_level() >= StageManager.TOTAL_LEVELS:
-		clear_msg = "Boss Terakhir Dikalahkan! Dekati Pintu Utara & Tekan [E] untuk Akhiri Ekspedisi"
+		clear_msg = "Pintu akhir [E]"
 		banner_title = "=== BOSS TERAKHIR DIKALAHKAN! ==="
 		banner_sub = "Pintu Akhir TERBUKA — Menuju Utara [E]"
 	else:
-		clear_msg = "Level Selesai! Dekati Pintu Utara & Tekan [E] untuk Kembali ke Lobby"
+		clear_msg = "Ke Lobby [E]"
 		banner_title = "=== LEVEL SELESAI! ==="
 		banner_sub = "Pintu ke Lobby TERBUKA — Menuju Utara [E]"
 	_set_objective_text(clear_msg, "selected")
