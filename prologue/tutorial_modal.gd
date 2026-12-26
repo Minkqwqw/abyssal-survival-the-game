@@ -83,7 +83,7 @@ func _prepare_textures() -> void:
 
 	_tex_crab_idle = AtlasTexture.new()
 	_tex_crab_idle.atlas = CRAB_SHEET
-	_tex_crab_idle.region = Rect2(0, 800, 224, 160)
+	_tex_crab_idle.region = Rect2(0, 1120, 320, 280)
 
 
 func _build_ui() -> void:

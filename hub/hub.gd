@@ -365,37 +365,21 @@ func _close_profile_menu() -> void:
 func _on_difficulty_changed(_new_difficulty: int) -> void:
 	if _player_at_reactor:
 		_update_reactor_prompt()
-	_apply_lobby_progression_state()
 	_update_hud()
-
-	if is_instance_valid(GameState) and GameState.first_stage_run_done and not GameState.shelly_introduced:
-		call_deferred("_start_shelly_intro_event")
 
 
 func _on_player_health_changed(_new_health: int) -> void:
-	_apply_lobby_progression_state()
 	_update_hud()
-
-	if is_instance_valid(GameState) and GameState.first_stage_run_done and not GameState.shelly_introduced:
-		call_deferred("_start_shelly_intro_event")
 
 
 func _on_progress_updated(_val: int) -> void:
-	_apply_lobby_progression_state()
 	_update_hud()
-
-	if is_instance_valid(GameState) and GameState.first_stage_run_done and not GameState.shelly_introduced:
-		call_deferred("_start_shelly_intro_event")
 
 
 func _on_currency_changed(_new_currency: int) -> void:
 	if _player_at_reactor:
 		_update_reactor_prompt()
-	_apply_lobby_progression_state()
 	_update_hud()
-
-	if is_instance_valid(GameState) and GameState.first_stage_run_done and not GameState.shelly_introduced:
-		call_deferred("_start_shelly_intro_event")
 
 
 func _update_hud() -> void:

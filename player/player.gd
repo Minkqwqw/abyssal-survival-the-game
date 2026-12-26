@@ -268,6 +268,15 @@ func set_buried_pose(buried: bool) -> void:
 		velocity = Vector2.ZERO
 		is_dashing = false
 		_stop_walk_sfx()
+		if anim and _has_anim("death"):
+			anim.play("death")
+			anim.frame = maxi(0, anim.sprite_frames.get_frame_count("death") - 2)
+			anim.pause()
+	else:
+		if anim:
+			anim.scale = _base_anim_scale
+			_play_idle()
+	queue_redraw()
 
 
 func is_cutscene_locked() -> bool:
@@ -293,24 +302,15 @@ func set_cutscene_lock(locked: bool) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if _is_dead:
-		velocity = Vector2.ZERO
-		is_dashing = false
-		_stop_walk_sfx()
-		if anim and _has_anim("death"):
-			anim.play("death")
-			anim.frame = maxi(0, anim.sprite_frames.get_frame_count("death") - 2)
-			anim.pause()
-	else:
-		if anim:
-			anim.scale = _base_anim_scale
-			_play_idle()
-	queue_redraw()
-
-
-func _physics_process(delta: float) -> void:
 	if _is_dead or _buried_pose:
 		velocity = Vector2.ZERO
+		return
+
+	if is_cutscene_locked():
+		velocity = Vector2.ZERO
+		_stop_walk_sfx()
+		if not _hit_lock:
+			_play_idle()
 		return
 
 	if not can_move:
@@ -320,13 +320,6 @@ func _physics_process(delta: float) -> void:
 		_update_aim()
 		_aim_weapon()
 		_update_animation()
-		return
-
-	if is_cutscene_locked():
-		velocity = Vector2.ZERO
-		_stop_walk_sfx()
-		if not _hit_lock:
-			_play_idle()
 		return
 
 	_update_aim()
