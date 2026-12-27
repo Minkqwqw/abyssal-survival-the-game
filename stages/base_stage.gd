@@ -59,6 +59,7 @@ const VIEWBOX_BOTTOM: int = 829
 const STAGE_CLEAR_UI_PATH: String = "res://ui/stage_clear/stage_clear.tscn"
 const BOSS_DROP_ITEM_SCENE: PackedScene = preload("res://stages/boss_drop_item.tscn")
 const STORY_EVENT_TRIGGER_SCENE: PackedScene = preload("res://stages/story_event_trigger.tscn")
+const DIALOGUE_BOX_SCENE: PackedScene = preload("res://prologue/dialogue_box.tscn")
 const BOSS_1_PATH: String = "res://bosses/crab_boss/crab_boss.tscn"
 const BOSS_2_PATH: String = "res://bosses/jellyfish_boss/jellyfish_boss.tscn"
 const BOSS_3_PATH: String = "res://bosses/anglerfish_boss/anglerfish_boss.tscn"
@@ -665,10 +666,50 @@ func _get_safe_drop_position() -> Vector2:
 	)
 
 
-func _on_boss_drop_collected(_item_id: String, active_level: int) -> void:
+func _on_boss_drop_collected(item_id: String, active_level: int) -> void:
+	var pickup_lines: Array[Dictionary] = LoreDatabase.get_pickup_dialogue(item_id) if is_instance_valid(LoreDatabase) else []
+	if not pickup_lines.is_empty():
+		_play_inline_dialogue(pickup_lines, func(): _after_boss_drop_reaction(active_level))
+		return
+	_after_boss_drop_reaction(active_level)
+
+
+func _after_boss_drop_reaction(active_level: int) -> void:
 	if active_level == 4 and _run_story_event("floor4_camera_2", _unlock_exit_portal):
 		return
 	_unlock_exit_portal()
+
+
+func _play_inline_dialogue(lines: Array[Dictionary], on_finished: Callable = Callable()) -> void:
+	if lines.is_empty() or DIALOGUE_BOX_SCENE == null:
+		if on_finished.is_valid():
+			on_finished.call()
+		return
+	if player and is_instance_valid(player):
+		if player.has_method("set_cutscene_lock"):
+			player.set_cutscene_lock(true)
+		elif "can_move" in player:
+			player.can_move = false
+	var dlg := DIALOGUE_BOX_SCENE.instantiate()
+	add_child(dlg)
+	if dlg.has_signal("dialogue_finished"):
+		dlg.connect("dialogue_finished", func():
+			if is_instance_valid(dlg):
+				dlg.queue_free()
+			if player and is_instance_valid(player):
+				if player.has_method("set_cutscene_lock"):
+					player.set_cutscene_lock(false)
+				elif "can_move" in player:
+					player.can_move = true
+			if on_finished.is_valid():
+				on_finished.call()
+		, CONNECT_ONE_SHOT)
+	if dlg.has_method("start_dialogue"):
+		dlg.call("start_dialogue", lines)
+	else:
+		dlg.queue_free()
+		if on_finished.is_valid():
+			on_finished.call()
 
 
 func _on_floor5_ending_finished() -> void:

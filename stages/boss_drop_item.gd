@@ -164,7 +164,7 @@ func _collect() -> void:
 	if is_instance_valid(SfxManager):
 		SfxManager.play("supply_refill", -6.0, 1.05, 1.12)
 
-	_show_pickup_toast("[PLACEHOLDER] Item diperoleh: %s" % _item_title, _accent_color)
+	_show_pickup_toast("Item diperoleh: %s" % _item_title, _accent_color)
 	item_collected.emit(item_id)
 
 	var tw := create_tween()

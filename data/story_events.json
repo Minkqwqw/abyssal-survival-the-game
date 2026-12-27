@@ -1,5 +1,105 @@
 {
   "events": {
+    "s1_first_win": {
+      "id": "s1_first_win",
+      "scene_id": "S1_FIRST_WIN",
+      "title": "Hasil Run Pertama Stage 1 (Menang)",
+      "dialogue": [
+        {
+          "line_id": "S1_WIN_01",
+          "is_draft": true,
+          "speaker": "Finn",
+          "portrait": "finn_cheerful",
+          "text": "Opus! Kau berhasil selamat dan menembus lantai pertama! Luar biasa!"
+        },
+        {
+          "line_id": "S1_WIN_02",
+          "is_draft": true,
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Itu baru permulaan. Aku masih harus terus turun mencari Octa."
+        }
+      ]
+    },
+    "s1_first_lose": {
+      "id": "s1_first_lose",
+      "scene_id": "S1_FIRST_LOSE",
+      "title": "Hasil Run Pertama Stage 1 (Kalah)",
+      "dialogue": [
+        {
+          "line_id": "S1_LOSE_01",
+          "is_draft": true,
+          "speaker": "Finn",
+          "portrait": "finn_surprised",
+          "text": "Syukurlah kau berhasil ditarik kembali dengan selamat... Di bawah sana memang berbahaya sekali."
+        },
+        {
+          "line_id": "S1_LOSE_02",
+          "is_draft": true,
+          "speaker": "Finn",
+          "portrait": "finn_normal",
+          "text": "Jangan menyerah, Opus! Kita masih bisa bersiap lebih matang dan mencoba lagi."
+        },
+        {
+          "line_id": "S1_LOSE_03",
+          "is_draft": true,
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Aku tidak akan menyerah. Octa masih menungguku di bawah sana."
+        }
+      ]
+    },
+    "lobby_shelly": {
+      "id": "lobby_shelly",
+      "scene_id": "LOBBY_SHELLY",
+      "title": "Pengenalan Shelly — Gudang Persenjataan",
+      "dialogue": [
+        {
+          "line_id": "SHL_INT_01",
+          "is_draft": true,
+          "speaker": "Finn",
+          "portrait": "finn_cheerful",
+          "text": "Oh iya, kalau kau butuh perlengkapan yang lebih kuat, aku punya kenalan di sini. Namanya Shelly!"
+        },
+        {
+          "line_id": "SHL_INT_02",
+          "speaker": "Shelly",
+          "portrait": "shelly_happy",
+          "text": "Finn? Syukurlah kau baik-baik saja. Aku mendengar ada kerusakan besar di dekat tempat tinggalmu."
+        },
+        {
+          "line_id": "SHL_INT_03",
+          "speaker": "Finn",
+          "portrait": "finn_relieved",
+          "text": "Aku sempat terjebak, tapi Opus membantuku. Oh iya, Shelly. Ini Opus."
+        },
+        {
+          "line_id": "SHL_INT_04",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Senang bertemu denganmu. Aku Opus."
+        },
+        {
+          "line_id": "SHL_INT_05",
+          "speaker": "Shelly",
+          "portrait": "shelly_normal",
+          "text": "Aku Shelly. Terima kasih sudah membantu Finn."
+        },
+        {
+          "line_id": "SHL_INT_06",
+          "is_draft": true,
+          "speaker": "Shelly",
+          "portrait": "shelly_determined",
+          "text": "Gudang persenjataan di ruangan ini masih punya beberapa senjata yang bisa kau pakai untuk menyelam lebih dalam."
+        },
+        {
+          "line_id": "SHL_INT_07",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Terima kasih, Finn, Shelly. Aku pasti akan menemukannya."
+        }
+      ]
+    },
     "floor3_camera_1": {
       "id": "floor3_camera_1",
       "title": "Kamera Pengawasan #1",

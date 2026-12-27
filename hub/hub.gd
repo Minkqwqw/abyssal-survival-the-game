@@ -245,8 +245,11 @@ func _start_shelly_intro_event() -> void:
 	if _intro_dialogue_active or dialogue_box_scene == null:
 		return
 	_intro_dialogue_active = true
-	if player and "can_move" in player:
-		player.can_move = false
+	if player:
+		if player.has_method("set_cutscene_lock"):
+			player.set_cutscene_lock(true)
+		elif "can_move" in player:
+			player.can_move = false
 
 	if finn_npc and finn_npc.has_method("play_story_anim"):
 		finn_npc.play_story_anim("waving")
@@ -256,39 +259,16 @@ func _start_shelly_intro_event() -> void:
 			shelly_npc.play_story_anim("trading")
 
 	var outcome := GameState.first_run_outcome if is_instance_valid(GameState) else ""
-	var finn_opening := (
-		"Wah, Opus! Kamu berhasil melewati sektor bawah tadi dengan luar biasa! Pas sekali kamu kembali — teman lamaku baru saja tiba!"
-		if outcome == "win"
-		else "Opus! Syukurlah kamu berhasil kembali dengan selamat! Memang berat turun ke sektor bawah tanpa senjata dan perlengkapan tambahan... untungnya teman lamaku baru saja tiba!"
-	)
+	var outcome_event_id := "s1_first_win" if outcome == "win" else "s1_first_lose"
 
-	var lines: Array[Dictionary] = [
-		{
-			"speaker": "Finn",
-			"portrait": "finn_cheerful",
-			"text": finn_opening,
-		},
-		{
-			"speaker": "Finn",
-			"portrait": "finn_normal",
-			"text": "Kenalkan, ini Shelly — penjelajah sekaligus pedagang legendaris di palung abisal ini! Dia membawa stok senjata Ocean-Tech dan Battle Gear untuk membantumu menyelamatkan Octa.",
-		},
-		{
-			"speaker": "Shelly",
-			"portrait": "shelly_happy",
-			"text": "Salam kenal, Opus! Aku Shelly. Finn sudah menceritakan semuanya tentangmu dan saudaramu, Octa. Terima kasih banyak sudah menolong Finn dari reruntuhan.",
-		},
-		{
-			"speaker": "Shelly",
-			"portrait": "shelly_worried",
-			"text": "Fasilitas bawah tanah ini memiliki 5 tingkat kedalaman — mulai dari Sunken Bio-Lab (-200m) sampai Breached Abyssal Core (-2.000m). Semakin dalam, monster dan Boss-nya jauh lebih mematikan.",
-		},
-		{
-			"speaker": "Shelly",
-			"portrait": "shelly_determined",
-			"text": "Mulai sekarang, kamu bisa menukar Abyssal Pearls di Battle Shop sebelah kanan bersamaku untuk membeli senjata & Battle Gear, dan memperkuatnya bersama Finn di Upgrade Station sebelah kiri. Ayo bersiap!",
-		},
-	]
+	var lines: Array[Dictionary] = []
+	if is_instance_valid(LoreDatabase):
+		lines.append_array(LoreDatabase.get_event_dialogue(outcome_event_id))
+		lines.append_array(LoreDatabase.get_event_dialogue("lobby_shelly"))
+
+	if lines.is_empty():
+		_on_shelly_intro_finished()
+		return
 
 	_active_dialogue_box = dialogue_box_scene.instantiate()
 	add_child(_active_dialogue_box)
@@ -313,8 +293,11 @@ func _on_shelly_intro_finished() -> void:
 		finn_npc.clear_story_anim()
 	if shelly_npc and shelly_npc.has_method("clear_story_anim"):
 		shelly_npc.clear_story_anim()
-	if player and "can_move" in player:
-		player.can_move = true
+	if player:
+		if player.has_method("set_cutscene_lock"):
+			player.set_cutscene_lock(false)
+		elif "can_move" in player:
+			player.can_move = true
 	if is_instance_valid(SfxManager):
 		SfxManager.play("stage_clear", -9.0, 1.0, 1.06)
 

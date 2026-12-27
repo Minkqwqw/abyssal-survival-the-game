@@ -70,6 +70,17 @@ func get_finn_dialogue(item_id: String) -> Array[Dictionary]:
 	return result
 
 
+func get_pickup_dialogue(item_id: String) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	var item := get_item(item_id)
+	var raw_lines: Variant = item.get("pickup_dialogue", [])
+	if raw_lines is Array:
+		for line in raw_lines:
+			if line is Dictionary:
+				result.append((line as Dictionary).duplicate(true))
+	return result
+
+
 func get_next_floor(item_id: String) -> int:
 	var item := get_item(item_id)
 	return clampi(int(item.get("next_floor", 1)), 1, 5)

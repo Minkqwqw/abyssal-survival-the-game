@@ -4,20 +4,79 @@
       "id": "collar_01",
       "floor": 1,
       "boss_name": "Kepiting Mutan",
-      "title": "Research Collar Rusak",
-      "short_clue": "[PLACEHOLDER] Kalung logam biru rusak dengan label ID pudar — identik dengan milik Opus & Octa.",
+      "title": "Research Collar",
+      "short_clue": "Kalung logam laboratorium dengan cahaya biru redup, identik dengan kalung yang dipasang saat Opus dan Octa ditangkap.",
       "next_floor": 2,
       "accent_color": "#38e8ff",
+      "pickup_dialogue": [
+        {
+          "line_id": "F1_PICK_01",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Kalung ini...? Mereka juga memasangkan benda seperti ini padaku dan Octa."
+        }
+      ],
       "finn_dialogue": [
         {
-          "speaker": "Finn",
-          "portrait": "finn_surprised",
-          "text": "[PLACEHOLDER: Lore Lantai 1 — Research Collar Rusak] Kalung ini sama persis dengan yang dipasang saat penangkapan. Lab ini ternyata terdiri dari banyak lantai!"
-        },
-        {
+          "line_id": "F1_LOOP_01",
           "speaker": "Finn",
           "portrait": "finn_cheerful",
-          "text": "[PLACEHOLDER: Unlock Lantai 2] Aku sudah membuka jalur lift menuju Lantai 2: Crimson Reef. Hati-hati di sana, Opus!"
+          "text": "Opus! Kau berhasil!"
+        },
+        {
+          "line_id": "F1_LOOP_02",
+          "speaker": "Finn",
+          "portrait": "finn_normal",
+          "text": "Apa yang kau temukan?"
+        },
+        {
+          "line_id": "F1_LOOP_03",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Kalung yang pernah digunakan di laboratorium."
+        },
+        {
+          "line_id": "F1_LOOP_04",
+          "speaker": "Finn",
+          "portrait": "finn_surprised",
+          "text": "Kalung?"
+        },
+        {
+          "line_id": "F1_LOOP_05",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Saat kami ditangkap, mereka memasangkan kalung seperti ini pada setiap makhluk yang dikurung."
+        },
+        {
+          "line_id": "F1_LOOP_06",
+          "speaker": "Finn",
+          "portrait": "finn_surprised",
+          "text": "Jadi... kepiting itu juga pernah ditangkap?"
+        },
+        {
+          "line_id": "F1_LOOP_07",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Sepertinya begitu."
+        },
+        {
+          "line_id": "F1_LOOP_08",
+          "speaker": "Finn",
+          "portrait": "finn_normal",
+          "text": "Berarti dia bukan monster sejak awal..."
+        },
+        {
+          "line_id": "F1_LOOP_09",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Aku harus mencari tahu apa yang sebenarnya mereka lakukan."
+        },
+        {
+          "line_id": "F1_LOOP_10",
+          "is_draft": true,
+          "speaker": "Finn",
+          "portrait": "finn_normal",
+          "text": "Laboratorium ini terdiri dari beberapa lantai. Di lantai berikutnya, hati-hati dengan dua ubur-ubur besar yang memancarkan cahaya merah dan biru—arus mereka menguat saat berdekatan."
         }
       ]
     },
