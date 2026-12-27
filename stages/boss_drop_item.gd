@@ -13,6 +13,9 @@ var _collected: bool = false
 var _pulse_time: float = 0.0
 var _accent_color: Color = Color(0.28, 0.92, 1.0, 1.0)
 var _item_title: String = "Lore Item"
+var _beacon_light: PointLight2D = null
+var _spawn_anim_done: bool = false
+var _light_base_energy: float = 1.55
 
 
 func _ready() -> void:
@@ -22,19 +25,73 @@ func _ready() -> void:
 	monitoring = true
 	monitorable = false
 
+	# Buat visual relic & prompt tetap menyala terang menembus CanvasModulate (Lantai 3 gelap)
+	var unshaded := CanvasItemMaterial.new()
+	unshaded.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	material = unshaded
+
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)
 
 	_load_item_metadata()
+	_setup_beacon_light()
 	if prompt_label:
+		prompt_label.material = unshaded
 		prompt_label.visible = false
+	_play_spawn_animation()
 	queue_redraw()
 
 
 func setup(p_item_id: String) -> void:
 	item_id = p_item_id
 	_load_item_metadata()
+	if _beacon_light and is_instance_valid(_beacon_light):
+		_beacon_light.color = _accent_color.lightened(0.18)
 	queue_redraw()
+
+
+func _setup_beacon_light() -> void:
+	if _beacon_light and is_instance_valid(_beacon_light):
+		return
+	var tex := GradientTexture2D.new()
+	tex.width = 256
+	tex.height = 256
+	tex.fill = GradientTexture2D.FILL_RADIAL
+	tex.fill_from = Vector2(0.5, 0.5)
+	tex.fill_to = Vector2(0.5, 0.0)
+	var grad := Gradient.new()
+	grad.offsets = PackedFloat32Array([0.0, 0.38, 0.72, 1.0])
+	grad.colors = PackedColorArray([
+		Color(1.0, 1.0, 1.0, 1.0),
+		Color(0.92, 0.92, 1.0, 0.80),
+		Color(0.65, 0.70, 0.95, 0.30),
+		Color(0.0, 0.0, 0.0, 0.0),
+	])
+	tex.gradient = grad
+
+	_beacon_light = PointLight2D.new()
+	_beacon_light.name = "DropBeaconLight"
+	_beacon_light.texture = tex
+	_beacon_light.color = _accent_color.lightened(0.18)
+	_beacon_light.energy = 0.0
+	_beacon_light.scale = Vector2(0.4, 0.4)
+	_beacon_light.shadow_enabled = false
+	add_child(_beacon_light)
+
+
+func _play_spawn_animation() -> void:
+	_spawn_anim_done = false
+	scale = Vector2(0.14, 0.14)
+	modulate.a = 0.0
+
+	var tw := create_tween()
+	tw.set_parallel(true)
+	tw.tween_property(self, "scale", Vector2.ONE, 0.75).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(self, "modulate:a", 1.0, 0.55).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	if _beacon_light and is_instance_valid(_beacon_light):
+		tw.tween_property(_beacon_light, "energy", _light_base_energy, 0.95).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.tween_property(_beacon_light, "scale", Vector2(2.75, 2.75), 0.95).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.chain().tween_callback(func(): _spawn_anim_done = true)
 
 
 func _load_item_metadata() -> void:
@@ -55,6 +112,11 @@ func _process(delta: float) -> void:
 	if _collected:
 		return
 	_pulse_time += delta
+	if _spawn_anim_done and _beacon_light and is_instance_valid(_beacon_light):
+		var breath := sin(_pulse_time * 3.1)
+		_beacon_light.energy = _light_base_energy + breath * 0.18
+		var sc := 2.75 + breath * 0.16
+		_beacon_light.scale = Vector2(sc, sc)
 	if prompt_label and prompt_label.visible:
 		prompt_label.position.y = -88.0 + sin(_pulse_time * 4.6) * 3.5
 	queue_redraw()
@@ -107,8 +169,14 @@ func _collect() -> void:
 
 	var tw := create_tween()
 	tw.set_parallel(true)
-	tw.tween_property(self, "scale", Vector2(1.45, 1.45), 0.28).set_ease(Tween.EASE_OUT)
-	tw.tween_property(self, "modulate:a", 0.0, 0.28)
+	tw.tween_property(self, "global_position:y", global_position.y - 26.0, 0.44).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(self, "scale", Vector2(1.48, 1.48), 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(self, "modulate:a", 0.0, 0.40).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+	if _beacon_light and is_instance_valid(_beacon_light):
+		var light_tw := create_tween()
+		light_tw.tween_property(_beacon_light, "energy", 2.35, 0.12).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		light_tw.tween_property(_beacon_light, "energy", 0.0, 0.34).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		tw.tween_property(_beacon_light, "scale", Vector2(3.6, 3.6), 0.44).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	tw.chain().tween_callback(queue_free)
 
 

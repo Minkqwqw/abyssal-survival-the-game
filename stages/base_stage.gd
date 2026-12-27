@@ -636,12 +636,16 @@ func _on_boss_died() -> void:
 	if not item_id.is_empty() and not already_collected and BOSS_DROP_ITEM_SCENE:
 		var drop: Area2D = BOSS_DROP_ITEM_SCENE.instantiate() as Area2D
 		if drop:
-			drop.global_position = _get_safe_drop_position()
+			var drop_pos := _get_safe_drop_position()
+			drop.global_position = drop_pos
 			if drop.has_method("setup"):
 				drop.call("setup", item_id)
 			if drop.has_signal("item_collected"):
 				drop.connect("item_collected", _on_boss_drop_collected.bind(active_level), CONNECT_ONE_SHOT)
 			call_deferred("add_child", drop)
+			var darkness := get_node_or_null("FloorDarkness")
+			if darkness and darkness.has_method("trigger_boss_defeat_relief"):
+				darkness.call("trigger_boss_defeat_relief", drop_pos)
 			_set_objective_text("Ambil item drop Boss [E] sebelum kembali ke Lobby!", "selected")
 			return
 
@@ -789,6 +793,12 @@ func _spawn_supply_popup(world_pos: Vector2, healed_hp: int, ammo_gained: int = 
 func _unlock_exit_portal() -> void:
 	if exit_portal and exit_portal.has_method("set_exit_unlocked"):
 		exit_portal.set_exit_unlocked(true)
+
+	# Relief cahaya sinematik untuk Lantai 3 (Amethyst Cavern) saat ancaman selesai & pintu terbuka
+	var darkness := get_node_or_null("FloorDarkness")
+	if darkness and darkness.has_method("trigger_stage_clear_relief"):
+		var exit_pos := exit_portal.global_position if exit_portal else Vector2(0.0, -650.0)
+		darkness.call("trigger_stage_clear_relief", stage_id >= StageManager.TOTAL_STAGES, exit_pos)
 
 	# Berikan supply pemulihan (+2 HP & tambahan ammo) hanya setelah Stage 1 & 2 (Stage 3/Boss tidak perlu)
 	if stage_id < StageManager.TOTAL_STAGES:
