@@ -50,7 +50,12 @@ func trigger_event(override_event_id: String = "") -> bool:
 	_lock_player(true)
 
 	if is_instance_valid(SfxManager):
-		SfxManager.play("ui_click", -10.0, 0.88, 0.96)
+		if eid.contains("camera") or eid.contains("comms"):
+			SfxManager.play("cctv_static", -9.0, 0.96, 1.04)
+		elif eid == "floor5_ending":
+			SfxManager.play("alarm_siren", -10.0, 0.96, 1.02)
+		elif eid == "floor5_intro" or eid.contains("terminal"):
+			SfxManager.play("terminal_beep", -9.0, 0.98, 1.04)
 
 	var host := get_tree().current_scene if get_tree() and get_tree().current_scene else self
 	_active_dialogue = DIALOGUE_BOX_SCENE.instantiate()

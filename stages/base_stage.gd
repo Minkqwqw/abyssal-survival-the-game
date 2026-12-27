@@ -724,7 +724,9 @@ func _schedule_stage_intro_story_event(active_level: int) -> void:
 	if stage_id != 1:
 		return
 	var event_id := ""
-	if active_level == 3:
+	if active_level == 2:
+		event_id = "floor2_intro"
+	elif active_level == 3:
 		event_id = "floor3_camera_1"
 	elif active_level == 5:
 		event_id = "floor5_intro"

@@ -85,19 +85,54 @@
       "floor": 2,
       "boss_name": "Ubur-Ubur Kembar",
       "title": "Rekaman Subjek 02-A & 02-B",
-      "short_clue": "[PLACEHOLDER] Dua perangkat ID berisi log adaptasi arus dan catatan 'pemulihan jaringan belum memenuhi kebutuhan'.",
+      "short_clue": "Dua perangkat ID laboratorium yang memuat rekaman eksperimen pengendalian arus dan pemulihan jaringan.",
       "next_floor": 3,
       "accent_color": "#ff6658",
+      "pickup_dialogue": [
+        {
+          "line_id": "F2_PICK_01",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Jadi mereka berdua juga subjek eksperimen..."
+        }
+      ],
       "finn_dialogue": [
         {
-          "speaker": "Finn",
-          "portrait": "finn_normal",
-          "text": "[PLACEHOLDER: Lore Lantai 2 — Rekaman Subjek 02-A/02-B] Ada istilah 'pemulihan jaringan' di log ini... eksperimen mereka punya tujuan besar di balik mutasi."
+          "line_id": "F2_LOG_01",
+          "speaker": "REKAMAN",
+          "portrait": "record",
+          "text": "REKAMAN PENELITIAN: SUBJEK 02-A & 02-B"
         },
         {
+          "line_id": "F2_LOG_02",
+          "speaker": "REKAMAN",
+          "portrait": "record",
+          "text": "Pengujian pada kedua subjek menunjukkan perubahan kemampuan pengendalian arus yang signifikan."
+        },
+        {
+          "line_id": "F2_LOG_03",
+          "speaker": "REKAMAN",
+          "portrait": "record",
+          "text": "Respons kedua subjek menunjukkan peningkatan ketika ditempatkan berdekatan. Namun, perubahan tersebut menyebabkan ketidakstabilan perilaku dan kerusakan pada lingkungan pengujian."
+        },
+        {
+          "line_id": "F2_LOG_04",
+          "speaker": "REKAMAN",
+          "portrait": "record",
+          "text": "Kemampuan pemulihan jaringan masih belum memenuhi kebutuhan penelitian. Pengujian akan dilanjutkan menggunakan spesies lain."
+        },
+        {
+          "line_id": "F2_LOOP_01",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Pemulihan jaringan...? Apa sebenarnya yang sedang mereka cari?"
+        },
+        {
+          "line_id": "F2_LOOP_02",
+          "is_draft": true,
           "speaker": "Finn",
-          "portrait": "finn_cheerful",
-          "text": "[PLACEHOLDER: Unlock Lantai 3] Kode sektor dari rekaman ini membuka akses Lantai 3: Amethyst Cavern!"
+          "portrait": "finn_normal",
+          "text": "Mereka terus menggagalkan eksperimen demi mencari sesuatu soal pemulihan jaringan. Di lantai berikutnya (Amethyst Cavern), gua itu sangat gelap—waspadai makhluk bercahaya yang menyerang cepat dari bayangan."
         }
       ]
     },

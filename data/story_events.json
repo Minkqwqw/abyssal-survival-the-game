@@ -100,6 +100,25 @@
         }
       ]
     },
+    "floor2_intro": {
+      "id": "floor2_intro",
+      "scene_id": "F2_INTRO",
+      "title": "Masuk Lantai 2: Crimson Reef",
+      "dialogue": [
+        {
+          "line_id": "F2_INTRO_01",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Tempat ini terlihat berbeda dari sebelumnya..."
+        },
+        {
+          "line_id": "F2_INTRO_02",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Apa itu?!"
+        }
+      ]
+    },
     "floor3_camera_1": {
       "id": "floor3_camera_1",
       "title": "Kamera Pengawasan #1",
