@@ -118,7 +118,7 @@ offset_right = 1240.0
 offset_bottom = 52.0
 theme_override_colors/font_color = Color(1, 0.86, 0.42, 0.95)
 theme_override_font_sizes/font_size = 18
-text = "[ PLACEHOLDER — ENDING / VICTORY SCREEN DALAM PENGERJAAN TIM ]"
+text = "EPILOG — BREACHED ABYSSAL CORE"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -165,16 +165,16 @@ alignment = 1
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.88, 0.48, 1)
 theme_override_font_sizes/font_size = 28
-text = "— AREA CUTSCENE / ILUSTRASI ENDING —"
+text = "— KEHIDUPAN DI BALIK KAPSUL MEDIS —"
 horizontal_alignment = 1
 
 [node name="EndingBody" type="Label" parent="MainFrame/EndingPlaceholderBox/PlaceholderContent"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.82, 0.93, 0.99, 0.95)
 theme_override_font_sizes/font_size = 20
-text = "Kamu berhasil menembus Breached Abyssal Core di kedalaman -2,000m dan mengamankan anomali terakhir di palung hadal.
+text = "Formula pemulihan terakhir telah dialirkan ke dalam kapsul medis di inti fasilitas.
 
-Slot ini disiapkan sebagai placeholder sementara untuk cutscene, cerita penutup, dan credits ending final yang sedang dikerjakan oleh tim."
+Di kedalaman sunyi palung abisal, indikator vital kembali berdetak—dan sosok misterius di dalam kapsul perlahan membuka mata."
 horizontal_alignment = 1
 autowrap_mode = 3
 
@@ -226,7 +226,7 @@ theme_override_colors/font_color = Color(0.88, 1, 0.94, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.14, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 24
-text = "KEMBALI KE LOBBY"
+text = "RUANG UTAMA"
 horizontal_alignment = 1
 vertical_alignment = 1
 

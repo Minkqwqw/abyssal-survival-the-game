@@ -38,7 +38,7 @@ const MAX_ACTIVE_BOLTS: int = 26
 const MAX_ACTIVE_CLOUDS: int = 4
 
 @export_group("Boss Settings")
-@export var boss_title: String = "OCTA - GURITA RAKSASA ABISAL"
+@export var boss_title: String = "GURITA RAKSASA (???)"
 @export var max_health: int = 2300
 @export var speed: float = 130.0
 @export var keep_distance: float = 185.0

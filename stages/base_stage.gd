@@ -33,6 +33,9 @@ const VIEWBOX_BOTTOM: int = 829
 @export_group("Background Music Settings")
 @export var bgm_volume_db: float = -15.0
 
+@export_group("Story Options")
+@export var enable_optional_intercom_teasers: bool = true
+
 @export_group("UI Menus")
 @export var pause_menu_scene: PackedScene = preload("res://ui/pause_menu/pause_menu.tscn")
 @export var options_menu_scene: PackedScene = preload("res://ui/options_menu/options_menu.tscn")
@@ -60,6 +63,7 @@ const STAGE_CLEAR_UI_PATH: String = "res://ui/stage_clear/stage_clear.tscn"
 const BOSS_DROP_ITEM_SCENE: PackedScene = preload("res://stages/boss_drop_item.tscn")
 const STORY_EVENT_TRIGGER_SCENE: PackedScene = preload("res://stages/story_event_trigger.tscn")
 const DIALOGUE_BOX_SCENE: PackedScene = preload("res://prologue/dialogue_box.tscn")
+const EPILOG_CAPSULE_SCENE: PackedScene = preload("res://stages/epilog_capsule.tscn")
 const BOSS_1_PATH: String = "res://bosses/crab_boss/crab_boss.tscn"
 const BOSS_2_PATH: String = "res://bosses/jellyfish_boss/jellyfish_boss.tscn"
 const BOSS_3_PATH: String = "res://bosses/anglerfish_boss/anglerfish_boss.tscn"
@@ -611,6 +615,16 @@ func _spawn_boss() -> void:
 	if boss.has_signal("boss_died"):
 		boss.boss_died.connect(_on_boss_died)
 
+	# Lantai 5 Stage 3: Putar dialog kemunculan Final Boss (F5_BOSS_01..04) sebelum bertarung
+	if _get_active_level() == StageManager.TOTAL_LEVELS:
+		boss.set_physics_process(false)
+		var started_intro := _run_story_event("floor5_boss_intro", func():
+			if is_instance_valid(boss):
+				boss.set_physics_process(true)
+		)
+		if not started_intro and is_instance_valid(boss):
+			boss.set_physics_process(true)
+
 
 func _on_boss_died() -> void:
 	if is_instance_valid(SfxManager):
@@ -623,11 +637,13 @@ func _on_boss_died() -> void:
 	_active_boss = null
 	var active_level := _get_active_level()
 
-	# Lantai 5 Final Boss: Putar cutscene placeholder ending lalu transisi ke Victory / Credits / Main Menu
+	# Lantai 5 Final Boss: Redupkan BGM, putar Bad Ending (31 baris), lalu Epilog Kapsul Medis
 	if active_level >= StageManager.TOTAL_LEVELS:
-		if _run_story_event("floor5_ending", _on_floor5_ending_finished):
+		if is_instance_valid(BgmManager):
+			BgmManager.fade_volume(-26.0, 1.2)
+		if _run_story_event("floor5_ending", _start_floor5_epilog_sequence, true):
 			return
-		_unlock_exit_portal()
+		_start_floor5_epilog_sequence()
 		return
 
 	# Lantai 1-4 Boss: Spawn BossDropItem jika lore item lantai ini belum pernah diambil
@@ -650,8 +666,8 @@ func _on_boss_died() -> void:
 			_set_objective_text("Ambil item drop Boss [E] sebelum kembali ke Lobby!", "selected")
 			return
 
-	# Jika item sudah diambil sebelumnya (replay lantai): cek event kamera Lantai 4 lalu buka Exit Portal
-	if active_level == 4 and _run_story_event("floor4_camera_2", _unlock_exit_portal):
+	# Jika item sudah diambil sebelumnya (replay lantai): cek event interkom opsional Lantai 4 lalu buka Exit Portal
+	if active_level == 4 and enable_optional_intercom_teasers and _run_story_event("floor4_camera_2", _unlock_exit_portal):
 		return
 	_unlock_exit_portal()
 
@@ -675,9 +691,34 @@ func _on_boss_drop_collected(item_id: String, active_level: int) -> void:
 
 
 func _after_boss_drop_reaction(active_level: int) -> void:
-	if active_level == 4 and _run_story_event("floor4_camera_2", _unlock_exit_portal):
+	if active_level == 4 and enable_optional_intercom_teasers and _run_story_event("floor4_camera_2", _unlock_exit_portal):
 		return
 	_unlock_exit_portal()
+
+
+func _start_floor5_epilog_sequence() -> void:
+	if exit_portal:
+		exit_portal.visible = false
+		if exit_portal.has_method("set_exit_unlocked"):
+			exit_portal.set_exit_unlocked(false)
+
+	var capsule: Area2D = EPILOG_CAPSULE_SCENE.instantiate() as Area2D if EPILOG_CAPSULE_SCENE else null
+	if capsule:
+		capsule.global_position = Vector2(0.0, -210.0)
+		if capsule.has_signal("epilog_completed"):
+			capsule.connect("epilog_completed", _on_floor5_ending_finished, CONNECT_ONE_SHOT)
+		add_child(capsule)
+	else:
+		_on_floor5_ending_finished()
+		return
+
+	var epilog_lines: Array[Dictionary] = LoreDatabase.get_event_dialogue("epilog_monologue") if is_instance_valid(LoreDatabase) else []
+	if not epilog_lines.is_empty():
+		_play_inline_dialogue(epilog_lines, func():
+			_set_objective_text("Dekati Kapsul Medis & tekan [E] Masukkan Obat", "selected")
+		)
+	else:
+		_set_objective_text("Dekati Kapsul Medis & tekan [E] Masukkan Obat", "selected")
 
 
 func _play_inline_dialogue(lines: Array[Dictionary], on_finished: Callable = Callable()) -> void:
@@ -726,8 +767,10 @@ func _schedule_stage_intro_story_event(active_level: int) -> void:
 	var event_id := ""
 	if active_level == 2:
 		event_id = "floor2_intro"
-	elif active_level == 3:
+	elif active_level == 3 and enable_optional_intercom_teasers:
 		event_id = "floor3_camera_1"
+	elif active_level == 4:
+		event_id = "floor4_intro"
 	elif active_level == 5:
 		event_id = "floor5_intro"
 	if event_id.is_empty():
@@ -742,17 +785,17 @@ func _schedule_stage_intro_story_event(active_level: int) -> void:
 	)
 
 
-func _run_story_event(event_id: String, on_finished: Callable = Callable()) -> bool:
+func _run_story_event(event_id: String, on_finished: Callable = Callable(), force_play: bool = false) -> bool:
 	if event_id.is_empty() or STORY_EVENT_TRIGGER_SCENE == null:
 		return false
-	if is_instance_valid(LobbyProgressState) and LobbyProgressState.has_triggered_event(event_id):
+	if not force_play and is_instance_valid(LobbyProgressState) and LobbyProgressState.has_triggered_event(event_id):
 		return false
 
 	var trigger: Area2D = STORY_EVENT_TRIGGER_SCENE.instantiate() as Area2D
 	if trigger == null:
 		return false
 	trigger.set("event_id", event_id)
-	trigger.set("trigger_once", true)
+	trigger.set("trigger_once", not force_play)
 	trigger.set("auto_trigger_on_enter", false)
 	add_child(trigger)
 

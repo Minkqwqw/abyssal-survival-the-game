@@ -140,20 +140,67 @@
       "id": "record_03",
       "floor": 3,
       "boss_name": "Angler Fish",
-      "title": "Collar Menyala & Rekaman 03",
-      "short_clue": "[PLACEHOLDER] Sinyal terminal ruang kontrol: formula pemulihan belum cukup, data dipindah ke fasilitas utama.",
+      "title": "Research Collar & Rekaman 03",
+      "short_clue": "Kalung subjek ketiga yang masih menyala beserta catatan dan rekaman eksperimen bioluminesensi.",
       "next_floor": 4,
       "accent_color": "#b86cff",
+      "pickup_dialogue": [
+        {
+          "line_id": "F3_PICK_01",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Subjek ketiga... Jadi semua catatan itu tentang makhluk ini."
+        }
+      ],
       "finn_dialogue": [
         {
-          "speaker": "Finn",
-          "portrait": "finn_surprised",
-          "text": "[PLACEHOLDER: Lore Lantai 3 — Rekaman Subjek 03 & Terminal] Suara kamera tadi berasal dari petinggi fasilitas utama. Daftar subjek terkunci — mungkin Octa ada di sana."
+          "line_id": "F3_NOTE_01",
+          "speaker": "CATATAN",
+          "portrait": "note",
+          "text": "CATATAN EKSPERIMEN: SUBJEK 03 — Subjek menunjukkan perubahan struktur tubuh dan peningkatan kemampuan bioluminesensi secara signifikan. Perilaku agresif semakin sulit dikendalikan."
         },
         {
+          "line_id": "F3_LOG_01",
+          "speaker": "REKAMAN",
+          "portrait": "record",
+          "text": "REKAMAN PENELITIAN: SUBJEK 03"
+        },
+        {
+          "line_id": "F3_LOG_02",
+          "speaker": "REKAMAN",
+          "portrait": "record",
+          "text": "Pengujian pada subjek ketiga menunjukkan peningkatan kemampuan adaptasi terhadap lingkungan ekstrem."
+        },
+        {
+          "line_id": "F3_LOG_03",
+          "speaker": "REKAMAN",
+          "portrait": "record",
+          "text": "Namun, perubahan fisik tidak dapat dipertahankan dalam kondisi stabil. Kerusakan jaringan terus meningkat setelah proses pengujian."
+        },
+        {
+          "line_id": "F3_LOG_04",
+          "speaker": "REKAMAN",
+          "portrait": "record",
+          "text": "Hasil penelitian belum memenuhi kebutuhan formula pemulihan. Seluruh data yang masih dapat digunakan akan dipindahkan menuju fasilitas utama."
+        },
+        {
+          "line_id": "F3_LOOP_01",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Formula pemulihan...? Mereka terus membicarakan pemulihan. Apa sebenarnya yang ingin mereka sembuhkan?"
+        },
+        {
+          "line_id": "F3_LOOP_02",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Mungkin Octa ada di sana."
+        },
+        {
+          "line_id": "F3_LOOP_03",
+          "is_draft": true,
           "speaker": "Finn",
-          "portrait": "finn_cheerful",
-          "text": "[PLACEHOLDER: Unlock Lantai 4] Akses menuju Lantai 4: Biohazard Dump sekarang terbuka!"
+          "portrait": "finn_normal",
+          "text": "Data ini menyebutkan lantai bawah dipenuhi limbah beracun (Biohazard Dump). Makhluk berikutnya bisa berjalan di dasar laut dengan siripnya—jaga jarak dan jangan terkena cairan hijau yang mengikis."
         }
       ]
     },
@@ -161,20 +208,79 @@
       "id": "tag_04",
       "floor": 4,
       "boss_name": "Hiu Berjalan",
-      "title": "Lab Tracking Tag ID 04 & Log Final",
-      "short_clue": "[PLACEHOLDER] Seluruh pengujian dihentikan. Subjek terakhir dipindah ke fasilitas utama.",
+      "title": "Lab Tracking Tag 04 & Rekaman 04",
+      "short_clue": "Penanda pelacak laboratorium ID 04 yang masih aktif beserta rekaman penghentian eksperimen menuju pengujian terakhir.",
       "next_floor": 5,
       "accent_color": "#5cf268",
+      "pickup_dialogue": [
+        {
+          "line_id": "F4_PICK_01",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Kalung itu masih aktif..."
+        }
+      ],
       "finn_dialogue": [
         {
-          "speaker": "Finn",
-          "portrait": "finn_surprised",
-          "text": "[PLACEHOLDER: Lore Lantai 4 — Tracking Tag 04 & Log Final] 'Pengujian terakhir' sudah aktif dan waktu kita menipis. Ini jalan terakhir menuju fasilitas utama!"
+          "line_id": "F4_TAG_01",
+          "speaker": "LAB TRACKING TAG",
+          "portrait": "tag",
+          "text": "Subject ID: 04 / Status: Experiment Failed / Transfer Origin: Research Facility 04"
         },
         {
+          "line_id": "F4_LOG_01",
+          "speaker": "REKAMAN",
+          "portrait": "record",
+          "text": "REKAMAN PENELITIAN: SUBJEK 04"
+        },
+        {
+          "line_id": "F4_LOG_02",
+          "speaker": "REKAMAN",
+          "portrait": "record",
+          "text": "Pengujian pada subjek keempat menunjukkan perubahan struktur tubuh yang signifikan."
+        },
+        {
+          "line_id": "F4_LOG_03",
+          "speaker": "REKAMAN",
+          "portrait": "record",
+          "text": "Kemampuan adaptasi subjek meningkat setelah pemberian senyawa eksperimental. Namun, perubahan tersebut menyebabkan kerusakan jaringan yang tidak dapat dikendalikan."
+        },
+        {
+          "line_id": "F4_LOG_04",
+          "speaker": "REKAMAN",
+          "portrait": "record",
+          "text": "Formula yang digunakan belum mampu mempertahankan kestabilan sel. Pengujian lanjutan dihentikan."
+        },
+        {
+          "line_id": "F4_LOG_05",
+          "speaker": "REKAMAN",
+          "portrait": "record",
+          "text": "Waktu kita semakin sedikit. Seluruh sumber daya penelitian harus dipusatkan pada pengujian terakhir."
+        },
+        {
+          "line_id": "F4_SYS_01",
+          "speaker": "SISTEM",
+          "portrait": "system",
+          "text": "PEMBERITAHUAN SISTEM: Seluruh pengujian dihentikan. Pemindahan subjek terakhir menuju fasilitas utama telah selesai. Status pengujian utama: Berlangsung."
+        },
+        {
+          "line_id": "F4_LOOP_01",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Subjek terakhir...? Siapa yang mereka bawa ke sana?"
+        },
+        {
+          "line_id": "F4_LOOP_02",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Mereka sudah mengorbankan begitu banyak makhluk. Tapi kenapa mereka masih melanjutkannya?"
+        },
+        {
+          "line_id": "F4_LOOP_03",
+          "is_draft": true,
           "speaker": "Finn",
           "portrait": "finn_normal",
-          "text": "[PLACEHOLDER: Unlock Lantai 5] Aku sudah membuka akses Lantai 5: Breached Abyssal Core. Bersiaplah sebaik mungkin sebelum turun, Opus."
+          "text": "Kalau semua data dipindahkan ke fasilitas utama (Breached Abyssal Core), berarti tidak ada tempat lain lagi. Bersiaplah sebaik mungkin sebelum turun, Opus."
         }
       ]
     }

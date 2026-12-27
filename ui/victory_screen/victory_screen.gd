@@ -1,14 +1,10 @@
 extends Control
 
 # ============================================================
-# VICTORY / ENDING SCREEN (PLACEHOLDER)
+# ENDING / EPILOG SUMMARY SCREEN
 # ============================================================
 # Dipanggil otomatis oleh StageManager.open_victory_screen()
-# setelah pemain menamatkan Level 5 - Stage 3 dan keluar lewat Exit Portal.
-#
-# TODO (Tim):
-# - Ganti isi EndingPlaceholderBox dengan ilustrasi / cutscene / dialog ending final
-# - Tambahkan musik kemenangan khusus di node VictoryBGM jika sudah tersedia
+# setelah Bad Ending & Cutscene Epilog Kapsul Medis selesai.
 # ============================================================
 
 @onready var bg_secondary: TextureRect = $BgSecondary
@@ -26,7 +22,7 @@ func _ready() -> void:
 	get_tree().paused = false
 	var victory_bgm := get_node_or_null("VictoryBGM") as AudioStreamPlayer
 	if victory_bgm and is_instance_valid(BgmManager):
-		BgmManager.play_from_node(victory_bgm)
+		BgmManager.play_bgm(victory_bgm.stream, -20.0)
 	_apply_bg_theme()
 	_refresh_summary()
 
@@ -113,6 +109,8 @@ func _on_lobby_pressed() -> void:
 	if _transitioning:
 		return
 	_transitioning = true
+	if is_instance_valid(BgmManager) and BgmManager.has_method("set_ambience_enabled"):
+		BgmManager.set_ambience_enabled(true)
 	await _fade_out()
 	if is_instance_valid(StageManager):
 		StageManager.return_to_lobby()
@@ -124,6 +122,8 @@ func _on_main_menu_pressed() -> void:
 	if _transitioning:
 		return
 	_transitioning = true
+	if is_instance_valid(BgmManager) and BgmManager.has_method("set_ambience_enabled"):
+		BgmManager.set_ambience_enabled(true)
 	await _fade_out()
 	if is_instance_valid(StageManager):
 		StageManager.open_main_menu()

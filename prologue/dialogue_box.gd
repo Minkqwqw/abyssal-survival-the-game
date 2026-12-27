@@ -34,7 +34,6 @@ const SPEAKER_COLORS: Dictionary = {
 	"Sistem": Color(0.45, 0.96, 0.62, 1.0),
 	"???": Color(1.0, 0.38, 0.48, 1.0),
 	"Gurita Raksasa (???)": Color(0.92, 0.34, 0.66, 1.0),
-	"Dr. Nereus": Color(1.0, 0.38, 0.48, 1.0),
 	"Octa": Color(0.84, 0.56, 1.0, 1.0),
 }
 
@@ -173,7 +172,7 @@ func _show_line(index: int) -> void:
 		_portrait_rect.texture = _opus_portrait
 	elif PORTRAIT_PATHS.has(portrait_key) and ResourceLoader.exists(String(PORTRAIT_PATHS[portrait_key])):
 		_portrait_rect.texture = load(String(PORTRAIT_PATHS[portrait_key])) as Texture2D
-	elif portrait_key in ["nereus", "mystery", "system", "record", "note", "tag", "octa", "boss_unknown"]:
+	elif portrait_key in ["mystery", "system", "record", "note", "tag", "octa", "boss_unknown"]:
 		_portrait_rect.texture = _get_procedural_portrait(portrait_key, accent)
 	else:
 		_portrait_rect.texture = _opus_portrait
@@ -194,7 +193,7 @@ func _get_procedural_portrait(key: String, accent: Color) -> Texture2D:
 	for y in range(64):
 		for x in range(64):
 			var dist := Vector2(x, y).distance_to(center)
-			if key == "nereus" or key == "mystery":
+			if key == "mystery":
 				if dist <= 18.0 and dist >= 13.0:
 					img.set_pixel(x, y, accent)
 				elif dist <= 7.0:
@@ -216,11 +215,21 @@ func _get_procedural_portrait(key: String, accent: Color) -> Texture2D:
 				var is_line := (x >= 22 and x <= 42 and y >= 20 and y <= 44 and (y % 6 == 0))
 				if is_edge or is_line:
 					img.set_pixel(x, y, accent)
-			elif key == "octa" or key == "boss_unknown":
-				if dist <= 16.0:
-					img.set_pixel(x, y, accent)
-				elif y > 36 and y < 56 and (absi(x - 22) <= 2 or absi(x - 32) <= 2 or absi(x - 42) <= 2):
-					img.set_pixel(x, y, accent.darkened(0.2))
+			elif key == "boss_unknown":
+				if dist <= 17.0:
+					img.set_pixel(x, y, accent.darkened(0.32))
+				elif y > 36 and y < 56 and (absi(x - 20) <= 2 or absi(x - 32) <= 2 or absi(x - 44) <= 2):
+					img.set_pixel(x, y, accent.darkened(0.45))
+				if (absi(x - 26) <= 1 or absi(x - 38) <= 1) and absi(y - 30) <= 1:
+					img.set_pixel(x, y, Color(1.0, 0.35, 0.62, 1.0))
+			elif key == "octa":
+				var soft_col := Color(0.95, 0.66, 0.94, 1.0)
+				if dist <= 15.0:
+					img.set_pixel(x, y, soft_col)
+				elif y > 36 and y < 54 and (absi(x - 23) <= 2 or absi(x - 32) <= 2 or absi(x - 41) <= 2):
+					img.set_pixel(x, y, soft_col.darkened(0.15))
+				if (absi(x - 27) <= 1 or absi(x - 37) <= 1) and absi(y - 31) <= 1:
+					img.set_pixel(x, y, Color(0.16, 0.08, 0.24, 1.0))
 	var tex := ImageTexture.create_from_image(img)
 	_procedural_portraits[key] = tex
 	return tex

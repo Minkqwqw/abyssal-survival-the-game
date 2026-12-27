@@ -52,8 +52,6 @@ func trigger_event(override_event_id: String = "") -> bool:
 	if is_instance_valid(SfxManager):
 		if eid.contains("camera") or eid.contains("comms"):
 			SfxManager.play("cctv_static", -9.0, 0.96, 1.04)
-		elif eid == "floor5_ending":
-			SfxManager.play("alarm_siren", -10.0, 0.96, 1.02)
 		elif eid == "floor5_intro" or eid.contains("terminal"):
 			SfxManager.play("terminal_beep", -9.0, 0.98, 1.04)
 
