@@ -890,6 +890,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if _phase != Phase.STEP_6_ESCAPE_QTE and _phase != Phase.STEP_9A_RESCUE_QTE and _phase != Phase.STEP_9B_DIALOGUE_FINN:
 			_active_pause_menu = PAUSE_MENU_SCENE.instantiate()
+			_active_pause_menu.set("in_tutorial", true)
 			add_child(_active_pause_menu)
 			get_viewport().set_input_as_handled()
 

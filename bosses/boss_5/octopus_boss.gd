@@ -592,7 +592,9 @@ func _execute_basic_attack() -> void:
 
 	# Semburan Ink Bolts ke arah player (Fase 1: 3 arah, Fase 2: 5 arah kipas tajam)
 	var base_ang := dir.angle()
-	var offsets: Array[float] = [-24.0, -12.0, 0.0, 12.0, 24.0] if phase == 2 else [-16.0, 0.0, 16.0]
+	var offsets: Array[float] = [-24.0, -12.0, 0.0, 12.0, 24.0]
+	if phase != 2:
+		offsets = [-16.0, 0.0, 16.0]
 	for deg: float in offsets:
 		_spawn_ink_bolt(base_ang + deg_to_rad(deg), bolt_speed * (1.12 if phase == 2 else 1.0), bolt_damage, 13.0, 0.0)
 

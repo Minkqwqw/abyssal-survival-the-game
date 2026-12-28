@@ -22,6 +22,8 @@ const PORTRAIT_PATHS: Dictionary = {
 	"octa_tearful": "res://assets/sprites/npcs/portraits/octa_tearful.png",
 	"octa_happy": "res://assets/sprites/npcs/portraits/octa_happy.png",
 	"octa_determined": "res://assets/sprites/npcs/portraits/octa_determined.png",
+	"octa_monster": "res://assets/sprites/npcs/portraits/octa_monster.png",
+	"boss_unknown": "res://assets/sprites/npcs/portraits/octa_monster.png",
 	"finn_normal": "res://assets/sprites/npcs/portraits/finn_normal.png",
 	"finn_relieved": "res://assets/sprites/npcs/portraits/finn_relieved.png",
 	"finn_surprised": "res://assets/sprites/npcs/portraits/finn_surprised.png",
@@ -95,6 +97,7 @@ var _panel_shake_time: float = 0.0
 var _panel_shake_strength: float = 0.0
 
 var _flash_rect: ColorRect
+var _debris_overlay: Control
 var _choices_box: VBoxContainer
 var _panel: PanelContainer
 var _portrait_frame: PanelContainer
@@ -114,6 +117,73 @@ func _ready() -> void:
 	visible = false
 
 
+class DialogueDebrisFX extends Control:
+	const RUBBLE_PATHS: Array[String] = [
+		"res://assets/sprites/props/lab_rubble_1.png",
+		"res://assets/sprites/props/lab_rubble_2.png",
+		"res://assets/sprites/props/lab_rubble_3.png",
+	]
+	var _rubble_texs: Array[Texture2D] = []
+	var _pieces: Array[Dictionary] = []
+
+	func _ready() -> void:
+		set_anchors_preset(Control.PRESET_FULL_RECT)
+		mouse_filter = Control.MOUSE_FILTER_IGNORE
+		for p in RUBBLE_PATHS:
+			if ResourceLoader.exists(p):
+				var t := load(p) as Texture2D
+				if t:
+					_rubble_texs.append(t)
+
+	func spawn_burst(count: int = 12) -> void:
+		var vp := get_viewport_rect().size
+		if vp.x < 100.0:
+			vp = Vector2(1280.0, 720.0)
+		var chunk_count := mini(count, 14)
+		for i in range(chunk_count):
+			var tex: Texture2D = _rubble_texs[i % _rubble_texs.size()] if not _rubble_texs.is_empty() else null
+			_pieces.append({
+				"pos": Vector2(randf_range(60.0, vp.x - 60.0), randf_range(-240.0, -30.0)),
+				"vx": randf_range(-75.0, 75.0),
+				"vy": randf_range(360.0, 680.0),
+				"scale": randf_range(0.32, 0.72),
+				"rot": randf_range(0.0, TAU),
+				"vrot": randf_range(-5.5, 5.5),
+				"tex": tex,
+			})
+		set_process(true)
+
+	func _process(delta: float) -> void:
+		var vp_h := get_viewport_rect().size.y + 120.0
+		for i in range(_pieces.size() - 1, -1, -1):
+			var p: Dictionary = _pieces[i]
+			var pos: Vector2 = p["pos"]
+			pos.x += float(p["vx"]) * delta
+			pos.y += float(p["vy"]) * delta
+			p["vy"] = float(p["vy"]) + 980.0 * delta
+			p["rot"] = float(p["rot"]) + float(p["vrot"]) * delta
+			if pos.y > vp_h:
+				_pieces.remove_at(i)
+			else:
+				p["pos"] = pos
+		if _pieces.is_empty():
+			set_process(false)
+		queue_redraw()
+
+	func _draw() -> void:
+		for p in _pieces:
+			var pos: Vector2 = p["pos"]
+			var scl: float = float(p["scale"])
+			var tex: Texture2D = p["tex"]
+			draw_set_transform(pos, float(p["rot"]), Vector2(scl, scl))
+			if tex:
+				var sz := tex.get_size()
+				draw_texture_rect(tex, Rect2(-sz * 0.5, sz), false, Color(0.82, 0.86, 0.92, 0.94))
+			else:
+				draw_rect(Rect2(-14.0, -10.0, 28.0, 20.0), Color(0.28, 0.34, 0.40, 0.92), true)
+			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+
 func _build_ui() -> void:
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -124,6 +194,9 @@ func _build_ui() -> void:
 	_flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_flash_rect.color = Color(1.0, 0.2, 0.2, 0.0)
 	root.add_child(_flash_rect)
+
+	_debris_overlay = DialogueDebrisFX.new()
+	root.add_child(_debris_overlay)
 
 	_choices_box = VBoxContainer.new()
 	_choices_box.anchor_left = 0.5
@@ -168,15 +241,7 @@ func _build_ui() -> void:
 	_portrait_frame = PanelContainer.new()
 	_portrait_frame.custom_minimum_size = Vector2(182, 182)
 	_portrait_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	var psb := StyleBoxFlat.new()
-	psb.bg_color = Color(0.06, 0.14, 0.22, 0.96)
-	psb.border_color = Color(0.45, 0.94, 1.0, 0.95)
-	psb.set_border_width_all(3)
-	psb.set_corner_radius_all(12)
-	psb.content_margin_left = 6
-	psb.content_margin_right = 6
-	psb.content_margin_top = 6
-	psb.content_margin_bottom = 6
+	var psb := StyleBoxEmpty.new()
 	_portrait_frame.add_theme_stylebox_override("panel", psb)
 	hbox.add_child(_portrait_frame)
 
@@ -240,9 +305,6 @@ func _show_line(index: int) -> void:
 	_name_lbl.text = speaker
 	_name_lbl.add_theme_color_override("font_color", accent)
 
-	var psb := _portrait_frame.get_theme_stylebox("panel") as StyleBoxFlat
-	if psb:
-		psb.border_color = accent
 	var bsb := _panel.get_theme_stylebox("panel") as StyleBoxFlat
 	if bsb:
 		bsb.border_color = accent
@@ -280,12 +342,17 @@ func _apply_line_fx(line: Dictionary) -> void:
 		SfxManager.play(sfx_name, -8.0, 0.96, 1.04)
 
 	var shake_val: Variant = line.get("shake", false)
+	var shake_num := 0.0
 	if shake_val is bool and shake_val:
-		_trigger_shake(8.0)
+		shake_num = 8.0
+		_trigger_shake(shake_num)
 	elif shake_val is float or shake_val is int:
-		var s := float(shake_val)
-		if s > 0.0:
-			_trigger_shake(s)
+		shake_num = float(shake_val)
+		if shake_num > 0.0:
+			_trigger_shake(shake_num)
+
+	if (sfx_name == "explosion" or shake_num >= 8.0) and _debris_overlay and _debris_overlay.has_method("spawn_burst"):
+		_debris_overlay.call("spawn_burst", 28)
 
 	var flash_kind := String(line.get("flash", ""))
 	if not flash_kind.is_empty() and _flash_rect:

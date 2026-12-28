@@ -85,6 +85,7 @@ var _player_inside: bool = false
 var _player_near_door: bool = false
 var _door_anim_open: bool = false
 var _door_open_progress: float = 0.0
+var _cutscene_door_override: bool = false
 var _triggered: bool = false
 var _door_tween: Tween = null
 var _pulse_time: float = 0.0
@@ -246,6 +247,10 @@ func _physics_process(delta: float) -> void:
 		prompt_label.offset_top = _prompt_base_y + bob
 		prompt_label.offset_bottom = _prompt_base_y + 34.0 + bob
 
+	if _cutscene_door_override:
+		queue_redraw()
+		return
+
 	if not unlocked:
 		if _door_anim_open or _player_near_door:
 			_player_near_door = false
@@ -320,6 +325,17 @@ func _is_final_stage_exit() -> bool:
 		and target_stage_id >= StageManager.TOTAL_STAGES
 		and StageManager.current_level_id >= StageManager.TOTAL_LEVELS
 	)
+
+
+func set_cutscene_door_open(open_state: bool) -> void:
+	_cutscene_door_override = open_state
+	_door_anim_open = open_state
+	if _door_tween and _door_tween.is_running():
+		_door_tween.kill()
+	var target_open := 1.0 if open_state else 0.0
+	_door_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_door_tween.tween_property(self, "_door_open_progress", target_open, door_open_duration)
+	queue_redraw()
 
 
 func _animate_door(open_state: bool) -> void:

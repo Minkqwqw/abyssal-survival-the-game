@@ -80,6 +80,7 @@ var _active_boss: Node2D = null
 var _boss_last_pos: Vector2 = Vector2(0.0, -140.0)
 var _boss_bark_stage: int = 0
 var _bark_layer: CanvasLayer = null
+var _cutscene_cam: Camera2D = null
 var _f5_executed_boss: Node2D = null
 var _f5_epilog_items_collected: int = 0
 var _trigger_neck_x: float = 96.0
@@ -785,16 +786,17 @@ func _create_nereus_cutscene_actor(pos: Vector2) -> Node2D:
 		if sheet:
 			var sf := SpriteFrames.new()
 			sf.add_animation(&"idle")
-			sf.set_animation_speed(&"idle", 5.0)
+			sf.set_animation_speed(&"idle", 6.5)
 			sf.set_animation_loop(&"idle", true)
-			for i in range(4):
+			var frame_count := maxi(1, int(sheet.get_width() / 256))
+			for i in range(frame_count):
 				var at := AtlasTexture.new()
 				at.atlas = sheet
 				at.region = Rect2(i * 256, 0, 256, 256)
 				sf.add_frame(&"idle", at)
 			var anim_spr := AnimatedSprite2D.new()
 			anim_spr.sprite_frames = sf
-			anim_spr.scale = Vector2(0.46, 0.46)
+			anim_spr.scale = Vector2(0.64, 0.64)
 			anim_spr.play(&"idle")
 			actor.add_child(anim_spr)
 	elif ResourceLoader.exists(NEREUS_FALLBACK_PATH):
@@ -802,13 +804,13 @@ func _create_nereus_cutscene_actor(pos: Vector2) -> Node2D:
 		if tex:
 			var spr := Sprite2D.new()
 			spr.texture = tex
-			spr.scale = Vector2(0.40, 0.40)
+			spr.scale = Vector2(0.58, 0.58)
 			actor.add_child(spr)
 
 	var name_lbl := Label.new()
 	name_lbl.text = "Dr. Nereus"
 	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	name_lbl.position = Vector2(-70.0, -76.0)
+	name_lbl.position = Vector2(-70.0, -104.0)
 	name_lbl.size = Vector2(140.0, 24.0)
 	name_lbl.add_theme_font_size_override("font_size", 16)
 	name_lbl.add_theme_color_override("font_color", Color(0.96, 0.42, 0.48, 0.96))
@@ -818,27 +820,53 @@ func _create_nereus_cutscene_actor(pos: Vector2) -> Node2D:
 	return actor
 
 
-func _pan_camera_to_pos(target_world_pos: Vector2, duration: float = 0.9) -> void:
+func _pan_camera_to_pos(target_world_pos: Vector2, duration: float = 1.05, zoom_mult: float = 1.45) -> void:
 	if player == null or not is_instance_valid(player):
 		return
-	var cam := player.get_node_or_null("Camera2D") as Camera2D
-	if cam == null:
+	var player_cam := player.get_node_or_null("Camera2D") as Camera2D
+	if player_cam == null:
 		return
-	var desired_offset := target_world_pos - player.global_position
-	var tw := create_tween()
-	tw.tween_property(cam, "offset", desired_offset, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+
+	if _cutscene_cam == null or not is_instance_valid(_cutscene_cam):
+		_cutscene_cam = Camera2D.new()
+		_cutscene_cam.name = "CutsceneCamera2D"
+		_cutscene_cam.limit_left = player_cam.limit_left
+		_cutscene_cam.limit_right = player_cam.limit_right
+		_cutscene_cam.limit_top = player_cam.limit_top
+		_cutscene_cam.limit_bottom = player_cam.limit_bottom
+		_cutscene_cam.limit_smoothed = true
+		_cutscene_cam.position_smoothing_enabled = false
+		_cutscene_cam.global_position = player_cam.get_screen_center_position()
+		_cutscene_cam.zoom = player_cam.zoom
+		add_child(_cutscene_cam)
+		_cutscene_cam.make_current()
+
+	var target_zoom := player_cam.zoom * clampf(zoom_mult, 1.0, 2.0)
+	var tw := create_tween().set_parallel(true)
+	tw.tween_property(_cutscene_cam, "global_position", target_world_pos, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(_cutscene_cam, "zoom", target_zoom, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 	await tw.finished
 
 
-func _restore_camera_to_player(duration: float = 0.8) -> void:
+func _restore_camera_to_player(duration: float = 0.85) -> void:
 	if player == null or not is_instance_valid(player):
 		return
-	var cam := player.get_node_or_null("Camera2D") as Camera2D
-	if cam == null:
-		return
-	var tw := create_tween()
-	tw.tween_property(cam, "offset", Vector2.ZERO, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	await tw.finished
+	var player_cam := player.get_node_or_null("Camera2D") as Camera2D
+	if _cutscene_cam and is_instance_valid(_cutscene_cam):
+		var target_pos := player.global_position
+		var target_zoom := player_cam.zoom if player_cam else Vector2.ONE
+		var tw := create_tween().set_parallel(true)
+		tw.tween_property(_cutscene_cam, "global_position", target_pos, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+		tw.tween_property(_cutscene_cam, "zoom", target_zoom, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+		await tw.finished
+		if player_cam and is_instance_valid(player_cam):
+			player_cam.make_current()
+		if is_instance_valid(_cutscene_cam):
+			_cutscene_cam.queue_free()
+		_cutscene_cam = null
+	elif player_cam:
+		player_cam.offset = Vector2.ZERO
+		player_cam.make_current()
 
 
 func _play_dialogue_await(lines: Array[Dictionary]) -> void:
@@ -873,8 +901,8 @@ func _play_floor5_stage1_nereus_intro() -> void:
 	var stand_pos: Vector2 = door_pos + Vector2(0.0, 140.0)
 	var nereus := _create_nereus_cutscene_actor(stand_pos)
 
-	# Fokus kamera ke Dr. Nereus sebentar
-	await _pan_camera_to_pos(stand_pos, 1.0)
+	# Fokus kamera (zoom sinematik ala film) ke Dr. Nereus sambil tetap dalam batas map
+	await _pan_camera_to_pos(stand_pos, 1.1, 1.48)
 	if not is_inside_tree():
 		return
 	await get_tree().create_timer(0.45).timeout
@@ -886,20 +914,30 @@ func _play_floor5_stage1_nereus_intro() -> void:
 	if not is_inside_tree():
 		return
 
-	# Dr. Nereus bergerak masuk ke pintu utara
+	# Dr. Nereus membuka pintu utara, berjalan masuk, lalu pintu tertutup kembali
 	if is_instance_valid(nereus):
 		if is_instance_valid(SfxManager):
 			SfxManager.play("terminal_beep", -9.0, 0.96, 1.04)
+		if exit_portal and exit_portal.has_method("set_cutscene_door_open"):
+			exit_portal.call("set_cutscene_door_open", true)
+			await get_tree().create_timer(0.46).timeout
+			if not is_inside_tree():
+				return
 		var tw_exit := create_tween().set_parallel(true)
-		tw_exit.tween_property(nereus, "global_position", door_pos, 0.95).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-		tw_exit.tween_property(nereus, "modulate:a", 0.0, 0.85).set_delay(0.15)
+		tw_exit.tween_property(nereus, "global_position", door_pos, 0.90).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		tw_exit.tween_property(nereus, "modulate:a", 0.0, 0.72).set_delay(0.18)
+		if _cutscene_cam and is_instance_valid(_cutscene_cam):
+			tw_exit.tween_property(_cutscene_cam, "global_position", door_pos + Vector2(0.0, 80.0), 0.90).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 		await tw_exit.finished
 		if is_instance_valid(nereus):
 			nereus.queue_free()
+		if exit_portal and exit_portal.has_method("set_cutscene_door_open"):
+			exit_portal.call("set_cutscene_door_open", false)
+			await get_tree().create_timer(0.46).timeout
 
 	if not is_inside_tree():
 		return
-	await _restore_camera_to_player(0.85)
+	await _restore_camera_to_player(0.9)
 	if not is_inside_tree():
 		return
 
@@ -940,7 +978,7 @@ func _play_floor5_ending_with_nereus() -> void:
 		if not is_inside_tree():
 			return
 
-	# 2) Dr. Nereus keluar dari pintu utara
+	# 2) Pintu utara terbuka -> Dr. Nereus keluar -> pintu tertutup
 	var door_pos: Vector2 = exit_portal.global_position if exit_portal else Vector2(0.0, -534.6)
 	var stand_pos: Vector2 = door_pos + Vector2(0.0, 150.0)
 	var nereus: Node2D = null
@@ -950,6 +988,11 @@ func _play_floor5_ending_with_nereus() -> void:
 			return
 		if is_instance_valid(SfxManager):
 			SfxManager.play("terminal_beep", -9.0, 0.96, 1.04)
+		if exit_portal and exit_portal.has_method("set_cutscene_door_open"):
+			exit_portal.call("set_cutscene_door_open", true)
+			await get_tree().create_timer(0.46).timeout
+			if not is_inside_tree():
+				return
 		nereus = _create_nereus_cutscene_actor(door_pos)
 		nereus.modulate.a = 0.0
 		var tw_enter := create_tween().set_parallel(true)
@@ -958,7 +1001,9 @@ func _play_floor5_ending_with_nereus() -> void:
 		await tw_enter.finished
 		if not is_inside_tree():
 			return
-		await get_tree().create_timer(0.3).timeout
+		if exit_portal and exit_portal.has_method("set_cutscene_door_open"):
+			exit_portal.call("set_cutscene_door_open", false)
+		await get_tree().create_timer(0.35).timeout
 		if not is_inside_tree():
 			return
 
@@ -967,22 +1012,36 @@ func _play_floor5_ending_with_nereus() -> void:
 		if not is_inside_tree():
 			return
 
-		# 4) Setelah selesai dialog, Dr. Nereus masuk kembali ke pintu utara
+		# 4) Setelah selesai dialog, pintu terbuka -> Dr. Nereus masuk kembali -> pintu tertutup
 		if is_instance_valid(nereus):
 			if is_instance_valid(SfxManager):
 				SfxManager.play("terminal_beep", -9.0, 0.96, 1.04)
+			if exit_portal and exit_portal.has_method("set_cutscene_door_open"):
+				exit_portal.call("set_cutscene_door_open", true)
+				await get_tree().create_timer(0.46).timeout
+				if not is_inside_tree():
+					return
 			var tw_leave := create_tween().set_parallel(true)
-			tw_leave.tween_property(nereus, "global_position", door_pos, 0.95).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-			tw_leave.tween_property(nereus, "modulate:a", 0.0, 0.85).set_delay(0.15)
+			tw_leave.tween_property(nereus, "global_position", door_pos, 0.90).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+			tw_leave.tween_property(nereus, "modulate:a", 0.0, 0.72).set_delay(0.18)
 			await tw_leave.finished
 			if is_instance_valid(nereus):
 				nereus.queue_free()
+			if exit_portal and exit_portal.has_method("set_cutscene_door_open"):
+				exit_portal.call("set_cutscene_door_open", false)
+				await get_tree().create_timer(0.46).timeout
 
 		if not is_inside_tree():
 			return
 		await _restore_camera_to_player(0.8)
 		if not is_inside_tree():
 			return
+
+	if player and is_instance_valid(player):
+		if player.has_method("set_cutscene_lock"):
+			player.set_cutscene_lock(false)
+		elif "can_move" in player:
+			player.can_move = true
 
 	if is_instance_valid(LobbyProgressState):
 		LobbyProgressState.mark_event_triggered("floor5_ending")
@@ -991,8 +1050,13 @@ func _play_floor5_ending_with_nereus() -> void:
 
 
 func _spawn_floor5_epilog_drops() -> void:
-	if player and is_instance_valid(player) and player.has_method("set_cutscene_lock"):
-		player.set_cutscene_lock(false)
+	if player and is_instance_valid(player):
+		if player.has_method("set_cutscene_lock"):
+			player.set_cutscene_lock(false)
+			while "_cutscene_lock_count" in player and int(player.get("_cutscene_lock_count")) > 0:
+				player.set_cutscene_lock(false)
+		if "can_move" in player:
+			player.can_move = true
 	if _f5_executed_boss and is_instance_valid(_f5_executed_boss) and _f5_executed_boss.has_method("finish_final_fade"):
 		_f5_executed_boss.call("finish_final_fade")
 	_f5_executed_boss = null

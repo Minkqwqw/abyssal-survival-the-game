@@ -581,7 +581,7 @@ func _render_scene_visual(data: Dictionary) -> void:
 
 
 func _make_char_sprite(tex_path: String, center_pos: Vector2, target_height: float, tint: Color = Color.WHITE) -> TextureRect:
-	var tr := TextureRect.new()
+	var tex_rect := TextureRect.new()
 	var tex: Texture2D = null
 	if not tex_path.is_empty() and ResourceLoader.exists(tex_path):
 		tex = load(tex_path) as Texture2D
@@ -592,27 +592,27 @@ func _make_char_sprite(tex_path: String, center_pos: Vector2, target_height: flo
 		tex = atlas
 	var aspect := float(tex.get_width()) / maxf(1.0, float(tex.get_height()))
 	var sz := Vector2(target_height * aspect, target_height)
-	tr.texture = tex
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
-	tr.size = sz
-	tr.pivot_offset = sz * 0.5
-	tr.position = center_pos - sz * 0.5
-	tr.modulate = tint
-	return tr
+	tex_rect.texture = tex
+	tex_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tex_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tex_rect.size = sz
+	tex_rect.pivot_offset = sz * 0.5
+	tex_rect.position = center_pos - sz * 0.5
+	tex_rect.modulate = tint
+	return tex_rect
 
 
 func _add_rubble_sprite(tex: Texture2D, pos: Vector2, scl: Vector2, rot_deg: float) -> TextureRect:
-	var tr := TextureRect.new()
-	tr.texture = tex
-	tr.size = tex.get_size()
-	tr.pivot_offset = tr.size * 0.5
-	tr.position = pos - tr.size * 0.5
-	tr.scale = scl
-	tr.rotation_degrees = rot_deg
-	tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_procedural_layer.add_child(tr)
-	return tr
+	var tex_rect := TextureRect.new()
+	tex_rect.texture = tex
+	tex_rect.size = tex.get_size()
+	tex_rect.pivot_offset = tex_rect.size * 0.5
+	tex_rect.position = pos - tex_rect.size * 0.5
+	tex_rect.scale = scl
+	tex_rect.rotation_degrees = rot_deg
+	tex_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_procedural_layer.add_child(tex_rect)
+	return tex_rect
 
 
 func _add_iron_cage_overlay(pos: Vector2, sz: Vector2, parent_node: Control = null) -> Panel:
@@ -676,10 +676,10 @@ func _tremble_control(ctrl: Control, amp: float) -> void:
 	tw.tween_property(ctrl, "position:x", base_x + amp, 0.07)
 
 
-func _start_ken_burns(tr: TextureRect) -> void:
-	tr.scale = Vector2(1.03, 1.03)
+func _start_ken_burns(tex_rect: TextureRect) -> void:
+	tex_rect.scale = Vector2(1.03, 1.03)
 	_ken_burns_tween = create_tween()
-	_ken_burns_tween.tween_property(tr, "scale", Vector2(1.11, 1.11), 8.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+	_ken_burns_tween.tween_property(tex_rect, "scale", Vector2(1.11, 1.11), 8.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 
 func _trigger_explosion_fx() -> void:

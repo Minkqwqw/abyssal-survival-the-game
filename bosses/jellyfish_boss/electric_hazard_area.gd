@@ -197,8 +197,8 @@ func _fade_out_and_free() -> void:
 func _draw() -> void:
 	# Jika masih tahap telegraph (peringatan)
 	if telegraph_time > 0.0:
-		var pulse: float = 0.45 + 0.35 * sin(_anim_time * 14.0)
-		var warn_color := Color(hazard_color.r, hazard_color.g, hazard_color.b, pulse * 0.36)
+		var warn_pulse: float = 0.45 + 0.35 * sin(_anim_time * 14.0)
+		var warn_color := Color(hazard_color.r, hazard_color.g, hazard_color.b, warn_pulse * 0.36)
 		draw_circle(Vector2.ZERO, radius, warn_color)
 		draw_arc(Vector2.ZERO, radius, 0.0, TAU, 28, Color(hazard_color.r, hazard_color.g, hazard_color.b, 0.92), 2.8, true)
 		var spin_t := _anim_time * 3.6
