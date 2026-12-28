@@ -29,8 +29,19 @@ var _transitioning: bool = false
 
 func _ready() -> void:
 	var menu_bgm := get_node_or_null("MenuBGM") as AudioStreamPlayer
-	if menu_bgm and is_instance_valid(BgmManager):
-		BgmManager.play_from_node(menu_bgm)
+	if is_instance_valid(BgmManager):
+		var bgm_path := SaveManager.get_menu_bgm_path() if (is_instance_valid(SaveManager) and SaveManager.has_method("get_menu_bgm_path")) else ""
+		var vol_db := menu_bgm.volume_db if menu_bgm else -14.0
+		if not bgm_path.is_empty() and ResourceLoader.exists(bgm_path):
+			var stream := load(bgm_path) as AudioStream
+			if stream != null:
+				if menu_bgm:
+					menu_bgm.stop()
+				BgmManager.play_bgm(stream, vol_db)
+			elif menu_bgm:
+				BgmManager.play_from_node(menu_bgm)
+		elif menu_bgm:
+			BgmManager.play_from_node(menu_bgm)
 
 	_apply_bg_theme()
 	_style_flat_button(back_button, Color(0.06, 0.14, 0.22, 0.95), Color(0.35, 0.82, 0.96, 0.85))
@@ -495,6 +506,8 @@ func _enter_game() -> void:
 	if _transitioning:
 		return
 	_transitioning = true
+	if is_instance_valid(SfxManager):
+		SfxManager.play("ui_confirm", -9.0, 1.0, 1.0)
 	if fade_rect:
 		var tween := create_tween()
 		tween.tween_property(fade_rect, "color:a", 1.0, 0.3)
