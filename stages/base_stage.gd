@@ -64,6 +64,7 @@ const BOSS_DROP_ITEM_SCENE: PackedScene = preload("res://stages/boss_drop_item.t
 const STORY_EVENT_TRIGGER_SCENE: PackedScene = preload("res://stages/story_event_trigger.tscn")
 const DIALOGUE_BOX_SCENE: PackedScene = preload("res://prologue/dialogue_box.tscn")
 const EPILOG_CAPSULE_SCENE: PackedScene = preload("res://stages/epilog_capsule.tscn")
+const F5_FLASHBACK_SCRIPT: Script = preload("res://stages/f5_flashback_cutscene.gd")
 const BOSS_1_PATH: String = "res://bosses/crab_boss/crab_boss.tscn"
 const BOSS_2_PATH: String = "res://bosses/jellyfish_boss/jellyfish_boss.tscn"
 const BOSS_3_PATH: String = "res://bosses/anglerfish_boss/anglerfish_boss.tscn"
@@ -75,6 +76,8 @@ var player_dead: bool = false
 var combat_active: bool = false
 var _active_boss: Node2D = null
 var _boss_last_pos: Vector2 = Vector2(0.0, -140.0)
+var _f5_executed_boss: Node2D = null
+var _f5_epilog_items_collected: int = 0
 var _trigger_neck_x: float = 96.0
 var _trigger_line_node: Line2D = null
 var _active_pause_menu: Node = null
@@ -614,6 +617,10 @@ func _spawn_boss() -> void:
 
 	if boss.has_signal("boss_died"):
 		boss.boss_died.connect(_on_boss_died)
+	if boss.has_signal("boss_stunned_for_execution"):
+		boss.connect("boss_stunned_for_execution", _on_boss5_stunned)
+	if boss.has_signal("execution_triggered"):
+		boss.connect("execution_triggered", _on_boss5_executed)
 
 	# Lantai 5 Stage 3: Putar dialog kemunculan Final Boss (F5_BOSS_01..04) sebelum bertarung
 	if _get_active_level() == StageManager.TOTAL_LEVELS:
@@ -624,6 +631,85 @@ func _spawn_boss() -> void:
 		)
 		if not started_intro and is_instance_valid(boss):
 			boss.set_physics_process(true)
+
+
+func _on_boss5_stunned(_boss_node: Node2D) -> void:
+	# Nonaktifkan hazard api di arena Lantai 5 agar pemain aman berjalan mendekati Boss untuk Eksekusi [E]
+	for child in get_children():
+		if String(child.name).begins_with("FlameVent"):
+			child.set_process(false)
+			child.set_physics_process(false)
+			if child is CanvasItem:
+				(child as CanvasItem).visible = false
+	_set_objective_text("Dekati Gurita Raksasa (???) & tekan [E] untuk Eksekusi!", "alert")
+
+
+func _on_boss5_executed(boss_node: Node2D) -> void:
+	_active_boss = null
+	_f5_executed_boss = boss_node
+	if is_instance_valid(boss_node):
+		_boss_last_pos = boss_node.global_position
+
+	if is_instance_valid(BgmManager):
+		BgmManager.fade_volume(-26.0, 1.2)
+
+	# Putar Movie / Cutscene Flashback (F5_FLASHBACK) tepat setelah eksekusi [E]
+	if F5_FLASHBACK_SCRIPT:
+		var fb := F5_FLASHBACK_SCRIPT.new() as CanvasLayer
+		if fb:
+			if fb.has_signal("flashback_finished"):
+				fb.connect("flashback_finished", _on_f5_flashback_finished, CONNECT_ONE_SHOT)
+			add_child(fb)
+			return
+	_on_f5_flashback_finished()
+
+
+func _on_f5_flashback_finished() -> void:
+	# Lanjutkan ke dialog F5_BAD_ENDING (31 baris verbatim) lalu spawn 2 item drop wajib Octa
+	if _run_story_event("floor5_ending", _spawn_floor5_epilog_drops, true):
+		return
+	_spawn_floor5_epilog_drops()
+
+
+func _spawn_floor5_epilog_drops() -> void:
+	if player and is_instance_valid(player) and player.has_method("set_cutscene_lock"):
+		player.set_cutscene_lock(false)
+	if _f5_executed_boss and is_instance_valid(_f5_executed_boss) and _f5_executed_boss.has_method("finish_final_fade"):
+		_f5_executed_boss.call("finish_final_fade")
+	_f5_executed_boss = null
+
+	_f5_epilog_items_collected = 0
+	var base_pos := _get_safe_drop_position()
+	var epilog_drops := [
+		["octa_tag_05", base_pos + Vector2(-84.0, 0.0)],
+		["recovery_formula_05", base_pos + Vector2(84.0, 0.0)],
+	]
+	if BOSS_DROP_ITEM_SCENE:
+		for entry in epilog_drops:
+			var drop: Area2D = BOSS_DROP_ITEM_SCENE.instantiate() as Area2D
+			if drop:
+				drop.global_position = entry[1]
+				if drop.has_method("setup"):
+					drop.call("setup", String(entry[0]))
+				if drop.has_signal("item_collected"):
+					drop.connect("item_collected", _on_floor5_epilog_item_collected, CONNECT_ONE_SHOT)
+				call_deferred("add_child", drop)
+		_set_objective_text("Ambil Research Tag (Octa) & Obat / Formula [E] (0/2)", "selected")
+	else:
+		_unlock_exit_portal()
+
+
+func _on_floor5_epilog_item_collected(_item_id: String) -> void:
+	_f5_epilog_items_collected += 1
+	if _f5_epilog_items_collected < 2:
+		_set_objective_text("Ambil Research Tag (Octa) & Obat / Formula [E] (%d/2)" % _f5_epilog_items_collected, "selected")
+		return
+	if exit_portal:
+		exit_portal.visible = true
+		exit_portal.set("custom_title", "MENUJU RUANG EPILOG")
+		if exit_portal.has_method("set_exit_unlocked"):
+			exit_portal.set_exit_unlocked(true)
+	_set_objective_text("Maju ke pintu utara & tekan [E] menuju Ruang Epilog", "selected")
 
 
 func _on_boss_died() -> void:
@@ -637,13 +723,10 @@ func _on_boss_died() -> void:
 	_active_boss = null
 	var active_level := _get_active_level()
 
-	# Lantai 5 Final Boss: Redupkan BGM, putar Bad Ending (31 baris), lalu Epilog Kapsul Medis
+	# Fallback Lantai 5 jika die() dipanggil langsung: jalankan flashback -> Bad Ending -> 2 item drop
 	if active_level >= StageManager.TOTAL_LEVELS:
-		if is_instance_valid(BgmManager):
-			BgmManager.fade_volume(-26.0, 1.2)
-		if _run_story_event("floor5_ending", _start_floor5_epilog_sequence, true):
-			return
-		_start_floor5_epilog_sequence()
+		_on_boss5_stunned(null)
+		_on_f5_flashback_finished()
 		return
 
 	# Lantai 1-4 Boss: Spawn BossDropItem jika lore item lantai ini belum pernah diambil

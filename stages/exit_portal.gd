@@ -350,7 +350,7 @@ func _update_visuals() -> void:
 					if target_stage_id < StageManager.TOTAL_STAGES:
 						status_label.text = "TERBUKA"
 					elif _is_final_stage_exit():
-						status_label.text = "GERBANG AKHIR"
+						status_label.text = "RUANG EPILOG"
 					else:
 						status_label.text = "KE LOBBY"
 					status_label.modulate = accent.lightened(0.35)
@@ -383,7 +383,7 @@ func _update_prompt() -> void:
 		if target_stage_id < StageManager.TOTAL_STAGES:
 			prompt_label.text = "[E] Lanjut ke Stage Berikutnya"
 		elif _is_final_stage_exit():
-			prompt_label.text = "[E] Selesaikan Ekspedisi (Ending)"
+			prompt_label.text = "[E] Masuk ke Ruang Epilog"
 		else:
 			prompt_label.text = "[E] Kembali ke Lobby"
 		prompt_label.modulate = Color(1.0, 1.0, 1.0)

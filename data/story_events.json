@@ -468,6 +468,31 @@
         }
       ]
     },
+    "floor5_flashback": {
+      "id": "floor5_flashback",
+      "scene_id": "F5_FLASHBACK",
+      "title": "Kilas Balik — Masa Lalu Opus & Octa",
+      "dialogue": [
+        {
+          "line_id": "F5_FB_01",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Di perairan yang hangat itu... kita pernah berjanji tidak akan pernah saling meninggalkan."
+        },
+        {
+          "line_id": "F5_FB_02",
+          "speaker": "Octa",
+          "portrait": "octa",
+          "text": "\"Kak Opus, ayo berenang lebih jauh! Tunggu aku!\""
+        },
+        {
+          "line_id": "F5_FB_03",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Sampai hari ketika bayangan besi itu memisahkan kita..."
+        }
+      ]
+    },
     "floor5_ending": {
       "id": "floor5_ending",
       "scene_id": "F5_BAD_ENDING",
@@ -610,6 +635,50 @@
           "speaker": "Octa",
           "portrait": "octa",
           "text": "Jangan... menangis..."
+        },
+        {
+          "line_id": "F5_REV_23A",
+          "is_draft": true,
+          "speaker": "Octa",
+          "portrait": "octa",
+          "text": "Kak... di ruangan depan..."
+        },
+        {
+          "line_id": "F5_REV_23B",
+          "speaker": "Octa",
+          "portrait": "octa",
+          "text": "Anak itu..."
+        },
+        {
+          "line_id": "F5_REV_23C",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Jangan pikirkan dia sekarang. Aku harus membawamu keluar."
+        },
+        {
+          "line_id": "F5_REV_23D",
+          "speaker": "Octa",
+          "portrait": "octa",
+          "text": "Tolong... selamatkan dia..."
+        },
+        {
+          "line_id": "F5_REV_23E",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Apa...?"
+        },
+        {
+          "line_id": "F5_REV_23F",
+          "is_draft": true,
+          "speaker": "Octa",
+          "portrait": "octa",
+          "text": "Dia... tidak bersalah... Obat itu... satu-satunya harapannya..."
+        },
+        {
+          "line_id": "F5_REV_23G",
+          "speaker": "Octa",
+          "portrait": "octa",
+          "text": "Anak itu... tidak memilih... semua ini..."
         },
         {
           "line_id": "F5_REV_24",

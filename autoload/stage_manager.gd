@@ -15,6 +15,7 @@ const PROLOGUE_SCENE_PATH: String = "res://prologue/prologue_manager.tscn"
 const LOBBY_SCENE_PATH: String = "res://hub/hub.tscn"
 const ELEVATOR_SCENE_PATH: String = "res://ui/elevator_loading/elevator_loading.tscn"
 const STAGE_SELECTOR_SCENE_PATH: String = "res://ui/stage_selector/stage_selector.tscn"
+const EPILOG_ROOM_SCENE_PATH: String = "res://stages/epilog_room.tscn"
 const VICTORY_SCENE_PATH: String = "res://ui/victory_screen/victory_screen.tscn"
 
 
@@ -283,8 +284,26 @@ func open_stage_selector() -> void:
 	)
 
 
-func open_victory_screen() -> void:
+func open_epilog_room() -> void:
 	last_completed_run_seconds = run_elapsed_seconds
+	current_stage_id = 0
+
+	if is_instance_valid(GameState):
+		GameState.player_current_health = -1
+
+	get_tree().paused = false
+	if ResourceLoader.exists(EPILOG_ROOM_SCENE_PATH):
+		get_tree().call_deferred(
+			"change_scene_to_file",
+			EPILOG_ROOM_SCENE_PATH
+		)
+	else:
+		open_victory_screen()
+
+
+func open_victory_screen() -> void:
+	if run_elapsed_seconds > 0.0:
+		last_completed_run_seconds = run_elapsed_seconds
 	current_stage_id = 0
 	run_elapsed_seconds = 0.0
 
@@ -363,7 +382,7 @@ func complete_stage(stage_id: int) -> void:
 			return_to_lobby()
 		else:
 			save_progress()
-			open_victory_screen()
+			open_epilog_room()
 
 
 # ============================================================

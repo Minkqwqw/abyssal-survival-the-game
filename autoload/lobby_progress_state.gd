@@ -36,16 +36,28 @@ func is_lore_delivered(item_id: String) -> bool:
 	return delivered_lore_items.has(item_id)
 
 
+func _is_finn_deliverable_item(item_id: String) -> bool:
+	if not is_instance_valid(LoreDatabase):
+		return true
+	var info := LoreDatabase.get_item(item_id)
+	if info.is_empty():
+		return false
+	if bool(info.get("is_epilog_item", false)):
+		return false
+	var fl := int(info.get("floor", 1))
+	return fl >= 1 and fl <= 4
+
+
 func has_pending_lore_for_finn() -> bool:
 	for item_id in collected_lore_items:
-		if not delivered_lore_items.has(item_id):
+		if not delivered_lore_items.has(item_id) and _is_finn_deliverable_item(item_id):
 			return true
 	return false
 
 
 func get_next_pending_lore_item() -> String:
 	for item_id in collected_lore_items:
-		if not delivered_lore_items.has(item_id):
+		if not delivered_lore_items.has(item_id) and _is_finn_deliverable_item(item_id):
 			return item_id
 	return ""
 

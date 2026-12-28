@@ -79,7 +79,7 @@ func _refresh_summary() -> void:
 				gear_count += 1
 
 	if subtitle_label:
-		subtitle_label.text = "Seluruh 5 Sektor Kedalaman Abisal (-2,000m) Berhasil Ditaklukkan  •  [%s]" % diff_name
+		subtitle_label.text = "Breached Abyssal Core (-2,000m)  •  Ending  •  [%s]" % diff_name
 
 	if summary_label:
 		var total_weapons := WeaponCatalog.WEAPONS.size()
