@@ -560,17 +560,17 @@ func _render_scene_visual(data: Dictionary) -> void:
 			vignette.set_anchors_preset(Control.PRESET_FULL_RECT)
 			vignette.color = Color(0.02, 0.01, 0.06, 0.52)
 			_procedural_layer.add_child(vignette)
-			# Dr. Nereus (siluet gelap misterius dengan mata merah) membawa Octa pergi ke kedalaman
+			# Siluet gelap misterius (identitas pelaku belum diungkap!) membawa Octa pergi ke kedalaman
 			var group := Control.new()
 			group.set_anchors_preset(Control.PRESET_FULL_RECT)
 			group.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			_procedural_layer.add_child(group)
 
-			var nereus := _make_char_sprite(NEREUS_NPC_PATH, Vector2(cx - 72.0 * unit, cy + 10.0 * unit), 215.0 * unit, Color(0.58, 0.52, 0.68, 0.96))
+			var mystery_shadow := _make_char_sprite(NEREUS_NPC_PATH, Vector2(cx - 72.0 * unit, cy + 10.0 * unit), 215.0 * unit, Color(0.02, 0.02, 0.04, 0.96))
 			var octa := _make_char_sprite(OCTA_NPC_PATH, Vector2(cx + 96.0 * unit, cy + 22.0 * unit), 148.0 * unit, Color(0.92, 0.86, 1.0, 0.94))
-			group.add_child(nereus)
+			group.add_child(mystery_shadow)
 			group.add_child(octa)
-			_bob_control(nereus, 6.0 * unit, 1.8)
+			_bob_control(mystery_shadow, 6.0 * unit, 1.8)
 			_tremble_control(octa, 2.5)
 			var cage := _add_iron_cage_overlay(Vector2(cx + 12.0 * unit, cy - 68.0 * unit), Vector2(170.0 * unit, 178.0 * unit), group)
 			cage.modulate = Color(0.88, 0.82, 1.0, 0.92)
