@@ -64,6 +64,9 @@ const DEFAULT_PROJECTILE_PATH := "res://enemies/jellyfish/electric_projectile.ts
 
 func _ready() -> void:
 	super._ready()
+	move_sfx_key = "move_jellyfish"
+	move_sfx_interval = 1.05
+	move_sfx_volume_db = -22.5
 	if is_instance_valid(GameState):
 		projectile_damage = GameState.scale_damage(projectile_damage)
 	if projectile_scene == null and ResourceLoader.exists(DEFAULT_PROJECTILE_PATH):
@@ -283,6 +286,8 @@ func _shoot_projectile() -> void:
 
 	if projectile.has_method("setup"):
 		projectile.setup(direction, projectile_damage)
+	if is_instance_valid(SfxManager):
+		SfxManager.play("enemy_electric_zap", -15.0, 1.02, 1.18, 110)
 
 
 # ============================================================

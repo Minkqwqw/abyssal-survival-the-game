@@ -14,6 +14,9 @@ const TEX_CHECKBOX_ON: Texture2D = preload("res://ui/main_menu/assets/checkbox_c
 @onready var theme_prev_btn: TextureButton = $ThemeSwitcherBar/ThemePrevBtn
 @onready var theme_label: Label = $ThemeSwitcherBar/ThemeNameLabel
 @onready var theme_next_btn: TextureButton = $ThemeSwitcherBar/ThemeNextBtn
+@onready var bgm_prev_btn: TextureButton = get_node_or_null("BgmSwitcherBar/BgmPrevBtn")
+@onready var bgm_label: Label = get_node_or_null("BgmSwitcherBar/BgmNameLabel")
+@onready var bgm_next_btn: TextureButton = get_node_or_null("BgmSwitcherBar/BgmNextBtn")
 @onready var god_mode_border: Line2D = $GodModeBar/GodModeBorder
 @onready var god_mode_check_icon: TextureRect = $GodModeBar/GodModeCheckIcon
 @onready var god_mode_label: Label = $GodModeBar/GodModeLabel
@@ -36,9 +39,7 @@ var _transitioning: bool = false
 
 
 func _ready() -> void:
-	var menu_bgm := get_node_or_null("MenuBGM") as AudioStreamPlayer
-	if menu_bgm and is_instance_valid(BgmManager):
-		BgmManager.play_from_node(menu_bgm)
+	_apply_menu_bgm()
 
 	start_btn.pressed.connect(_on_start_pressed)
 	if how_to_play_btn:
@@ -54,6 +55,10 @@ func _ready() -> void:
 		theme_prev_btn.pressed.connect(func(): _cycle_bg_theme(-1))
 	if theme_next_btn:
 		theme_next_btn.pressed.connect(func(): _cycle_bg_theme(1))
+	if bgm_prev_btn:
+		bgm_prev_btn.pressed.connect(func(): _cycle_menu_bgm(-1))
+	if bgm_next_btn:
+		bgm_next_btn.pressed.connect(func(): _cycle_menu_bgm(1))
 	if god_mode_toggle_btn:
 		god_mode_toggle_btn.pressed.connect(_on_god_mode_pressed)
 
@@ -134,9 +139,40 @@ func _cycle_bg_theme(step: int) -> void:
 	SaveManager.set_menu_bg_theme(next_idx)
 
 
+func _cycle_menu_bgm(step: int) -> void:
+	if not is_instance_valid(SaveManager):
+		return
+	var count := maxi(1, SaveManager.get_menu_bgm_count())
+	var next_idx := posmod(SaveManager.menu_bgm_index + step, count)
+	SaveManager.set_menu_bgm_index(next_idx)
+
+
 func _on_settings_changed() -> void:
 	_apply_bg_theme(true)
+	_apply_menu_bgm()
 	_refresh_status()
+
+
+func _apply_menu_bgm() -> void:
+	var menu_bgm := get_node_or_null("MenuBGM") as AudioStreamPlayer
+	var vol_db := menu_bgm.volume_db if menu_bgm else -14.0
+	if bgm_label:
+		if is_instance_valid(SaveManager) and SaveManager.has_method("get_menu_bgm_name"):
+			bgm_label.text = SaveManager.get_menu_bgm_name(-1, true)
+		else:
+			bgm_label.text = "BGM 1: Pressure at Zero"
+	if not is_instance_valid(BgmManager):
+		return
+	var bgm_path := SaveManager.get_menu_bgm_path() if (is_instance_valid(SaveManager) and SaveManager.has_method("get_menu_bgm_path")) else ""
+	if not bgm_path.is_empty() and ResourceLoader.exists(bgm_path):
+		var stream := load(bgm_path) as AudioStream
+		if stream != null:
+			if menu_bgm:
+				menu_bgm.stop()
+			BgmManager.play_bgm(stream, vol_db)
+			return
+	if menu_bgm:
+		BgmManager.play_from_node(menu_bgm)
 
 
 func _apply_bg_theme(animate: bool) -> void:

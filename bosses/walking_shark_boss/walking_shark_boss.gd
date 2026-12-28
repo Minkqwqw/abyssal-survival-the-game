@@ -125,6 +125,7 @@ var _base_anim_scale: Vector2 = Vector2.ONE
 var _afterimage_timer: float = 0.0
 var _hit_anim_playing: bool = false
 var _hit_anim_token: int = 0
+var _walk_sfx_timer: float = 0.0
 var _active_waves: Array[Node] = []
 
 
@@ -259,7 +260,7 @@ func _physics_process(delta: float) -> void:
 		_check_attack_overlap()
 
 
-func _process_chase(_delta: float) -> void:
+func _process_chase(delta: float) -> void:
 	if player == null or not is_instance_valid(player):
 		velocity = Vector2.ZERO
 		_play_anim(&"idle")
@@ -273,6 +274,17 @@ func _process_chase(_delta: float) -> void:
 	velocity = dir * (speed * (1.14 if phase == 2 else 1.0))
 	if not _hit_anim_playing:
 		_play_anim(&"walk")
+
+	# Langkah kaki berat saat Boss Walking Shark mengejar player
+	if velocity.length() > 30.0:
+		_walk_sfx_timer -= delta
+		if _walk_sfx_timer <= 0.0:
+			_walk_sfx_timer = (0.50 if phase == 2 else 0.58) * randf_range(0.94, 1.08)
+			if is_instance_valid(SfxManager) and dist <= 1150.0:
+				var atten := clampf(dist / 1150.0, 0.0, 1.0) * 12.0
+				SfxManager.play("move_walking_shark", -9.5 - atten, 0.78, 0.88, 180)
+	else:
+		_walk_sfx_timer = minf(_walk_sfx_timer, 0.12)
 
 	if _skill_cd_timer <= 0.0:
 		_start_skill_sequence()
@@ -321,7 +333,7 @@ func _start_bite_dash() -> void:
 	if anim:
 		BossFx.squash_stretch(anim, _base_anim_scale, Vector2(1.22, 0.84), 0.06, 0.14)
 	if is_instance_valid(SfxManager):
-		SfxManager.play("shotgun", -10.0, 0.78, 0.92)
+		SfxManager.play("boss_bite", -8.0, 0.88, 1.00)
 	if is_instance_valid(GameState):
 		GameState.shake_camera(5.5, 0.16)
 	var scene_root := get_tree().current_scene
@@ -411,7 +423,7 @@ func _start_skill_dash() -> void:
 	if anim:
 		BossFx.squash_stretch(anim, _base_anim_scale, Vector2(1.26, 0.80), 0.06, 0.14)
 	if is_instance_valid(SfxManager):
-		SfxManager.play("bazooka", -10.0, 1.02, 1.16)
+		SfxManager.play("enemy_lunge", -8.5, 0.76, 0.88)
 	if is_instance_valid(GameState):
 		GameState.shake_camera(6.5, 0.16)
 

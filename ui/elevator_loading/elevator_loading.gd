@@ -28,6 +28,8 @@ func _ready() -> void:
 		get_viewport().size_changed.connect(_on_viewport_size_changed)
 	if player_sprite:
 		player_sprite.play("idle")
+	if is_instance_valid(SfxManager):
+		SfxManager.play("elevator_descent", -8.0, 0.98, 1.02)
 
 	if fade_rect:
 		fade_rect.color.a = 1.0

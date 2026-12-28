@@ -86,6 +86,8 @@ func _ready() -> void:
 	_setup_visual_loadout_ui()
 	_build_category_filters()
 	_select_tab("weapons")
+	if is_instance_valid(SfxManager):
+		SfxManager.play("ui_open", -12.0, 0.97, 1.03, 120)
 
 
 func _input(event: InputEvent) -> void:
@@ -152,6 +154,8 @@ func _on_swap_weapon_pressed() -> void:
 			var stats := GameState.get_active_weapon_stats()
 			_set_feedback("Senjata aktif ditukar ke %s!" % String(stats["name"]), Color(0.45, 1.0, 0.80, 1.0))
 		else:
+			if is_instance_valid(SfxManager):
+				SfxManager.play("ui_error", -10.5, 0.96, 1.04, 150)
 			_set_feedback("Pasang Senjata Secondary terlebih dahulu untuk menukar dengan [Q].", Color(1.0, 0.85, 0.42, 1.0))
 
 
@@ -870,6 +874,8 @@ func _populate_gear_tab() -> void:
 			_style_toggle_btn(toggle_btn, equipped, Color(0.55, 0.58, 0.65, 1.0) if slots_full else accent)
 			toggle_btn.pressed.connect(func():
 				if slots_full:
+					if is_instance_valid(SfxManager):
+						SfxManager.play("ui_error", -10.5, 0.96, 1.04, 150)
 					_set_feedback("Maksimal %d Battle Gear! Lepas salah satu gear terlebih dahulu." % GameState.MAX_EQUIPPED_GEAR, Color(1.0, 0.72, 0.35, 1.0))
 					return
 				var now_on := GameState.toggle_gear_equipped(gid)
@@ -897,6 +903,8 @@ func _set_feedback(msg: String, color: Color) -> void:
 
 
 func _close() -> void:
+	if is_instance_valid(SfxManager):
+		SfxManager.play("ui_close", -12.0, 0.97, 1.03, 120)
 	if _paused_by_self:
 		get_tree().paused = false
 		_paused_by_self = false

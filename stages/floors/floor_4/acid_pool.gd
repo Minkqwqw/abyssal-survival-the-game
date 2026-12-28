@@ -179,6 +179,8 @@ func _apply_acid_damage(body: Node2D) -> void:
 			return
 		var dmg := maxi(1, enemy_damage_per_tick)
 		DamageNumber.spawn_damage(body, dmg, "acid")
+		if is_instance_valid(SfxManager):
+			SfxManager.play("hazard_acid_sizzle", -16.5, 0.90, 1.12, 260)
 		if body.has_method("take_hazard_damage"):
 			body.take_hazard_damage(dmg)
 		elif body.has_method("take_damage"):
@@ -189,6 +191,8 @@ func _apply_acid_damage(body: Node2D) -> void:
 		return
 
 	if body.has_method("take_damage"):
+		if is_instance_valid(SfxManager):
+			SfxManager.play("hazard_acid_sizzle", -11.5, 0.94, 1.08, 220)
 		body.take_damage(damage_per_tick)
 
 

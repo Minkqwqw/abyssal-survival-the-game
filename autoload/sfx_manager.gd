@@ -1,28 +1,95 @@
 # Global SFX Manager (Pooled SFX + Automatic UI Button Click Audio)
 extends Node
 
-const POOL_SIZE: int = 16
+const POOL_SIZE: int = 24
 
 const SFX_PATHS: Dictionary = {
-	"smg": "res://assets/sfx/sfx_weapon_smg.wav",
-	"shotgun": "res://assets/sfx/sfx_weapon_shotgun.wav",
-	"sniper": "res://assets/sfx/sfx_weapon_sniper.wav",
-	"bazooka": "res://assets/sfx/sfx_weapon_bazooka.wav",
-	"laser": "res://assets/sfx/sfx_weapon_laser.wav",
-	"laser_overheat": "res://assets/sfx/sfx_laser_overheat.wav",
-	"explosion": "res://assets/sfx/sfx_explosion.wav",
-	"reload": "res://assets/sfx/sfx_reload.wav",
-	"weapon_swap": "res://assets/sfx/sfx_weapon_swap.wav",
-	"empty_click": "res://assets/sfx/sfx_empty_click.wav",
-	"enemy_hit": "res://assets/sfx/sfx_enemy_hit.wav",
-	"enemy_death": "res://assets/sfx/sfx_enemy_death.wav",
-	"boss_phase2": "res://assets/sfx/sfx_boss_phase2.wav",
-	"boss_immune": "res://assets/sfx/sfx_boss_immune.wav",
-	"boss_death": "res://assets/sfx/sfx_boss_death.wav",
-	"stage_clear": "res://assets/sfx/sfx_stage_clear.wav",
-	"supply_refill": "res://assets/sfx/sfx_supply_refill.wav",
-	"ui_click": "res://assets/sfx/sfx_ui_click.wav",
-	"ui_buy": "res://assets/sfx/sfx_ui_buy.wav",
+	"smg": "res://assets/sfx/sfx_weapon_smg_v2.ogg",
+	"shotgun": "res://assets/sfx/sfx_weapon_shotgun_v2.ogg",
+	"sniper": "res://assets/sfx/sfx_weapon_sniper_v2.ogg",
+	"bazooka": "res://assets/sfx/sfx_weapon_bazooka_v2.ogg",
+	"laser": "res://assets/sfx/sfx_weapon_laser_v2.ogg",
+	"laser_normal": "res://assets/sfx/sfx_weapon_laser_normal.ogg",
+	"laser_charged": "res://assets/sfx/sfx_weapon_laser_v2.ogg",
+	"laser_charge": "res://assets/sfx/sfx_laser_charge.ogg",
+	"laser_overheat": "res://assets/sfx/sfx_laser_overheat.ogg",
+	"explosion": "res://assets/sfx/sfx_explosion.ogg",
+	"reload": "res://assets/sfx/sfx_reload.ogg",
+	"reload_complete": "res://assets/sfx/sfx_reload_complete.ogg",
+	"weapon_swap": "res://assets/sfx/sfx_weapon_swap.ogg",
+	"empty_click": "res://assets/sfx/sfx_empty_click.ogg",
+	"player_death": "res://assets/sfx/sfx_player_death.ogg",
+	"low_hp_heartbeat": "res://assets/sfx/sfx_low_hp_heartbeat.ogg",
+	"enemy_hit": "res://assets/sfx/sfx_enemy_hit.ogg",
+	"enemy_death": "res://assets/sfx/sfx_enemy_death_v2.ogg",
+	"enemy_claw_slash": "res://assets/sfx/sfx_enemy_claw_slash.ogg",
+	"enemy_electric_zap": "res://assets/sfx/sfx_enemy_electric_zap_v2.ogg",
+	"jellyfish_red_shock": "res://assets/sfx/sfx_jellyfish_red_shock.ogg",
+	"enemy_lunge": "res://assets/sfx/sfx_enemy_lunge.ogg",
+	"boss_spawn": "res://assets/sfx/sfx_boss_spawn.ogg",
+	"boss_spawn_mini": "res://assets/sfx/sfx_boss_spawn_mini.ogg",
+	"boss_spawn_predator": "res://assets/sfx/sfx_boss_spawn_predator.ogg",
+	"boss_spawn_final": "res://assets/sfx/sfx_boss_spawn_final.ogg",
+	"boss_phase2": "res://assets/sfx/sfx_boss_phase2.ogg",
+	"boss_immune": "res://assets/sfx/sfx_boss_immune.ogg",
+	"boss_death": "res://assets/sfx/sfx_boss_death_v2.ogg",
+	"boss_bite": "res://assets/sfx/sfx_boss_bite.ogg",
+	"boss_bubble": "res://assets/sfx/sfx_boss_bubble.ogg",
+	"boss_teleport": "res://assets/sfx/sfx_boss_teleport.ogg",
+	"boss_lamp_off": "res://assets/sfx/sfx_boss_lamp_off.ogg",
+	"boss_tentacle_lash": "res://assets/sfx/sfx_boss_tentacle_lash.ogg",
+	"boss_leap_slam": "res://assets/sfx/sfx_boss_leap_slam.ogg",
+	"combat_start": "res://assets/sfx/sfx_combat_start.ogg",
+	"wave_spawn": "res://assets/sfx/sfx_wave_spawn.ogg",
+	"stage_clear": "res://assets/sfx/sfx_stage_clear.ogg",
+	"supply_refill": "res://assets/sfx/sfx_supply_refill.ogg",
+	"portal_open": "res://assets/sfx/sfx_portal_open.ogg",
+	"portal_enter": "res://assets/sfx/sfx_portal_enter.ogg",
+	"elevator_descent": "res://assets/sfx/sfx_elevator_descent.ogg",
+	"level_win": "res://assets/sfx/sfx_level_win.ogg",
+	"level_win_final": "res://assets/sfx/sfx_level_win_final.ogg",
+	"victory_fanfare": "res://assets/sfx/sfx_victory_fanfare.ogg",
+	"hazard_whirlpool": "res://assets/sfx/sfx_hazard_whirlpool.ogg",
+	"hazard_acid_sizzle": "res://assets/sfx/sfx_hazard_acid_burn.ogg",
+	"hazard_vent_warning": "res://assets/sfx/sfx_hazard_vent_warning.ogg",
+	"hazard_vent_eruption": "res://assets/sfx/sfx_hazard_vent_eruption.ogg",
+	"ui_click": "res://assets/sfx/sfx_ui_click_v2.ogg",
+	"ui_buy": "res://assets/sfx/sfx_ui_buy.ogg",
+	"ui_open": "res://assets/sfx/sfx_ui_open_v2.ogg",
+	"ui_close": "res://assets/sfx/sfx_ui_close_v2.ogg",
+	"ui_equip": "res://assets/sfx/sfx_ui_equip_v2.ogg",
+	"ui_error": "res://assets/sfx/sfx_ui_error_v2.ogg",
+	# --- Hover, konfirmasi, dialog, toggle, slider ---
+	"ui_hover": "res://assets/sfx/sfx_ui_hover_small.ogg",
+	"ui_hover_menu": "res://assets/sfx/sfx_ui_hover_menu.ogg",
+	"ui_confirm": "res://assets/sfx/sfx_ui_confirm.ogg",
+	"ui_cancel": "res://assets/sfx/sfx_ui_cancel.ogg",
+	"ui_dialog": "res://assets/sfx/sfx_ui_dialog_popup.ogg",
+	"ui_toggle": "res://assets/sfx/sfx_ui_toggle.ogg",
+	"ui_slider": "res://assets/sfx/sfx_ui_slider.ogg",
+	# --- Shop & Upgrade ---
+	"buy_weapon": "res://assets/sfx/sfx_ui_buy_weapon.ogg",
+	"buy_gear": "res://assets/sfx/sfx_ui_buy_gear.ogg",
+	"upgrade_weapon": "res://assets/sfx/sfx_ui_upgrade_weapon.ogg",
+	"upgrade_gear": "res://assets/sfx/sfx_ui_upgrade_gear.ogg",
+	"upgrade_char": "res://assets/sfx/sfx_ui_upgrade_char.ogg",
+	"upgrade_max": "res://assets/sfx/sfx_ui_upgrade_max.ogg",
+	"pearl_collect": "res://assets/sfx/sfx_pearl_collect.ogg",
+	# --- Reload per senjata & ledakan bazooka ---
+	"reload_pistol": "res://assets/sfx/sfx_reload_pistol.ogg",
+	"reload_smg": "res://assets/sfx/sfx_reload_smg.ogg",
+	"reload_shotgun": "res://assets/sfx/sfx_reload_shotgun.ogg",
+	"reload_sniper": "res://assets/sfx/sfx_reload_sniper.ogg",
+	"reload_bazooka": "res://assets/sfx/sfx_reload_bazooka.ogg",
+	"bazooka_explosion": "res://assets/sfx/sfx_bazooka_explosion_v2.ogg",
+	# --- Langkah kaki Opus & gerak musuh ---
+	"opus_walk": "res://assets/sfx/sfx_opus_walk_loop.ogg",
+	"move_crab": "res://assets/sfx/sfx_move_crab.ogg",
+	"move_jellyfish": "res://assets/sfx/sfx_move_jellyfish.ogg",
+	"move_anglerfish": "res://assets/sfx/sfx_move_anglerfish.ogg",
+	"move_walking_shark": "res://assets/sfx/sfx_move_walking_shark.ogg",
+	# --- Layar Game Over ---
+	"death_screen": "res://assets/sfx/sfx_death_screen.ogg",
 }
 
 var _players: Array[AudioStreamPlayer] = []
@@ -68,6 +135,10 @@ func _build_pool() -> void:
 		p.process_mode = Node.PROCESS_MODE_ALWAYS
 		add_child(p)
 		_players.append(p)
+
+
+func get_stream(key: String) -> AudioStream:
+	return _streams.get(key, null) as AudioStream
 
 
 func play(
@@ -127,6 +198,17 @@ func _bind_button(btn: BaseButton) -> void:
 		return
 	btn.set_meta("_sfx_click_bound", true)
 	btn.pressed.connect(_on_any_button_pressed)
+	btn.mouse_entered.connect(_on_any_button_hover.bind(btn))
+
+
+func _on_any_button_hover(btn: BaseButton) -> void:
+	if btn == null or not is_instance_valid(btn) or btn.disabled:
+		return
+	# Tombol besar bertekstur (menu utama, pause, dll.) pakai suara hover yang lebih halus & menyatu
+	if btn is TextureButton:
+		play("ui_hover_menu", -14.5, 0.97, 1.04, 60)
+	else:
+		play("ui_hover", -15.5, 0.96, 1.05, 45)
 
 
 func _on_any_button_pressed() -> void:

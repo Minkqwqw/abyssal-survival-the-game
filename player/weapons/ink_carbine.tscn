@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://player/weapons/weapon.gd" id="1_weapon_script"]
 [ext_resource type="PackedScene" path="res://player/weapons/projectiles/pistol_nautilus_bullet.tscn" id="2_bullet_scene"]
 [ext_resource type="Texture2D" path="res://player/weapons/sprites/pistol_nautilus_sheet.png" id="3_weapon_sheet"]
-[ext_resource type="AudioStream" path="res://player/weapons/sfx_opus_shoot_ink_v2.wav" id="4_shoot_sfx"]
+[ext_resource type="AudioStream" path="res://assets/sfx/sfx_weapon_pistol_v2.ogg" id="4_shoot_sfx"]
 
 [sub_resource type="AtlasTexture" id="AtlasTexture_w0"]
 atlas = ExtResource("3_weapon_sheet")
@@ -62,5 +62,5 @@ position = Vector2(92, -10)
 
 [node name="ShootSound" type="AudioStreamPlayer2D" parent="."]
 stream = ExtResource("4_shoot_sfx")
-volume_db = -15.0
+volume_db = -9.0
 bus = &"SFX"

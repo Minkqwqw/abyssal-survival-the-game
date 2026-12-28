@@ -31,6 +31,7 @@ var is_charging: bool = false
 var charge_time: float = 0.0
 var max_charge_time: float = 2.0
 var _vfx_pulse: float = 0.0
+var _charge_sfx_player: AudioStreamPlayer = null
 
 
 class MuzzleFlashVFX extends Node2D:
@@ -165,6 +166,7 @@ func _resume_fire_cooldown(rem: float) -> void:
 
 
 func _exit_tree() -> void:
+	_stop_laser_charge_sfx()
 	if is_charging and is_instance_valid(GameState):
 		GameState.laser_is_charging = false
 
@@ -187,6 +189,8 @@ func _process(delta: float) -> void:
 				reserve_ammo = maxi(0, reserve_ammo - loaded)
 			_sync_ammo_to_state()
 			rotation = 0.0
+			if is_instance_valid(SfxManager):
+				SfxManager.play("reload_complete", -10.0, 0.96, 1.04)
 		else:
 			var prog := 1.0 - clampf(reload_time_left / maxf(0.05, reload_duration), 0.0, 1.0)
 			rotation = -0.32 * sin(prog * PI)
@@ -319,7 +323,30 @@ func get_move_speed_multiplier() -> float:
 	return 1.0
 
 
+func _start_laser_charge_sfx() -> void:
+	if not is_instance_valid(SfxManager) or not SfxManager.has_method("get_stream"):
+		return
+	var stream: AudioStream = SfxManager.get_stream("laser_charge")
+	if stream == null:
+		return
+	if _charge_sfx_player == null:
+		_charge_sfx_player = AudioStreamPlayer.new()
+		_charge_sfx_player.name = "LaserChargeSFX"
+		_charge_sfx_player.bus = &"SFX"
+		_charge_sfx_player.volume_db = -10.5
+		add_child(_charge_sfx_player)
+	_charge_sfx_player.stream = stream
+	_charge_sfx_player.pitch_scale = 1.0
+	_charge_sfx_player.play()
+
+
+func _stop_laser_charge_sfx() -> void:
+	if _charge_sfx_player != null and is_instance_valid(_charge_sfx_player) and _charge_sfx_player.playing:
+		_charge_sfx_player.stop()
+
+
 func cancel_charge() -> void:
+	_stop_laser_charge_sfx()
 	if is_charging:
 		is_charging = false
 		charge_time = 0.0
@@ -335,7 +362,11 @@ func start_reload() -> void:
 	is_reloading = true
 	reload_time_left = reload_duration
 	if is_instance_valid(SfxManager):
-		SfxManager.play("reload", -11.0, 0.96, 1.05)
+		# Suara reload khusus per kategori senjata (fallback ke "reload" umum)
+		var reload_key := "reload_" + String(_active_stats.get("category", "pistol"))
+		if SfxManager.get_stream(reload_key) == null:
+			reload_key = "reload"
+		SfxManager.play(reload_key, -9.0, 0.97, 1.03)
 
 
 func refill_ammo() -> void:
@@ -390,6 +421,7 @@ func _update_laser_trigger(is_held: bool, delta: float) -> void:
 			charge_time = 0.0
 			if is_instance_valid(GameState):
 				GameState.laser_is_charging = true
+			_start_laser_charge_sfx()
 
 		charge_time = minf(charge_time + delta, max_charge_time)
 		var ratio := get_charge_ratio()
@@ -416,6 +448,7 @@ func _update_laser_trigger(is_held: bool, delta: float) -> void:
 
 func _release_charged_laser(add_shot_heat: bool) -> void:
 	var ratio := get_charge_ratio()
+	_stop_laser_charge_sfx()
 	is_charging = false
 	charge_time = 0.0
 	position = _base_pos
@@ -617,7 +650,23 @@ func _fire_laser_beam(charge_ratio: float = 0.0) -> void:
 	if is_instance_valid(GameState) and GameState.has_method("shake_camera"):
 		GameState.shake_camera(lerpf(3.0, 12.5, charge_ratio), lerpf(0.12, 0.30, charge_ratio))
 
-	_play_recoil_and_sfx(lerpf(1.14, 0.84, charge_ratio), false)
+	# Bedakan SFX tembakan laser biasa (tap/charge ringan) vs laser charged (BFG blast)
+	var laser_pitch := lerpf(1.04, 0.90, charge_ratio)
+	if shoot_sound != null and is_instance_valid(SfxManager) and SfxManager.has_method("get_stream"):
+		if charge_ratio >= 0.35:
+			var charged_stream: AudioStream = SfxManager.get_stream("laser_charged")
+			if charged_stream != null:
+				shoot_sound.stream = charged_stream
+			shoot_sound.volume_db = lerpf(-11.0, -6.5, (charge_ratio - 0.35) / 0.65)
+			laser_pitch = lerpf(1.04, 0.90, (charge_ratio - 0.35) / 0.65)
+		else:
+			var normal_stream: AudioStream = SfxManager.get_stream("laser_normal")
+			if normal_stream != null:
+				shoot_sound.stream = normal_stream
+			shoot_sound.volume_db = -12.0
+			laser_pitch = randf_range(0.96, 1.06)
+
+	_play_recoil_and_sfx(laser_pitch, false)
 
 
 func _get_enemy_hit_circle(enemy: Node2D) -> Dictionary:
@@ -649,6 +698,8 @@ func _apply_laser_damage(body: Node2D, base_dmg: int, text_style: String = "norm
 	var is_immune := "_is_invulnerable" in body and bool(body.get("_is_invulnerable"))
 	if is_immune:
 		DAMAGE_NUMBER.spawn_immune(body)
+		if is_instance_valid(SfxManager):
+			SfxManager.play("boss_immune", -11.0, 0.94, 1.08, 120)
 		body.take_damage(base_dmg)
 		return
 

@@ -37,6 +37,8 @@ func _ready() -> void:
 		main_menu_btn.mouse_exited.connect(func(): main_menu_btn.modulate = Color.WHITE)
 
 	_play_intro_animation()
+	if is_instance_valid(SfxManager):
+		SfxManager.play("victory_fanfare", -6.5, 1.0, 1.0)
 
 
 func _unhandled_input(event: InputEvent) -> void:

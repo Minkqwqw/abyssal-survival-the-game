@@ -38,6 +38,7 @@ const TOP_ROW_HEIGHT: float = 40.0
 var _current_hp: int = 5
 var _max_hp: int = 5
 var _low_hp_pulse_time: float = 0.0
+var _low_hp_sfx_timer: float = 0.0
 var _segment_nodes: Array[TextureRect] = []
 
 # Low-Health Red Aura Overlay & Warning Label
@@ -507,8 +508,17 @@ func _process(delta: float) -> void:
 			_low_hp_warning_lbl.visible = true
 			_low_hp_warning_lbl.modulate = Color(1.0, 1.0, 1.0, lerpf(0.55, 1.0, pulse))
 			_low_hp_warning_lbl.text = _get_low_hp_warning_text(severe)
+
+		var in_gameplay := is_instance_valid(StageManager) and StageManager.is_in_gameplay()
+		if in_gameplay and not get_tree().paused:
+			_low_hp_sfx_timer -= delta
+			if _low_hp_sfx_timer <= 0.0:
+				_low_hp_sfx_timer = 0.92 if severe else 1.45
+				if is_instance_valid(SfxManager):
+					SfxManager.play("low_hp_heartbeat", -11.5 if severe else -15.5, 0.97, 1.03, 600)
 	else:
 		_low_hp_pulse_time = 0.0
+		_low_hp_sfx_timer = 0.0
 		if hp_frame and hp_frame.modulate != Color.WHITE:
 			hp_frame.modulate = Color.WHITE
 		if _low_hp_mat:

@@ -8,6 +8,24 @@ const MAX_SLOTS: int = 3
 const SETTINGS_PATH: String = "user://settings.cfg"
 const LEGACY_SAVE_PATH: String = "user://save_data.cfg"
 
+const MAIN_MENU_BGM_TRACKS: Array[Dictionary] = [
+	{
+		"name": "Pressure at Zero",
+		"short_name": "BGM 1: Pressure at Zero",
+		"path": "res://ui/main_menu/bgm_main_menu.ogg",
+	},
+	{
+		"name": "Beneath the Heavy Tide",
+		"short_name": "BGM 2: Heavy Tide",
+		"path": "res://ui/main_menu/bgm_main_menu_2.ogg",
+	},
+	{
+		"name": "Glass Bells in the Brine",
+		"short_name": "BGM 3: Glass Bells",
+		"path": "res://ui/main_menu/bgm_main_menu_3.ogg",
+	},
+]
+
 var active_slot: int = -1
 
 var master_volume: float = 0.85
@@ -16,6 +34,7 @@ var sfx_volume: float = 0.90
 var fullscreen_enabled: bool = true
 var vsync_enabled: bool = true
 var menu_bg_theme: int = 0
+var menu_bgm_index: int = 0
 
 
 func _ready() -> void:
@@ -151,6 +170,29 @@ func set_menu_bg_theme(theme_idx: int) -> void:
 	settings_changed.emit()
 
 
+func set_menu_bgm_index(bgm_idx: int) -> void:
+	menu_bgm_index = clampi(bgm_idx, 0, MAIN_MENU_BGM_TRACKS.size() - 1)
+	save_settings()
+	settings_changed.emit()
+
+
+func get_menu_bgm_count() -> int:
+	return MAIN_MENU_BGM_TRACKS.size()
+
+
+func get_menu_bgm_path(idx: int = -1) -> String:
+	var target_idx := menu_bgm_index if idx < 0 else idx
+	var clamped := clampi(target_idx, 0, MAIN_MENU_BGM_TRACKS.size() - 1)
+	return String(MAIN_MENU_BGM_TRACKS[clamped]["path"])
+
+
+func get_menu_bgm_name(idx: int = -1, short_label: bool = false) -> String:
+	var target_idx := menu_bgm_index if idx < 0 else idx
+	var clamped := clampi(target_idx, 0, MAIN_MENU_BGM_TRACKS.size() - 1)
+	var key := "short_name" if short_label else "name"
+	return String(MAIN_MENU_BGM_TRACKS[clamped][key])
+
+
 func save_settings() -> void:
 	var config := ConfigFile.new()
 	config.set_value("settings", "master_volume", master_volume)
@@ -159,6 +201,7 @@ func save_settings() -> void:
 	config.set_value("settings", "fullscreen", fullscreen_enabled)
 	config.set_value("settings", "vsync", vsync_enabled)
 	config.set_value("settings", "menu_bg_theme", menu_bg_theme)
+	config.set_value("settings", "menu_bgm_index", menu_bgm_index)
 	config.save(SETTINGS_PATH)
 
 
@@ -172,6 +215,7 @@ func load_settings() -> void:
 	fullscreen_enabled = bool(config.get_value("settings", "fullscreen", true))
 	vsync_enabled = bool(config.get_value("settings", "vsync", true))
 	menu_bg_theme = clampi(int(config.get_value("settings", "menu_bg_theme", 0)), 0, 1)
+	menu_bgm_index = clampi(int(config.get_value("settings", "menu_bgm_index", 0)), 0, MAIN_MENU_BGM_TRACKS.size() - 1)
 
 
 # ============================================================

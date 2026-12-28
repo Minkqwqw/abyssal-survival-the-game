@@ -45,6 +45,8 @@ static func spawn_shield_block(target: Node2D) -> void:
 static func spawn_immune(target: Node2D) -> void:
 	if target == null or not is_instance_valid(target):
 		return
+	if "hide_immune_text" in target and bool(target.get("hide_immune_text")):
+		return
 	var tree := target.get_tree()
 	if tree == null or tree.current_scene == null:
 		return

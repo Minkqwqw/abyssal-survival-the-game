@@ -43,6 +43,9 @@ var _attack_token: int = 0
 
 func _ready() -> void:
 	super._ready()
+	move_sfx_key = "move_crab"
+	move_sfx_interval = 0.78
+	move_sfx_volume_db = -24.0
 
 	if attack_area_left:
 		attack_area_left.monitoring = false
@@ -237,6 +240,8 @@ func _start_attack() -> void:
 	# Aktifkan area capit saat momen jepitan berlangsung (mencakup semua sudut)
 	_slash_vfx_left = _face_left
 	_slash_vfx_timer = 0.22
+	if is_instance_valid(SfxManager):
+		SfxManager.play("enemy_claw_slash", -14.5, 0.92, 1.12, 110)
 	if active_area:
 		active_area.monitoring = true
 	_try_deal_claw_damage(active_area)

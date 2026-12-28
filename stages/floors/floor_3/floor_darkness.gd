@@ -335,14 +335,15 @@ func _apply_darkness_to_enemy(enemy: Node) -> void:
 	if "detection_range" in enemy:
 		enemy.detection_range = minf(enemy.detection_range, enemy_detection_range_darkness)
 
-	# Beri lentera bioluminescent jika belum ada (misal crab / jellyfish yang spawn di F3)
+	# Beri pendar bioluminescent yang sangat redup agar kroco tetap terselimuti zona gelap sampai masuk cahaya player
 	if not enemy.has_node("AnglerBiolight"):
+		var is_jelly := enemy.name.to_lower().contains("jelly") or (enemy.get_script() != null and String(enemy.get_script().resource_path).contains("jellyfish"))
 		var light: PointLight2D = PointLight2D.new()
 		light.name = "AnglerBiolight"
 		light.texture = _light_texture
-		light.scale = Vector2(0.65, 0.65)
-		light.energy = 0.95
-		light.color = Color(0.3, 0.95, 0.75, 1.0)
+		light.scale = Vector2(0.28, 0.28) if is_jelly else Vector2(0.18, 0.18)
+		light.energy = 0.28 if is_jelly else 0.15
+		light.color = Color(0.24, 0.68, 0.62, 1.0) if is_jelly else Color(0.18, 0.45, 0.44, 1.0)
 		enemy.add_child(light)
 		light.position = Vector2(0, -12)
 

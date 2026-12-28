@@ -336,7 +336,7 @@ func _fire_triple_projectiles() -> void:
 		]
 
 	if is_instance_valid(SfxManager):
-		SfxManager.play("laser", -13.0, 1.05, 1.18)
+		SfxManager.play("enemy_electric_zap", -11.5, 1.04, 1.18)
 	if anim:
 		BossFx.squash_stretch(anim, _base_anim_scale, Vector2(1.16, 0.86), 0.06, 0.14)
 	var fx_root := get_tree().current_scene
@@ -388,7 +388,7 @@ func _start_summon_electric_zones() -> void:
 		BossFx.squash_stretch(anim, _base_anim_scale, Vector2(0.86, 1.18), 0.14, 0.22)
 	BossFx.spawn_electric_charge_aura(self, Color(0.28, 0.94, 1.0, 1.0), 150.0, minf(charge_dur, 1.45))
 	if is_instance_valid(SfxManager):
-		SfxManager.play("laser", -12.0, 0.72, 0.84)
+		SfxManager.play("enemy_electric_zap", -10.5, 0.68, 0.80)
 
 	await get_tree().create_timer(0.4 if phase == 2 else 0.5).timeout
 

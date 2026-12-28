@@ -200,6 +200,8 @@ func _on_level_selected(lvl: int) -> void:
 		if not equipped_lantern:
 			_show_floor3_lantern_modal(true)
 			return
+	if is_instance_valid(SfxManager):
+		SfxManager.play("ui_confirm", -9.0, 1.0, 1.0)
 	StageManager.start_level(lvl)
 
 
@@ -323,6 +325,8 @@ func _show_floor3_lantern_modal(already_owned_unequipped: bool) -> void:
 		if _active_warning_modal and is_instance_valid(_active_warning_modal):
 			_active_warning_modal.queue_free()
 		_active_warning_modal = null
+		if is_instance_valid(SfxManager):
+			SfxManager.play("ui_confirm", -9.0, 1.0, 1.0)
 		if is_instance_valid(StageManager):
 			StageManager.start_level(3)
 	)

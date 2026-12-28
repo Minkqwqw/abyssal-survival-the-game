@@ -117,7 +117,7 @@ func _on_arena_entered() -> void:
 		return
 
 	# Spawn awal dibuat lebih jauh dari player + grace period agar player tidak langsung terkena damage
-	_spawn_batch(initial_spawn_count, reinforce_grace_period, initial_min_distance_from_player)
+	_spawn_batch(initial_spawn_count, reinforce_grace_period, initial_min_distance_from_player, false)
 	_emit_enemy_count()
 
 
@@ -193,9 +193,12 @@ func _build_spawn_queue() -> void:
 # SPAWN HELPERS
 # ============================================================
 
-func _spawn_batch(batch_size: int, grace: float = 0.0, min_player_dist: float = -1.0) -> int:
+func _spawn_batch(batch_size: int, grace: float = 0.0, min_player_dist: float = -1.0, play_sfx: bool = true) -> int:
 	if not is_inside_tree() or _spawn_queue.is_empty():
 		return 0
+
+	if play_sfx and is_instance_valid(SfxManager):
+		SfxManager.play("wave_spawn", -13.0, 0.95, 1.06, 500)
 
 	var required_player_dist := min_player_dist if min_player_dist >= 0.0 else min_distance_from_player
 	var to_spawn: int = mini(batch_size, _spawn_queue.size())

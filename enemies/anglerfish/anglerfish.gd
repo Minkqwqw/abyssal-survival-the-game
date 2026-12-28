@@ -58,6 +58,7 @@ var _lunge_direction: Vector2 = Vector2.ZERO
 var _facing_right: bool = false
 var _lure_time: float = 0.0
 var _is_invulnerable: bool = false
+var hide_immune_text: bool = true
 var _hit_token: int = 0
 var _lure_base_x: float = -148.0
 var _lure_base_y: float = -54.0
@@ -75,6 +76,9 @@ var _attack_hit_targets: Array[int] = []
 
 func _ready() -> void:
 	super._ready()
+	move_sfx_key = "move_anglerfish"
+	move_sfx_interval = 1.1
+	move_sfx_volume_db = -21.0
 
 	# Simpan speed setelah scaling dari GameState.
 	_base_speed = speed
@@ -287,6 +291,8 @@ func _start_lunge_movement() -> void:
 	attack_area.rotation = _lunge_direction.angle()
 	attack_collision.set_deferred("disabled", false)
 	attack_area.set_deferred("monitoring", true)
+	if is_instance_valid(SfxManager):
+		SfxManager.play("enemy_lunge", -14.0, 0.95, 1.10, 120)
 
 	_play_animation("attack")
 
