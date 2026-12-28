@@ -17,6 +17,9 @@ signal cutscene_finished
 # ============================================================
 
 const OPUS_SHEET: Texture2D = preload("res://player/opus_player_spritesheet.png")
+const OPUS_NPC_PATH: String = "res://assets/sprites/npcs/opus_npc.png"
+const OCTA_NPC_PATH: String = "res://assets/sprites/npcs/octa_npc.png"
+const NEREUS_NPC_PATH: String = "res://assets/sprites/npcs/nereus_npc.png"
 const LAB_BG_TEX: Texture2D = preload("res://stages/floors/floor_1/floor_1_stage_1_map.jpg")
 const REEF_BG_TEX: Texture2D = preload("res://stages/floors/floor_2/floor_2_stage_1_map.jpg")
 const RUBBLE_1_TEX: Texture2D = preload("res://assets/sprites/props/lab_rubble_1.png")
@@ -421,8 +424,16 @@ func _render_scene_visual(data: Dictionary) -> void:
 		_start_ken_burns(_art_texture_rect)
 		return
 
-	# In-engine storyboard composition memakai aset existing (0 aset baru!)
+	# In-engine storyboard composition memakai aset karakter asli & koordinat responsif viewport
 	var mode := String(data.get("mode", "reef_intro"))
+	var vp := get_viewport_rect().size
+	if vp.x < 100.0 or vp.y < 100.0:
+		vp = Vector2(1280.0, 720.0)
+	var cx := vp.x * 0.5
+	var cy := (vp.y - 255.0) * 0.5 + 48.0
+	var unit := clampf(vp.y / 720.0, 0.72, 1.35)
+
+	_art_texture_rect.pivot_offset = vp * 0.5
 	_art_texture_rect.visible = true
 	_art_texture_rect.scale = Vector2.ONE
 	_art_texture_rect.position = Vector2.ZERO
@@ -430,110 +441,168 @@ func _render_scene_visual(data: Dictionary) -> void:
 	match mode:
 		"reef_intro":
 			_art_texture_rect.texture = REEF_BG_TEX
-			_art_texture_rect.modulate = Color(0.65, 1.05, 1.15, 0.55)
+			_art_texture_rect.modulate = Color(0.65, 1.08, 1.18, 0.58)
 			_start_ken_burns(_art_texture_rect)
-			# Cahaya matahari laut dangkal (god rays)
+			# Cahaya matahari laut dangkal (god rays) bergoyang lembut
 			for i in range(4):
 				var ray := Polygon2D.new()
-				var bx := 260.0 + float(i) * 420.0
-				ray.polygon = PackedVector2Array([Vector2(bx, 0), Vector2(bx + 150, 0), Vector2(bx - 120, 860), Vector2(bx - 280, 860)])
-				ray.color = Color(0.55, 0.96, 1.0, 0.08)
+				var bx := vp.x * (0.16 + float(i) * 0.22)
+				ray.polygon = PackedVector2Array([
+					Vector2(bx, 0),
+					Vector2(bx + 110.0 * unit, 0),
+					Vector2(bx - 80.0 * unit, vp.y * 0.85),
+					Vector2(bx - 200.0 * unit, vp.y * 0.85),
+				])
+				ray.color = Color(0.62, 0.98, 1.0, 0.085)
 				_procedural_layer.add_child(ray)
-			# Opus & Octa (saudara kembar berwarna coral/pink-ungu cerah) tertawa bersama
-			var opus := _make_opus_frame_sprite(Rect2(512, 0, 256, 256), Vector2(810, 480), Vector2(1.25, 1.25))
-			var octa := _make_opus_frame_sprite(Rect2(512, 0, 256, 256), Vector2(1110, 465), Vector2(1.18, 1.18), Color(1.0, 0.62, 0.88, 1.0))
+				var rtw := ray.create_tween().set_loops()
+				rtw.tween_property(ray, "position:x", 18.0, 2.8 + float(i) * 0.35).set_trans(Tween.TRANS_SINE)
+				rtw.tween_property(ray, "position:x", -18.0, 2.8 + float(i) * 0.35).set_trans(Tween.TRANS_SINE)
+			# Opus & Octa (sprite asli!) berenang bahagia bersama
+			var opus := _make_char_sprite(OPUS_NPC_PATH, Vector2(cx - 125.0 * unit, cy + 10.0 * unit), 195.0 * unit)
+			var octa := _make_char_sprite(OCTA_NPC_PATH, Vector2(cx + 125.0 * unit, cy - 4.0 * unit), 178.0 * unit)
 			octa.flip_h = true
 			_procedural_layer.add_child(opus)
 			_procedural_layer.add_child(octa)
-			_bob_control(opus, 10.0, 1.6)
-			_bob_control(octa, 12.0, 1.9)
+			_bob_control(opus, 10.0 * unit, 1.55)
+			_bob_control(octa, 12.0 * unit, 1.85)
+			_sway_control(opus, 4.0, 2.1)
+			_sway_control(octa, -5.0, 1.9)
 
 		"kidnap":
 			_art_texture_rect.texture = REEF_BG_TEX
-			_art_texture_rect.modulate = Color(0.24, 0.34, 0.48, 0.45)
+			_art_texture_rect.modulate = Color(0.22, 0.32, 0.46, 0.46)
 			_start_ken_burns(_art_texture_rect)
-			# Siluet kapal selam gelap di atas
+			# Siluet kapal selam gelap turun dari atas
+			var sub_w := 680.0 * unit
+			var sub_h := 96.0 * unit
 			var sub_body := ColorRect.new()
-			sub_body.position = Vector2(460, 110)
-			sub_body.size = Vector2(1000, 130)
-			sub_body.color = Color(0.06, 0.09, 0.14, 0.96)
+			sub_body.position = Vector2(cx - sub_w * 0.5, 42.0 * unit)
+			sub_body.size = Vector2(sub_w, sub_h)
+			sub_body.color = Color(0.05, 0.08, 0.13, 0.96)
 			_procedural_layer.add_child(sub_body)
-			# Lampu sorot kuning dari kapal selam
+			var sub_tw := sub_body.create_tween()
+			sub_tw.tween_property(sub_body, "position:y", 86.0 * unit, 1.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			# Lampu sorot kuning dari kapal selam berdenyut
 			var beam := Polygon2D.new()
-			beam.polygon = PackedVector2Array([Vector2(860, 230), Vector2(1060, 230), Vector2(1380, 820), Vector2(540, 820)])
-			beam.color = Color(1.0, 0.86, 0.42, 0.14)
+			beam.polygon = PackedVector2Array([
+				Vector2(cx - 75.0 * unit, 165.0 * unit),
+				Vector2(cx + 75.0 * unit, 165.0 * unit),
+				Vector2(cx + 300.0 * unit, vp.y * 0.82),
+				Vector2(cx - 300.0 * unit, vp.y * 0.82),
+			])
+			beam.color = Color(1.0, 0.86, 0.42, 0.15)
 			_procedural_layer.add_child(beam)
-			# Opus & Octa terperangkap dalam peti besi berjaring
-			var opus := _make_opus_frame_sprite(Rect2(0, 3072, 256, 256), Vector2(855, 515), Vector2(1.05, 1.05))
-			var octa := _make_opus_frame_sprite(Rect2(0, 3072, 256, 256), Vector2(1065, 515), Vector2(1.02, 1.02), Color(1.0, 0.62, 0.88, 1.0))
+			var btw := beam.create_tween().set_loops()
+			btw.tween_property(beam, "color:a", 0.22, 1.1)
+			btw.tween_property(beam, "color:a", 0.10, 1.1)
+			# Opus & Octa terperangkap dalam kerangkeng besi yang turun dari atas
+			var opus := _make_char_sprite(OPUS_NPC_PATH, Vector2(cx - 78.0 * unit, cy + 28.0 * unit), 165.0 * unit)
+			var octa := _make_char_sprite(OCTA_NPC_PATH, Vector2(cx + 78.0 * unit, cy + 32.0 * unit), 152.0 * unit)
 			_procedural_layer.add_child(opus)
 			_procedural_layer.add_child(octa)
-			_add_iron_cage_overlay(Vector2(690, 355), Vector2(540, 320))
+			_tremble_control(opus, 3.0)
+			_tremble_control(octa, 3.5)
+			var cage_sz := Vector2(360.0 * unit, 235.0 * unit)
+			var cage_target := Vector2(cx - cage_sz.x * 0.5, cy - cage_sz.y * 0.44)
+			var cage := _add_iron_cage_overlay(Vector2(cage_target.x, -cage_sz.y), cage_sz)
+			var ctw := cage.create_tween()
+			ctw.tween_property(cage, "position:y", cage_target.y, 0.65).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 
 		"research_lab":
 			_art_texture_rect.texture = LAB_BG_TEX
 			_art_texture_rect.modulate = Color(0.65, 0.85, 0.88, 0.72)
 			_start_ken_burns(_art_texture_rect)
-			# Dua tabung eksperimen kaca bercahaya cyan
-			_add_lab_tube(Vector2(670, 250), Vector2(220, 440), Color(0.32, 0.92, 1.0, 0.22))
-			_add_lab_tube(Vector2(1030, 250), Vector2(220, 440), Color(0.95, 0.36, 0.72, 0.22))
-			var opus := _make_opus_frame_sprite(Rect2(0, 0, 256, 256), Vector2(780, 490), Vector2(1.0, 1.0))
-			var octa := _make_opus_frame_sprite(Rect2(0, 0, 256, 256), Vector2(1140, 490), Vector2(1.0, 1.0), Color(1.0, 0.62, 0.88, 1.0))
+			# Dua tabung eksperimen kaca bercahaya cyan & ungu
+			var tube_sz := Vector2(180.0 * unit, 290.0 * unit)
+			_add_lab_tube(Vector2(cx - 210.0 * unit, cy - tube_sz.y * 0.5), tube_sz, Color(0.28, 0.90, 1.0, 0.22))
+			_add_lab_tube(Vector2(cx + 30.0 * unit, cy - tube_sz.y * 0.5), tube_sz, Color(0.92, 0.40, 0.82, 0.22))
+			var opus := _make_char_sprite(OPUS_NPC_PATH, Vector2(cx - 120.0 * unit, cy + 8.0 * unit), 164.0 * unit)
+			var octa := _make_char_sprite(OCTA_NPC_PATH, Vector2(cx + 120.0 * unit, cy + 8.0 * unit), 152.0 * unit)
 			_procedural_layer.add_child(opus)
 			_procedural_layer.add_child(octa)
-			_bob_control(opus, 6.0, 2.0)
-			_bob_control(octa, 6.0, 2.3)
+			_bob_control(opus, 7.0 * unit, 1.9)
+			_bob_control(octa, 7.0 * unit, 2.2)
+			# Denyut lampu alarm merah lab
+			var alarm_tint := ColorRect.new()
+			alarm_tint.set_anchors_preset(Control.PRESET_FULL_RECT)
+			alarm_tint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			alarm_tint.color = Color(0.95, 0.16, 0.22, 0.0)
+			_procedural_layer.add_child(alarm_tint)
+			var atw := alarm_tint.create_tween().set_loops()
+			atw.tween_property(alarm_tint, "color:a", 0.12, 0.9)
+			atw.tween_property(alarm_tint, "color:a", 0.0, 0.9)
 
 		"explosion":
 			_art_texture_rect.texture = LAB_BG_TEX
-			_art_texture_rect.modulate = Color(1.1, 0.42, 0.32, 0.68)
+			_art_texture_rect.modulate = Color(1.12, 0.42, 0.30, 0.70)
 			_start_ken_burns(_art_texture_rect)
-			# Opus terbaring/tertimbun di bawah puing reruntuhan lab
-			var opus := _make_opus_frame_sprite(Rect2(1024, 4096, 256, 256), Vector2(960, 565), Vector2(1.25, 1.25))
+			# Opus terjatuh miring tertimbun puing reruntuhan lab yang jatuh dari atas
+			var opus := _make_char_sprite(OPUS_NPC_PATH, Vector2(cx, cy + 36.0 * unit), 182.0 * unit)
+			opus.rotation_degrees = -22.0
+			opus.modulate = Color(0.84, 0.82, 0.92, 1.0)
 			_procedural_layer.add_child(opus)
-			_add_rubble_sprite(RUBBLE_1_TEX, Vector2(880, 540), Vector2(1.2, 1.2), -14.0)
-			_add_rubble_sprite(RUBBLE_2_TEX, Vector2(1040, 505), Vector2(1.15, 1.15), 18.0)
-			_add_rubble_sprite(RUBBLE_3_TEX, Vector2(960, 610), Vector2(1.05, 1.05), 8.0)
+			var r1 := _add_rubble_sprite(RUBBLE_1_TEX, Vector2(cx - 66.0 * unit, cy + 28.0 * unit), Vector2(0.92 * unit, 0.92 * unit), -14.0)
+			var r2 := _add_rubble_sprite(RUBBLE_2_TEX, Vector2(cx + 68.0 * unit, cy + 8.0 * unit), Vector2(0.88 * unit, 0.88 * unit), 18.0)
+			var r3 := _add_rubble_sprite(RUBBLE_3_TEX, Vector2(cx + 4.0 * unit, cy + 68.0 * unit), Vector2(0.84 * unit, 0.84 * unit), 8.0)
+			for r_idx in range(3):
+				var rb: TextureRect = [r1, r2, r3][r_idx]
+				var end_y := rb.position.y
+				rb.position.y = end_y - 240.0 * unit
+				var rtw := rb.create_tween()
+				rtw.tween_property(rb, "position:y", end_y, 0.42 + float(r_idx) * 0.1).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 
 		"octa_taken":
 			_art_texture_rect.texture = LAB_BG_TEX
-			_art_texture_rect.modulate = Color(0.32, 0.22, 0.48, 0.52)
+			_art_texture_rect.modulate = Color(0.32, 0.22, 0.48, 0.54)
 			_start_ken_burns(_art_texture_rect)
-			# Lorong gelap menuju fasilitas bawah tanah + siluet penjahat membawa Octa
 			var vignette := ColorRect.new()
 			vignette.set_anchors_preset(Control.PRESET_FULL_RECT)
-			vignette.color = Color(0.02, 0.01, 0.06, 0.55)
+			vignette.color = Color(0.02, 0.01, 0.06, 0.52)
 			_procedural_layer.add_child(vignette)
-			var villain_cloak := Polygon2D.new()
-			villain_cloak.polygon = PackedVector2Array([Vector2(900, 250), Vector2(1020, 250), Vector2(1090, 660), Vector2(830, 660)])
-			villain_cloak.color = Color(0.07, 0.05, 0.12, 0.96)
-			_procedural_layer.add_child(villain_cloak)
-			# Visor merah menyala sosok misterius ([REDACTED])
-			var visor := ColorRect.new()
-			visor.position = Vector2(930, 290)
-			visor.size = Vector2(60, 14)
-			visor.color = Color(1.0, 0.25, 0.36, 0.95)
-			_procedural_layer.add_child(visor)
-			var octa := _make_opus_frame_sprite(Rect2(0, 3072, 256, 256), Vector2(1060, 490), Vector2(0.95, 0.95), Color(1.0, 0.62, 0.88, 0.92))
-			_procedural_layer.add_child(octa)
-			_add_iron_cage_overlay(Vector2(950, 385), Vector2(220, 210))
+			# Dr. Nereus (siluet gelap misterius dengan mata merah) membawa Octa pergi ke kedalaman
+			var group := Control.new()
+			group.set_anchors_preset(Control.PRESET_FULL_RECT)
+			group.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_procedural_layer.add_child(group)
+
+			var nereus := _make_char_sprite(NEREUS_NPC_PATH, Vector2(cx - 72.0 * unit, cy + 10.0 * unit), 215.0 * unit, Color(0.58, 0.52, 0.68, 0.96))
+			var octa := _make_char_sprite(OCTA_NPC_PATH, Vector2(cx + 96.0 * unit, cy + 22.0 * unit), 148.0 * unit, Color(0.92, 0.86, 1.0, 0.94))
+			group.add_child(nereus)
+			group.add_child(octa)
+			_bob_control(nereus, 6.0 * unit, 1.8)
+			_tremble_control(octa, 2.5)
+			var cage := _add_iron_cage_overlay(Vector2(cx + 12.0 * unit, cy - 68.0 * unit), Vector2(170.0 * unit, 178.0 * unit), group)
+			cage.modulate = Color(0.88, 0.82, 1.0, 0.92)
+			# Perlahan bergerak menjauh ke kedalaman
+			var drift := group.create_tween().set_parallel(true)
+			drift.tween_property(group, "position:x", 48.0 * unit, 5.5).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+			drift.tween_property(group, "modulate:a", 0.80, 5.5)
 
 
-func _make_opus_frame_sprite(region: Rect2, pos: Vector2, scl: Vector2, tint: Color = Color.WHITE) -> TextureRect:
-	var atlas := AtlasTexture.new()
-	atlas.atlas = OPUS_SHEET
-	atlas.region = region
+func _make_char_sprite(tex_path: String, center_pos: Vector2, target_height: float, tint: Color = Color.WHITE) -> TextureRect:
 	var tr := TextureRect.new()
-	tr.texture = atlas
-	tr.size = Vector2(256, 256)
-	tr.pivot_offset = Vector2(128, 128)
-	tr.position = pos - Vector2(128, 128)
-	tr.scale = scl
+	var tex: Texture2D = null
+	if not tex_path.is_empty() and ResourceLoader.exists(tex_path):
+		tex = load(tex_path) as Texture2D
+	if tex == null:
+		var atlas := AtlasTexture.new()
+		atlas.atlas = OPUS_SHEET
+		atlas.region = Rect2(0, 0, 256, 256)
+		tex = atlas
+	var aspect := float(tex.get_width()) / maxf(1.0, float(tex.get_height()))
+	var sz := Vector2(target_height * aspect, target_height)
+	tr.texture = tex
+	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	tr.size = sz
+	tr.pivot_offset = sz * 0.5
+	tr.position = center_pos - sz * 0.5
 	tr.modulate = tint
 	return tr
 
 
-func _add_rubble_sprite(tex: Texture2D, pos: Vector2, scl: Vector2, rot_deg: float) -> void:
+func _add_rubble_sprite(tex: Texture2D, pos: Vector2, scl: Vector2, rot_deg: float) -> TextureRect:
 	var tr := TextureRect.new()
 	tr.texture = tex
 	tr.size = tex.get_size()
@@ -543,9 +612,10 @@ func _add_rubble_sprite(tex: Texture2D, pos: Vector2, scl: Vector2, rot_deg: flo
 	tr.rotation_degrees = rot_deg
 	tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	_procedural_layer.add_child(tr)
+	return tr
 
 
-func _add_iron_cage_overlay(pos: Vector2, sz: Vector2) -> void:
+func _add_iron_cage_overlay(pos: Vector2, sz: Vector2, parent_node: Control = null) -> Panel:
 	var frame := Panel.new()
 	frame.position = pos
 	frame.size = sz
@@ -554,7 +624,8 @@ func _add_iron_cage_overlay(pos: Vector2, sz: Vector2) -> void:
 	sb.border_color = Color(0.56, 0.64, 0.72, 0.95)
 	sb.set_border_width_all(6)
 	frame.add_theme_stylebox_override("panel", sb)
-	_procedural_layer.add_child(frame)
+	var target_parent: Control = parent_node if parent_node else _procedural_layer
+	target_parent.add_child(frame)
 	# Jeruji besi vertikal & horizontal
 	var cols := 6
 	for i in range(1, cols):
@@ -569,6 +640,7 @@ func _add_iron_cage_overlay(pos: Vector2, sz: Vector2) -> void:
 		hbar.size = Vector2(sz.x, 4.0)
 		hbar.color = Color(0.45, 0.52, 0.60, 0.72)
 		frame.add_child(hbar)
+	return frame
 
 
 func _add_lab_tube(pos: Vector2, sz: Vector2, tint: Color) -> void:
@@ -589,6 +661,19 @@ func _bob_control(ctrl: Control, amp: float, dur: float) -> void:
 	var tw := ctrl.create_tween().set_loops()
 	tw.tween_property(ctrl, "position:y", base_y - amp, dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	tw.tween_property(ctrl, "position:y", base_y + amp, dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+func _sway_control(ctrl: Control, deg: float, dur: float) -> void:
+	var tw := ctrl.create_tween().set_loops()
+	tw.tween_property(ctrl, "rotation_degrees", deg, dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw.tween_property(ctrl, "rotation_degrees", -deg, dur).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+func _tremble_control(ctrl: Control, amp: float) -> void:
+	var base_x := ctrl.position.x
+	var tw := ctrl.create_tween().set_loops()
+	tw.tween_property(ctrl, "position:x", base_x - amp, 0.07)
+	tw.tween_property(ctrl, "position:x", base_x + amp, 0.07)
 
 
 func _start_ken_burns(tr: TextureRect) -> void:

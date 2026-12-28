@@ -4,6 +4,8 @@ extends CanvasLayer
 signal flashback_finished
 
 const OPUS_SHEET: Texture2D = preload("res://player/opus_player_spritesheet.png")
+const OPUS_NPC_PATH: String = "res://assets/sprites/npcs/opus_npc.png"
+const OCTA_NPC_PATH: String = "res://assets/sprites/npcs/octa_npc.png"
 
 @export var optional_video_path: String = "res://assets/cutscene/f5_flashback.ogv"
 
@@ -13,18 +15,26 @@ var _finished: bool = false
 class FlashbackCanvas extends Control:
 	var slide_index: int = 0
 	var slide_elapsed: float = 0.0
-	var _opus_tex: AtlasTexture = null
-	var _octa_tex: AtlasTexture = null
+	var _opus_tex: Texture2D = null
+	var _octa_tex: Texture2D = null
 
 	func _ready() -> void:
 		set_anchors_preset(Control.PRESET_FULL_RECT)
 		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_opus_tex = AtlasTexture.new()
-		_opus_tex.atlas = OPUS_SHEET
-		_opus_tex.region = Rect2(0, 0, 256, 256)
-		_octa_tex = AtlasTexture.new()
-		_octa_tex.atlas = OPUS_SHEET
-		_octa_tex.region = Rect2(512, 0, 256, 256)
+		if ResourceLoader.exists(OPUS_NPC_PATH):
+			_opus_tex = load(OPUS_NPC_PATH) as Texture2D
+		else:
+			var at_o := AtlasTexture.new()
+			at_o.atlas = OPUS_SHEET
+			at_o.region = Rect2(0, 0, 256, 256)
+			_opus_tex = at_o
+		if ResourceLoader.exists(OCTA_NPC_PATH):
+			_octa_tex = load(OCTA_NPC_PATH) as Texture2D
+		else:
+			var at_c := AtlasTexture.new()
+			at_c.atlas = OPUS_SHEET
+			at_c.region = Rect2(512, 0, 256, 256)
+			_octa_tex = at_c
 
 	func _process(delta: float) -> void:
 		slide_elapsed += delta
@@ -67,10 +77,14 @@ class FlashbackCanvas extends Control:
 		var sep := 135.0 if slide_index < 2 else lerpf(150.0, 310.0, clampf(slide_elapsed / 2.6, 0.0, 1.0))
 
 		if _opus_tex:
-			draw_texture_rect(_opus_tex, Rect2(cx - sep - 105.0, cy - 105.0 + bob_a, 210.0, 210.0), false, Color(0.95, 0.98, 1.0, 0.96))
+			var oh := 220.0
+			var ow := oh * (float(_opus_tex.get_width()) / maxf(1.0, float(_opus_tex.get_height())))
+			draw_texture_rect(_opus_tex, Rect2(cx - sep - ow * 0.5, cy - oh * 0.5 + bob_a, ow, oh), false, Color(0.96, 0.98, 1.0, 0.98))
 		if _octa_tex:
-			var octa_col := Color(1.0, 0.64, 0.90, 0.96) if slide_index < 2 else Color(1.0, 0.56, 0.84, 0.80)
-			draw_texture_rect(_octa_tex, Rect2(cx + sep - 95.0, cy - 92.0 + bob_b, 190.0, 190.0), false, octa_col)
+			var ch := 195.0
+			var cw := ch * (float(_octa_tex.get_width()) / maxf(1.0, float(_octa_tex.get_height())))
+			var octa_col := Color(1.0, 1.0, 1.0, 0.98) if slide_index < 2 else Color(0.86, 0.80, 0.96, 0.84)
+			draw_texture_rect(_octa_tex, Rect2(cx + sep - cw * 0.5, cy - ch * 0.48 + bob_b, cw, ch), false, octa_col)
 
 		# Dark iron bars descending over Octa on slide 2 (separation memory)
 		if slide_index == 2:

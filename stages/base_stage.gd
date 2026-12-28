@@ -70,12 +70,16 @@ const BOSS_2_PATH: String = "res://bosses/jellyfish_boss/jellyfish_boss.tscn"
 const BOSS_3_PATH: String = "res://bosses/anglerfish_boss/anglerfish_boss.tscn"
 const BOSS_4_PATH: String = "res://bosses/walking_shark_boss/walking_shark_boss.tscn"
 const BOSS_5_PATH: String = "res://bosses/boss_5/boss_5.tscn"
+const NEREUS_IDLE_SHEET_PATH: String = "res://assets/sprites/npcs/nereus_idle_spritesheet.png"
+const NEREUS_FALLBACK_PATH: String = "res://assets/sprites/npcs/nereus_npc.png"
 
 var boss_spawned: bool = false
 var player_dead: bool = false
 var combat_active: bool = false
 var _active_boss: Node2D = null
 var _boss_last_pos: Vector2 = Vector2(0.0, -140.0)
+var _boss_bark_stage: int = 0
+var _bark_layer: CanvasLayer = null
 var _f5_executed_boss: Node2D = null
 var _f5_epilog_items_collected: int = 0
 var _trigger_neck_x: float = 96.0
@@ -352,9 +356,104 @@ func _process(delta: float) -> void:
 func _physics_process(_delta: float) -> void:
 	if _active_boss and is_instance_valid(_active_boss):
 		_boss_last_pos = _active_boss.global_position
+		_check_boss_midfight_bark()
 	if not combat_active and player and is_instance_valid(player):
 		if player.global_position.y <= trigger_line_y:
 			start_combat()
+
+
+func _get_boss_hp_ratio() -> float:
+	if _active_boss == null or not is_instance_valid(_active_boss):
+		return 1.0
+	if "health" in _active_boss and "max_health" in _active_boss:
+		var mh := float(_active_boss.get("max_health"))
+		if mh > 0.0:
+			return float(_active_boss.get("health")) / mh
+	if "_active_bosses" in _active_boss:
+		var list: Variant = _active_boss.get("_active_bosses")
+		if list is Array and not (list as Array).is_empty():
+			var cur := 0.0
+			var tot := 0.0
+			for b in list:
+				if is_instance_valid(b) and "health" in b and "max_health" in b:
+					cur += maxf(0.0, float(b.get("health")))
+					tot += maxf(1.0, float(b.get("max_health")))
+			if tot > 0.0:
+				return cur / tot
+	return 1.0
+
+
+func _check_boss_midfight_bark() -> void:
+	if _active_boss.process_mode == Node.PROCESS_MODE_DISABLED:
+		return
+	var ratio := _get_boss_hp_ratio()
+	var lvl := _get_active_level()
+	if _boss_bark_stage == 0 and ratio <= 0.55 and ratio > 0.0:
+		_boss_bark_stage = 1
+		match lvl:
+			1:
+				show_story_bark("Opus", "Cangkangnya mulai retak! Aku hampir menembusnya!", Color(0.55, 0.94, 1.0, 1.0))
+			2:
+				show_story_bark("Opus", "Arus mereka semakin liar—tahan terus!", Color(0.55, 0.94, 1.0, 1.0))
+			3:
+				show_story_bark("Opus", "Cahayanya melemah! Sedikit lagi!", Color(0.55, 0.94, 1.0, 1.0))
+			4:
+				show_story_bark("Opus", "Gerakannya melambat... aku bisa mengalahkannya!", Color(0.55, 0.94, 1.0, 1.0))
+			5:
+				show_story_bark("Gurita Raksasa (???)", "...berhenti...", Color(0.92, 0.44, 0.78, 1.0), 3.4)
+	elif lvl == 5 and _boss_bark_stage == 1 and ratio <= 0.25 and ratio > 0.0:
+		_boss_bark_stage = 2
+		show_story_bark("Gurita Raksasa (???)", "Ka... kak...?", Color(0.90, 0.52, 0.96, 1.0), 3.6)
+
+
+func show_story_bark(speaker: String, text: String, accent: Color = Color(0.55, 0.94, 1.0, 1.0), duration: float = 3.0) -> void:
+	if _bark_layer and is_instance_valid(_bark_layer):
+		_bark_layer.queue_free()
+	_bark_layer = CanvasLayer.new()
+	_bark_layer.layer = 38
+	add_child(_bark_layer)
+
+	var panel := PanelContainer.new()
+	panel.anchor_left = 0.5
+	panel.anchor_right = 0.5
+	panel.anchor_top = 1.0
+	panel.anchor_bottom = 1.0
+	panel.offset_left = -360.0
+	panel.offset_right = 360.0
+	panel.offset_top = -132.0
+	panel.offset_bottom = -64.0
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.02, 0.05, 0.10, 0.86)
+	sb.border_color = accent
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(10)
+	sb.content_margin_left = 20
+	sb.content_margin_right = 20
+	sb.content_margin_top = 10
+	sb.content_margin_bottom = 10
+	panel.add_theme_stylebox_override("panel", sb)
+	panel.modulate.a = 0.0
+	_bark_layer.add_child(panel)
+
+	var lbl := Label.new()
+	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	lbl.text = "%s:  \"%s\"" % [speaker, text]
+	lbl.add_theme_font_size_override("font_size", 19)
+	lbl.add_theme_color_override("font_color", Color(0.95, 0.98, 1.0, 1.0))
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(lbl)
+
+	var tw := create_tween()
+	tw.tween_property(panel, "modulate:a", 1.0, 0.25)
+	tw.tween_interval(duration)
+	tw.tween_property(panel, "modulate:a", 0.0, 0.4)
+	tw.tween_callback(func():
+		if is_instance_valid(_bark_layer):
+			_bark_layer.queue_free()
+			_bark_layer = null
+	)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -614,6 +713,7 @@ func _spawn_boss() -> void:
 
 	_active_boss = boss as Node2D
 	_boss_last_pos = boss.global_position
+	_boss_bark_stage = 0
 
 	if boss.has_signal("boss_died"):
 		boss.boss_died.connect(_on_boss_died)
@@ -622,15 +722,19 @@ func _spawn_boss() -> void:
 	if boss.has_signal("execution_triggered"):
 		boss.connect("execution_triggered", _on_boss5_executed)
 
-	# Lantai 5 Stage 3: Putar dialog kemunculan Final Boss (F5_BOSS_01..04) sebelum bertarung
-	if _get_active_level() == StageManager.TOTAL_LEVELS:
-		boss.set_physics_process(false)
-		var started_intro := _run_story_event("floor5_boss_intro", func():
+	# Putar dialog kemunculan Boss (Lantai 1-5) sebelum bertarung sambil membekukan Boss sementara
+	var active_level := _get_active_level()
+	var boss_intro_event := "floor%d_boss_intro" % active_level
+	var has_intro_dialogue := is_instance_valid(LoreDatabase) and not LoreDatabase.get_event_dialogue(boss_intro_event).is_empty()
+	if has_intro_dialogue:
+		# Untuk Twin Boss (JellyfishBossDuo), biarkan _spawn_encounter() jalan dulu 1 frame lalu pause
+		boss.call_deferred("set", "process_mode", Node.PROCESS_MODE_DISABLED)
+		var started_intro := _run_story_event(boss_intro_event, func():
 			if is_instance_valid(boss):
-				boss.set_physics_process(true)
-		)
+				boss.process_mode = Node.PROCESS_MODE_INHERIT
+		, true)
 		if not started_intro and is_instance_valid(boss):
-			boss.set_physics_process(true)
+			boss.process_mode = Node.PROCESS_MODE_INHERIT
 
 
 func _on_boss5_stunned(_boss_node: Node2D) -> void:
@@ -665,9 +769,224 @@ func _on_boss5_executed(boss_node: Node2D) -> void:
 
 
 func _on_f5_flashback_finished() -> void:
-	# Lanjutkan ke dialog F5_BAD_ENDING (31 baris verbatim) lalu spawn 2 item drop wajib Octa
-	if _run_story_event("floor5_ending", _spawn_floor5_epilog_drops, true):
+	# Lanjutkan ke dialog F5_BAD_ENDING dengan kemunculan & kepergian fisik Dr. Nereus melalui pintu utara
+	_play_floor5_ending_with_nereus()
+
+
+func _create_nereus_cutscene_actor(pos: Vector2) -> Node2D:
+	var actor := Node2D.new()
+	actor.name = "DrNereusCutscene"
+	actor.global_position = pos
+	actor.z_index = 22
+	add_child(actor)
+
+	if ResourceLoader.exists(NEREUS_IDLE_SHEET_PATH):
+		var sheet := load(NEREUS_IDLE_SHEET_PATH) as Texture2D
+		if sheet:
+			var sf := SpriteFrames.new()
+			sf.add_animation(&"idle")
+			sf.set_animation_speed(&"idle", 5.0)
+			sf.set_animation_loop(&"idle", true)
+			for i in range(4):
+				var at := AtlasTexture.new()
+				at.atlas = sheet
+				at.region = Rect2(i * 256, 0, 256, 256)
+				sf.add_frame(&"idle", at)
+			var anim_spr := AnimatedSprite2D.new()
+			anim_spr.sprite_frames = sf
+			anim_spr.scale = Vector2(0.46, 0.46)
+			anim_spr.play(&"idle")
+			actor.add_child(anim_spr)
+	elif ResourceLoader.exists(NEREUS_FALLBACK_PATH):
+		var tex := load(NEREUS_FALLBACK_PATH) as Texture2D
+		if tex:
+			var spr := Sprite2D.new()
+			spr.texture = tex
+			spr.scale = Vector2(0.40, 0.40)
+			actor.add_child(spr)
+
+	var name_lbl := Label.new()
+	name_lbl.text = "Dr. Nereus"
+	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_lbl.position = Vector2(-70.0, -76.0)
+	name_lbl.size = Vector2(140.0, 24.0)
+	name_lbl.add_theme_font_size_override("font_size", 16)
+	name_lbl.add_theme_color_override("font_color", Color(0.96, 0.42, 0.48, 0.96))
+	name_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.06, 1.0))
+	name_lbl.add_theme_constant_override("outline_size", 4)
+	actor.add_child(name_lbl)
+	return actor
+
+
+func _pan_camera_to_pos(target_world_pos: Vector2, duration: float = 0.9) -> void:
+	if player == null or not is_instance_valid(player):
 		return
+	var cam := player.get_node_or_null("Camera2D") as Camera2D
+	if cam == null:
+		return
+	var desired_offset := target_world_pos - player.global_position
+	var tw := create_tween()
+	tw.tween_property(cam, "offset", desired_offset, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	await tw.finished
+
+
+func _restore_camera_to_player(duration: float = 0.8) -> void:
+	if player == null or not is_instance_valid(player):
+		return
+	var cam := player.get_node_or_null("Camera2D") as Camera2D
+	if cam == null:
+		return
+	var tw := create_tween()
+	tw.tween_property(cam, "offset", Vector2.ZERO, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	await tw.finished
+
+
+func _play_dialogue_await(lines: Array[Dictionary]) -> void:
+	if lines.is_empty() or DIALOGUE_BOX_SCENE == null:
+		return
+	var dlg := DIALOGUE_BOX_SCENE.instantiate()
+	add_child(dlg)
+	if dlg.has_method("start_dialogue"):
+		dlg.call("start_dialogue", lines)
+		if dlg.has_signal("dialogue_finished"):
+			await dlg.dialogue_finished
+	if is_instance_valid(dlg):
+		dlg.queue_free()
+
+
+func _play_floor5_stage1_nereus_intro() -> void:
+	if not is_inside_tree() or player_dead:
+		return
+	var lines: Array[Dictionary] = LoreDatabase.get_event_dialogue("floor5_intro") if is_instance_valid(LoreDatabase) else []
+	if lines.is_empty():
+		return
+	if is_instance_valid(LobbyProgressState):
+		LobbyProgressState.mark_event_triggered("floor5_intro")
+
+	if player and is_instance_valid(player):
+		if player.has_method("set_cutscene_lock"):
+			player.set_cutscene_lock(true)
+		elif "can_move" in player:
+			player.can_move = false
+
+	var door_pos: Vector2 = exit_portal.global_position if exit_portal else Vector2(0.0, -520.0)
+	var stand_pos: Vector2 = door_pos + Vector2(0.0, 140.0)
+	var nereus := _create_nereus_cutscene_actor(stand_pos)
+
+	# Fokus kamera ke Dr. Nereus sebentar
+	await _pan_camera_to_pos(stand_pos, 1.0)
+	if not is_inside_tree():
+		return
+	await get_tree().create_timer(0.45).timeout
+	if not is_inside_tree():
+		return
+
+	# Putar dialog Dr. Nereus di Lantai 5 Stage 1
+	await _play_dialogue_await(lines)
+	if not is_inside_tree():
+		return
+
+	# Dr. Nereus bergerak masuk ke pintu utara
+	if is_instance_valid(nereus):
+		if is_instance_valid(SfxManager):
+			SfxManager.play("terminal_beep", -9.0, 0.96, 1.04)
+		var tw_exit := create_tween().set_parallel(true)
+		tw_exit.tween_property(nereus, "global_position", door_pos, 0.95).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+		tw_exit.tween_property(nereus, "modulate:a", 0.0, 0.85).set_delay(0.15)
+		await tw_exit.finished
+		if is_instance_valid(nereus):
+			nereus.queue_free()
+
+	if not is_inside_tree():
+		return
+	await _restore_camera_to_player(0.85)
+	if not is_inside_tree():
+		return
+
+	if player and is_instance_valid(player):
+		if player.has_method("set_cutscene_lock"):
+			player.set_cutscene_lock(false)
+		elif "can_move" in player:
+			player.can_move = true
+
+
+func _play_floor5_ending_with_nereus() -> void:
+	var all_lines: Array[Dictionary] = LoreDatabase.get_event_dialogue("floor5_ending") if is_instance_valid(LoreDatabase) else []
+	if all_lines.is_empty():
+		_spawn_floor5_epilog_drops()
+		return
+
+	if player and is_instance_valid(player):
+		if player.has_method("set_cutscene_lock"):
+			player.set_cutscene_lock(true)
+		elif "can_move" in player:
+			player.can_move = false
+
+	# Pisahkan dialog menjadi sebelum & sesudah kemunculan Dr. Nereus (F5_NER_01)
+	var part_a: Array[Dictionary] = []
+	var part_b: Array[Dictionary] = []
+	var found_nereus := false
+	for line in all_lines:
+		if String(line.get("line_id", "")) == "F5_NER_01":
+			found_nereus = true
+		if found_nereus:
+			part_b.append(line)
+		else:
+			part_a.append(line)
+
+	# 1) Dialog Opus & Octa sebelum Dr. Nereus masuk
+	if not part_a.is_empty():
+		await _play_dialogue_await(part_a)
+		if not is_inside_tree():
+			return
+
+	# 2) Dr. Nereus keluar dari pintu utara
+	var door_pos: Vector2 = exit_portal.global_position if exit_portal else Vector2(0.0, -534.6)
+	var stand_pos: Vector2 = door_pos + Vector2(0.0, 150.0)
+	var nereus: Node2D = null
+	if not part_b.is_empty():
+		await _pan_camera_to_pos(stand_pos, 0.85)
+		if not is_inside_tree():
+			return
+		if is_instance_valid(SfxManager):
+			SfxManager.play("terminal_beep", -9.0, 0.96, 1.04)
+		nereus = _create_nereus_cutscene_actor(door_pos)
+		nereus.modulate.a = 0.0
+		var tw_enter := create_tween().set_parallel(true)
+		tw_enter.tween_property(nereus, "global_position", stand_pos, 0.95).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+		tw_enter.tween_property(nereus, "modulate:a", 1.0, 0.55)
+		await tw_enter.finished
+		if not is_inside_tree():
+			return
+		await get_tree().create_timer(0.3).timeout
+		if not is_inside_tree():
+			return
+
+		# 3) Dialog konfrontasi Dr. Nereus & pesan terakhir Octa
+		await _play_dialogue_await(part_b)
+		if not is_inside_tree():
+			return
+
+		# 4) Setelah selesai dialog, Dr. Nereus masuk kembali ke pintu utara
+		if is_instance_valid(nereus):
+			if is_instance_valid(SfxManager):
+				SfxManager.play("terminal_beep", -9.0, 0.96, 1.04)
+			var tw_leave := create_tween().set_parallel(true)
+			tw_leave.tween_property(nereus, "global_position", door_pos, 0.95).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
+			tw_leave.tween_property(nereus, "modulate:a", 0.0, 0.85).set_delay(0.15)
+			await tw_leave.finished
+			if is_instance_valid(nereus):
+				nereus.queue_free()
+
+		if not is_inside_tree():
+			return
+		await _restore_camera_to_player(0.8)
+		if not is_inside_tree():
+			return
+
+	if is_instance_valid(LobbyProgressState):
+		LobbyProgressState.mark_event_triggered("floor5_ending")
+
 	_spawn_floor5_epilog_drops()
 
 
@@ -729,6 +1048,16 @@ func _on_boss_died() -> void:
 		_on_f5_flashback_finished()
 		return
 
+	# Lantai 1-4 Boss: Putar dialog setelah mengalahkan Boss sebelum spawn item drop / membuka Exit Portal
+	var boss_defeat_event := "floor%d_boss_defeat" % active_level
+	if is_instance_valid(LoreDatabase) and not LoreDatabase.get_event_dialogue(boss_defeat_event).is_empty():
+		if _run_story_event(boss_defeat_event, func(): _finalize_boss_defeat_rewards(active_level), true):
+			return
+
+	_finalize_boss_defeat_rewards(active_level)
+
+
+func _finalize_boss_defeat_rewards(active_level: int) -> void:
 	# Lantai 1-4 Boss: Spawn BossDropItem jika lore item lantai ini belum pernah diambil
 	var item_id := LoreDatabase.get_item_id_for_floor(active_level) if is_instance_valid(LoreDatabase) else ""
 	var already_collected := is_instance_valid(LobbyProgressState) and LobbyProgressState.has_collected_lore(item_id)
@@ -864,7 +1193,10 @@ func _schedule_stage_intro_story_event(active_level: int) -> void:
 	var timer := get_tree().create_timer(0.45)
 	timer.timeout.connect(func():
 		if is_inside_tree() and not player_dead:
-			_run_story_event(event_id)
+			if event_id == "floor5_intro":
+				_play_floor5_stage1_nereus_intro()
+			else:
+				_run_story_event(event_id)
 	)
 
 

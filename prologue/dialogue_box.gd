@@ -12,6 +12,16 @@ signal dialogue_finished
 const OPUS_SHEET: Texture2D = preload("res://player/opus_player_spritesheet.png")
 
 const PORTRAIT_PATHS: Dictionary = {
+	"opus": "res://assets/sprites/npcs/portraits/opus_normal.png",
+	"opus_normal": "res://assets/sprites/npcs/portraits/opus_normal.png",
+	"opus_angry": "res://assets/sprites/npcs/portraits/opus_angry.png",
+	"opus_happy": "res://assets/sprites/npcs/portraits/opus_happy.png",
+	"opus_hurt": "res://assets/sprites/npcs/portraits/opus_hurt.png",
+	"octa": "res://assets/sprites/npcs/portraits/octa_worried.png",
+	"octa_worried": "res://assets/sprites/npcs/portraits/octa_worried.png",
+	"octa_tearful": "res://assets/sprites/npcs/portraits/octa_tearful.png",
+	"octa_happy": "res://assets/sprites/npcs/portraits/octa_happy.png",
+	"octa_determined": "res://assets/sprites/npcs/portraits/octa_determined.png",
 	"finn_normal": "res://assets/sprites/npcs/portraits/finn_normal.png",
 	"finn_relieved": "res://assets/sprites/npcs/portraits/finn_relieved.png",
 	"finn_surprised": "res://assets/sprites/npcs/portraits/finn_surprised.png",
@@ -20,18 +30,50 @@ const PORTRAIT_PATHS: Dictionary = {
 	"shelly_happy": "res://assets/sprites/npcs/portraits/shelly_happy.png",
 	"shelly_determined": "res://assets/sprites/npcs/portraits/shelly_determined.png",
 	"shelly_worried": "res://assets/sprites/npcs/portraits/shelly_worried.png",
+	"nereus_neutral": "res://assets/sprites/npcs/portraits/nereus_neutral.png",
+	"nereus_suspicious": "res://assets/sprites/npcs/portraits/nereus_suspicious.png",
+	"nereus_angry": "res://assets/sprites/npcs/portraits/nereus_angry.png",
+	"nereus_thinking": "res://assets/sprites/npcs/portraits/nereus_thinking.png",
+	"nereus_surprised": "res://assets/sprites/npcs/portraits/nereus_surprised.png",
+	"elena_neutral": "res://assets/sprites/npcs/portraits/elena_neutral.png",
+	"elena_weak": "res://assets/sprites/npcs/portraits/elena_weak.png",
+	"elena_happy": "res://assets/sprites/npcs/portraits/elena_happy.png",
+	"elena_curious": "res://assets/sprites/npcs/portraits/elena_curious.png",
+	"elena_scared": "res://assets/sprites/npcs/portraits/elena_scared.png",
+}
+
+const SPEAKER_PITCHES: Dictionary = {
+	"Opus": 1.04,
+	"Octa": 1.32,
+	"Finn": 1.28,
+	"Shelly": 0.86,
+	"Dr. Nereus": 0.72,
+	"Elena": 1.38,
+	"???": 0.74,
+	"Gurita Raksasa (???)": 0.65,
+	"TERMINAL": 1.15,
+	"SISTEM": 1.12,
+	"Sistem": 1.12,
+	"EMERGENCY WARNING": 0.92,
+	"REKAMAN": 0.95,
+	"CATATAN": 1.0,
+	"LAB TRACKING TAG": 1.15,
 }
 
 const SPEAKER_COLORS: Dictionary = {
 	"Opus": Color(0.55, 0.94, 1.0, 1.0),
 	"Finn": Color(1.0, 0.72, 0.36, 1.0),
 	"Shelly": Color(0.52, 0.96, 0.82, 1.0),
+	"Dr. Nereus": Color(0.96, 0.36, 0.44, 1.0),
+	"Elena": Color(1.0, 0.66, 0.78, 1.0),
 	"REKAMAN": Color(1.0, 0.78, 0.42, 1.0),
 	"CATATAN": Color(0.76, 0.86, 1.0, 1.0),
 	"LAB TRACKING TAG": Color(0.46, 1.0, 0.64, 1.0),
 	"TERMINAL": Color(0.42, 0.96, 0.68, 1.0),
 	"SISTEM": Color(0.45, 0.96, 0.62, 1.0),
 	"Sistem": Color(0.45, 0.96, 0.62, 1.0),
+	"EMERGENCY WARNING": Color(1.0, 0.28, 0.30, 1.0),
+	"NARASI": Color(0.78, 0.88, 0.98, 1.0),
 	"???": Color(1.0, 0.38, 0.48, 1.0),
 	"Gurita Raksasa (???)": Color(0.92, 0.34, 0.66, 1.0),
 	"Octa": Color(0.84, 0.56, 1.0, 1.0),
@@ -41,11 +83,19 @@ var _lines: Array[Dictionary] = []
 var _idx: int = 0
 var _full_text: String = ""
 var _shown_chars: float = 0.0
+var _last_blip_char: int = 0
+var _current_speaker: String = "Opus"
 var _is_typing: bool = false
+var _waiting_choice: bool = false
+var _pending_choices: Array = []
 var _active: bool = false
 var _opus_portrait: AtlasTexture = null
 var _procedural_portraits: Dictionary = {}
+var _panel_shake_time: float = 0.0
+var _panel_shake_strength: float = 0.0
 
+var _flash_rect: ColorRect
+var _choices_box: VBoxContainer
 var _panel: PanelContainer
 var _portrait_frame: PanelContainer
 var _portrait_rect: TextureRect
@@ -55,7 +105,8 @@ var _hint_lbl: Label
 
 
 func _ready() -> void:
-	layer = 45
+	if layer == 1:
+		layer = 45
 	_opus_portrait = AtlasTexture.new()
 	_opus_portrait.atlas = OPUS_SHEET
 	_opus_portrait.region = Rect2(0, 0, 256, 256)
@@ -67,6 +118,26 @@ func _build_ui() -> void:
 	var root := Control.new()
 	root.set_anchors_preset(Control.PRESET_FULL_RECT)
 	add_child(root)
+
+	_flash_rect = ColorRect.new()
+	_flash_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_flash_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_flash_rect.color = Color(1.0, 0.2, 0.2, 0.0)
+	root.add_child(_flash_rect)
+
+	_choices_box = VBoxContainer.new()
+	_choices_box.anchor_left = 0.5
+	_choices_box.anchor_right = 0.5
+	_choices_box.anchor_top = 1.0
+	_choices_box.anchor_bottom = 1.0
+	_choices_box.offset_left = -360.0
+	_choices_box.offset_right = 360.0
+	_choices_box.offset_top = -415.0
+	_choices_box.offset_bottom = -286.0
+	_choices_box.alignment = BoxContainer.ALIGNMENT_END
+	_choices_box.add_theme_constant_override("separation", 10)
+	_choices_box.visible = false
+	root.add_child(_choices_box)
 
 	_panel = PanelContainer.new()
 	_panel.anchor_left = 0.5
@@ -158,6 +229,14 @@ func _show_line(index: int) -> void:
 	var portrait_key := String(line.get("portrait", "opus"))
 	var accent: Color = SPEAKER_COLORS.get(speaker, Color(0.55, 0.94, 1.0, 1.0))
 
+	_current_speaker = speaker
+	_waiting_choice = false
+	_pending_choices = []
+	if _choices_box:
+		_choices_box.visible = false
+		for child in _choices_box.get_children():
+			child.queue_free()
+
 	_name_lbl.text = speaker
 	_name_lbl.add_theme_color_override("font_color", accent)
 
@@ -168,20 +247,123 @@ func _show_line(index: int) -> void:
 	if bsb:
 		bsb.border_color = accent
 
-	if portrait_key == "opus":
-		_portrait_rect.texture = _opus_portrait
-	elif PORTRAIT_PATHS.has(portrait_key) and ResourceLoader.exists(String(PORTRAIT_PATHS[portrait_key])):
-		_portrait_rect.texture = load(String(PORTRAIT_PATHS[portrait_key])) as Texture2D
-	elif portrait_key in ["mystery", "system", "record", "note", "tag", "octa", "boss_unknown"]:
-		_portrait_rect.texture = _get_procedural_portrait(portrait_key, accent)
+	if portrait_key == "narration":
+		_portrait_frame.visible = false
 	else:
-		_portrait_rect.texture = _opus_portrait
+		_portrait_frame.visible = true
+		if PORTRAIT_PATHS.has(portrait_key) and ResourceLoader.exists(String(PORTRAIT_PATHS[portrait_key])):
+			_portrait_rect.texture = load(String(PORTRAIT_PATHS[portrait_key])) as Texture2D
+		elif portrait_key == "opus":
+			_portrait_rect.texture = _opus_portrait
+		elif portrait_key in ["mystery", "system", "record", "note", "tag", "octa", "boss_unknown"]:
+			_portrait_rect.texture = _get_procedural_portrait(portrait_key, accent)
+		else:
+			_portrait_rect.texture = _opus_portrait
+
+	_apply_line_fx(line)
+
+	var raw_choices: Variant = line.get("choices", [])
+	if raw_choices is Array and not (raw_choices as Array).is_empty():
+		_pending_choices = (raw_choices as Array).duplicate(true)
 
 	_full_text = String(line.get("text", ""))
 	_shown_chars = 0.0
+	_last_blip_char = 0
 	_text_lbl.text = ""
 	_is_typing = true
-	_hint_lbl.text = "[SPACE / E / KLIK] Selesai  ▶" if _idx == _lines.size() - 1 else "[SPACE / E / KLIK] Lanjut (%d/%d)  ▶" % [_idx + 1, _lines.size()]
+	_hint_lbl.text = "[SPACE / E / KLIK] Selesai  ▶" if (_idx == _lines.size() - 1 and _pending_choices.is_empty()) else "[SPACE / E / KLIK] Lanjut (%d/%d)  ▶" % [_idx + 1, _lines.size()]
+
+
+func _apply_line_fx(line: Dictionary) -> void:
+	var sfx_name := String(line.get("sfx", ""))
+	if not sfx_name.is_empty() and is_instance_valid(SfxManager):
+		SfxManager.play(sfx_name, -8.0, 0.96, 1.04)
+
+	var shake_val: Variant = line.get("shake", false)
+	if shake_val is bool and shake_val:
+		_trigger_shake(8.0)
+	elif shake_val is float or shake_val is int:
+		var s := float(shake_val)
+		if s > 0.0:
+			_trigger_shake(s)
+
+	var flash_kind := String(line.get("flash", ""))
+	if not flash_kind.is_empty() and _flash_rect:
+		if flash_kind == "red":
+			_flash_rect.color = Color(0.95, 0.14, 0.18, 0.36)
+		elif flash_kind == "white":
+			_flash_rect.color = Color(0.94, 0.98, 1.0, 0.34)
+		elif flash_kind == "cyan":
+			_flash_rect.color = Color(0.28, 0.96, 0.92, 0.26)
+		var tw := create_tween()
+		tw.tween_property(_flash_rect, "color:a", 0.0, 0.55)
+
+
+func _trigger_shake(strength: float) -> void:
+	_panel_shake_time = 0.36
+	_panel_shake_strength = clampf(strength, 3.0, 14.0)
+	if is_instance_valid(GameState) and GameState.has_method("shake_camera"):
+		GameState.shake_camera(strength, 0.38)
+
+
+func _show_choices_ui() -> void:
+	if _pending_choices.is_empty() or _choices_box == null:
+		return
+	_waiting_choice = true
+	for child in _choices_box.get_children():
+		child.queue_free()
+	for i in range(_pending_choices.size()):
+		var ch: Variant = _pending_choices[i]
+		if not (ch is Dictionary):
+			continue
+		var lbl_text := String((ch as Dictionary).get("label", "Lanjut"))
+		var btn := Button.new()
+		btn.text = "[%d]  %s" % [i + 1, lbl_text]
+		btn.custom_minimum_size = Vector2(0, 48)
+		btn.add_theme_font_size_override("font_size", 20)
+		btn.add_theme_color_override("font_color", Color(0.92, 0.98, 1.0, 1.0))
+		btn.add_theme_color_override("font_hover_color", Color(0.55, 0.98, 1.0, 1.0))
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.04, 0.11, 0.18, 0.95)
+		sb.border_color = Color(0.42, 0.92, 1.0, 0.88)
+		sb.set_border_width_all(2)
+		sb.set_corner_radius_all(10)
+		sb.content_margin_left = 20
+		sb.content_margin_right = 20
+		var sb_hover := sb.duplicate() as StyleBoxFlat
+		sb_hover.bg_color = Color(0.08, 0.22, 0.32, 0.98)
+		sb_hover.border_color = Color(0.68, 1.0, 0.96, 1.0)
+		btn.add_theme_stylebox_override("normal", sb)
+		btn.add_theme_stylebox_override("hover", sb_hover)
+		btn.add_theme_stylebox_override("pressed", sb_hover)
+		btn.add_theme_stylebox_override("focus", sb_hover)
+		var choice_idx := i
+		btn.pressed.connect(func(): _select_choice(choice_idx))
+		_choices_box.add_child(btn)
+	_choices_box.visible = true
+	_hint_lbl.text = "Pilih jawaban [1 / 2 atau KLIK]"
+
+
+func _select_choice(choice_idx: int) -> void:
+	if not _waiting_choice or choice_idx < 0 or choice_idx >= _pending_choices.size():
+		return
+	var chosen: Dictionary = _pending_choices[choice_idx] as Dictionary
+	_waiting_choice = false
+	_pending_choices = []
+	if _choices_box:
+		_choices_box.visible = false
+	if is_instance_valid(SfxManager):
+		SfxManager.play("ui_click", -12.0, 1.0, 1.08)
+
+	var resp: Variant = chosen.get("response", null)
+	if resp is Dictionary and not (resp as Dictionary).is_empty():
+		_lines.insert(_idx + 1, (resp as Dictionary).duplicate(true))
+	if _idx + 1 < _lines.size():
+		_show_line(_idx + 1)
+	else:
+		_active = false
+		visible = false
+		dialogue_finished.emit()
 
 
 func _get_procedural_portrait(key: String, accent: Color) -> Texture2D:
@@ -236,18 +418,57 @@ func _get_procedural_portrait(key: String, accent: Color) -> Texture2D:
 
 
 func _process(delta: float) -> void:
+	if _panel_shake_time > 0.0 and _panel:
+		_panel_shake_time = maxf(0.0, _panel_shake_time - delta)
+		if _panel_shake_time > 0.0:
+			var decay := _panel_shake_time / 0.36
+			var ox := randf_range(-_panel_shake_strength, _panel_shake_strength) * decay
+			var oy := randf_range(-_panel_shake_strength, _panel_shake_strength) * decay * 0.6
+			_panel.offset_left = -620.0 + ox
+			_panel.offset_right = 620.0 + ox
+			_panel.offset_top = -270.0 + oy
+			_panel.offset_bottom = -34.0 + oy
+		else:
+			_panel.offset_left = -620.0
+			_panel.offset_right = 620.0
+			_panel.offset_top = -270.0
+			_panel.offset_bottom = -34.0
+
 	if not _active or not _is_typing:
 		return
 	_shown_chars += delta * 56.0
 	var count := mini(_full_text.length(), int(_shown_chars))
 	_text_lbl.text = _full_text.substr(0, count)
+
+	if count - _last_blip_char >= 3 and count < _full_text.length():
+		_last_blip_char = count
+		var ch := _full_text.substr(count - 1, 1)
+		if ch != " " and ch != "." and ch != "," and is_instance_valid(SfxManager):
+			if SPEAKER_PITCHES.has(_current_speaker):
+				var p: float = float(SPEAKER_PITCHES[_current_speaker])
+				var sfx_id := "terminal_beep" if _current_speaker in ["TERMINAL", "SISTEM", "Sistem", "EMERGENCY WARNING"] else "ui_click"
+				SfxManager.play(sfx_id, -24.0, p - 0.04, p + 0.04)
+
 	if count >= _full_text.length():
 		_is_typing = false
+		if not _pending_choices.is_empty():
+			_show_choices_ui()
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not _active:
 		return
+	if _waiting_choice:
+		if event is InputEventKey and (event as InputEventKey).pressed and not (event as InputEventKey).echo:
+			var kc := (event as InputEventKey).keycode
+			if kc == KEY_1:
+				get_viewport().set_input_as_handled()
+				_select_choice(0)
+			elif kc == KEY_2 and _pending_choices.size() >= 2:
+				get_viewport().set_input_as_handled()
+				_select_choice(1)
+		return
+
 	var is_left_click: bool = (event is InputEventMouseButton) and (event as InputEventMouseButton).pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT
 	var advance: bool = (
 		event.is_action_pressed("dash")
@@ -262,6 +483,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _is_typing:
 		_is_typing = false
 		_text_lbl.text = _full_text
+		if not _pending_choices.is_empty():
+			_show_choices_ui()
 		return
 
 	if is_instance_valid(SfxManager):

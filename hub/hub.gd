@@ -106,9 +106,37 @@ func _ready() -> void:
 
 	_apply_lobby_progression_state()
 	_update_hud()
+	_refresh_npc_ambient_quotes()
 
 	if is_instance_valid(GameState) and GameState.first_stage_run_done and not GameState.shelly_introduced:
 		call_deferred("_start_shelly_intro_event")
+
+
+func _refresh_npc_ambient_quotes() -> void:
+	var fl := 1
+	if is_instance_valid(LobbyProgressState):
+		fl = clampi(LobbyProgressState.current_unlocked_floor, 1, 5)
+	elif is_instance_valid(StageManager):
+		fl = clampi(StageManager.max_unlocked_level, 1, 5)
+
+	var finn_quotes := {
+		1: "Hati-hati di Sunken Bio-Lab, Opus! Aku siap membantumu bersiap.",
+		2: "Crimson Reef punya arus aneh... bawa senjata terbaikmu!",
+		3: "Amethyst Cavern sangat gelap. Waspadai serangan dari bayangan!",
+		4: "Limbah hijau di Biohazard Dump mengikis logam... jaga jarak, Opus!",
+		5: "Fasilitas utama ada di bawah sana... bawa pulang Octa dengan selamat!",
+	}
+	var shelly_quotes := {
+		1: "Butuh perlengkapan tempur? Gudang ini siap mendukung penyelamanmu.",
+		2: "Dua ubur-ubur besar? Pastikan perlengkapanmu cukup untuk menembus arusnya.",
+		3: "Banyak makhluk tidak pernah kembali sama setelah masuk gua di bawah sana...",
+		4: "Catatan penelitian itu makin mencurigakan. Persiapkan dirimu sebaik mungkin.",
+		5: "Ini penyelaman terakhirmu, Opus. Ambil semua perlengkapan yang kau butuhkan!",
+	}
+	if finn_npc and finn_npc.has_method("set_ambient_quote"):
+		finn_npc.call("set_ambient_quote", String(finn_quotes.get(fl, "")))
+	if shelly_npc and shelly_npc.has_method("set_ambient_quote"):
+		shelly_npc.call("set_ambient_quote", String(shelly_quotes.get(fl, "")))
 
 
 func _process(delta: float) -> void:
@@ -381,6 +409,7 @@ func _is_finn_lore_dialogue_active() -> bool:
 
 func _on_lore_delivered_updated(_item_id: String, _unlocked_floor: int) -> void:
 	_update_hud()
+	_refresh_npc_ambient_quotes()
 
 
 func _on_lore_collected_updated(_item_id: String) -> void:

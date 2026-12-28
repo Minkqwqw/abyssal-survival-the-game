@@ -23,7 +23,7 @@ const DIALOGUE_SCENE: PackedScene = preload("res://prologue/dialogue_box.tscn")
 const HUD_SCENE: PackedScene = preload("res://ui/hud/hud.tscn")
 const PAUSE_MENU_SCENE: PackedScene = preload("res://ui/pause_menu/pause_menu.tscn")
 
-const LAB_FLOOR_TEX: Texture2D = preload("res://stages/floors/floor_1/floor_1_stage_2_map.jpg")
+const LAB_FLOOR_TEX: Texture2D = preload("res://stages/floors/floor_1/floor_1_stage_1_map.jpg")
 const RUBBLE_1_TEX: Texture2D = preload("res://assets/sprites/props/lab_rubble_1.png")
 const RUBBLE_2_TEX: Texture2D = preload("res://assets/sprites/props/lab_rubble_2.png")
 const RUBBLE_3_TEX: Texture2D = preload("res://assets/sprites/props/lab_rubble_3.png")
@@ -100,60 +100,122 @@ func _ready() -> void:
 # ENVIRONMENT & CORRIDOR CONSTRUCTION (0 NEW ART ASSETS)
 # ============================================================
 
+class CorridorAtmosphereVFX extends Node2D:
+	var _elapsed: float = 0.0
+	var _motes: Array[Dictionary] = []
+
+	func _ready() -> void:
+		z_index = 6
+		for i in range(44):
+			_motes.append({
+				"x": randf_range(-1620.0, 1660.0),
+				"y": randf_range(-240.0, 240.0),
+				"vy": randf_range(-22.0, -8.0),
+				"r": randf_range(1.6, 3.8),
+				"phase": randf_range(0.0, TAU),
+			})
+
+	func _process(delta: float) -> void:
+		_elapsed += delta
+		for m in _motes:
+			var my := float(m["y"]) + float(m["vy"]) * delta
+			if my < -245.0:
+				my = 245.0
+				m["x"] = randf_range(-1620.0, 1660.0)
+			m["y"] = my
+		queue_redraw()
+
+	func _draw() -> void:
+		# Denyut lampu alarm merah lembut di beberapa titik dinding atas koridor
+		var alarm := 0.35 + 0.65 * (0.5 + 0.5 * sin(_elapsed * 3.6))
+		for ax in [-1180.0, -320.0, 520.0, 1180.0]:
+			draw_circle(Vector2(ax, -242.0), 110.0, Color(0.95, 0.22, 0.26, 0.06 * alarm))
+			draw_circle(Vector2(ax, -242.0), 14.0, Color(1.0, 0.32, 0.36, 0.35 * alarm))
+
+		# Gelembung & debu bioluminesen melayang pelan
+		for m in _motes:
+			var p := Vector2(float(m["x"]), float(m["y"]))
+			var pulse := 0.45 + 0.55 * sin(_elapsed * 2.2 + float(m["phase"]))
+			draw_circle(p, float(m["r"]), Color(0.48, 0.94, 1.0, 0.26 * pulse))
+
+
 func _build_corridor_environment() -> void:
 	# Latar gelap kedalaman laut di luar lorong
 	var deep_bg := ColorRect.new()
 	deep_bg.position = Vector2(-2400, -1200)
 	deep_bg.size = Vector2(5200, 2400)
-	deep_bg.color = Color(0.02, 0.04, 0.07, 1.0)
+	deep_bg.color = Color(0.015, 0.032, 0.058, 1.0)
 	deep_bg.z_index = -10
 	add_child(deep_bg)
 
-	# Rangkai 3 segmen lantai Sunken Bio-Lab (floor_1_stage_2_map.jpg) sejajar membentuk lorong panjang
-	for i in range(3):
-		var seg := Sprite2D.new()
-		seg.texture = LAB_FLOOR_TEX
-		seg.position = Vector2(-1020.0 + float(i) * 1240.0, 0.0)
-		seg.scale = Vector2(0.95, 0.72)
-		seg.modulate = Color(0.76, 0.86, 0.90, 1.0)
-		seg.z_index = -6
-		add_child(seg)
+	# Potongan seamless dari floor_1_stage_1_map.jpg (2752x1536):
+	#   - Lantai logam bersih (tengah): x=520..2232 (w=1712), y=360..1170 (h=810)
+	#   - Dinding atas lab (jendela, monitor, tabung): x=520..2232, y=10..360 (h=350)
+	#   - Dinding bawah lab (panel baja, pipa, tanaman): x=520..2232, y=1170..1526 (h=356)
+	var floor_atlas := AtlasTexture.new()
+	floor_atlas.atlas = LAB_FLOOR_TEX
+	floor_atlas.region = Rect2(520.0, 360.0, 1712.0, 810.0)
 
-	# Masking dinding atas & bawah agar terasa lorong 1 arah yang jelas & fokus
-	for y_pos in [-1180.0, CORRIDOR_BOTTOM + 28.0]:
-		var wall_mask := ColorRect.new()
-		wall_mask.position = Vector2(-2300.0, y_pos)
-		wall_mask.size = Vector2(5000.0, 910.0)
-		wall_mask.color = Color(0.02, 0.04, 0.07, 0.94)
-		wall_mask.z_index = -2
-		add_child(wall_mask)
+	var top_wall_atlas := AtlasTexture.new()
+	top_wall_atlas.atlas = LAB_FLOOR_TEX
+	top_wall_atlas.region = Rect2(520.0, 10.0, 1712.0, 350.0)
 
-	# Strip batas logam dinding atas & bawah koridor
-	for y_edge in [CORRIDOR_TOP - 16.0, CORRIDOR_BOTTOM + 16.0]:
-		var rail := Line2D.new()
-		rail.points = PackedVector2Array([Vector2(CORRIDOR_LEFT, y_edge), Vector2(CORRIDOR_RIGHT, y_edge)])
-		rail.width = 16.0
-		rail.default_color = Color(0.24, 0.42, 0.48, 0.95)
-		rail.z_index = -1
-		add_child(rail)
+	var bot_wall_atlas := AtlasTexture.new()
+	bot_wall_atlas.atlas = LAB_FLOOR_TEX
+	bot_wall_atlas.region = Rect2(520.0, 1170.0, 1712.0, 356.0)
 
-		var accent := Line2D.new()
-		accent.points = PackedVector2Array([Vector2(CORRIDOR_LEFT, y_edge), Vector2(CORRIDOR_RIGHT, y_edge)])
-		accent.width = 3.0
-		accent.default_color = Color(0.32, 0.88, 0.96, 0.65)
-		accent.z_index = 0
-		add_child(accent)
+	var seg_scale := Vector2(0.66, 0.64)
+	var seg_w := 1712.0 * seg_scale.x  # ~1129.9 px per segmen
+	for i in range(4):
+		var sx := -1690.0 + float(i) * seg_w + seg_w * 0.5
+		var flip_x := (i % 2 == 1)
+
+		var floor_spr := Sprite2D.new()
+		floor_spr.texture = floor_atlas
+		floor_spr.position = Vector2(sx, 0.0)
+		floor_spr.scale = seg_scale
+		floor_spr.flip_h = flip_x
+		floor_spr.modulate = Color(0.84, 0.92, 0.96, 1.0)
+		floor_spr.z_index = -6
+		add_child(floor_spr)
+
+		var top_spr := Sprite2D.new()
+		top_spr.texture = top_wall_atlas
+		top_spr.position = Vector2(sx, -(810.0 * seg_scale.y * 0.5) - (350.0 * seg_scale.y * 0.5) + 8.0)
+		top_spr.scale = seg_scale
+		top_spr.flip_h = flip_x
+		top_spr.modulate = Color(0.84, 0.90, 0.95, 1.0)
+		top_spr.z_index = -4
+		add_child(top_spr)
+
+		var bot_spr := Sprite2D.new()
+		bot_spr.texture = bot_wall_atlas
+		bot_spr.position = Vector2(sx, (810.0 * seg_scale.y * 0.5) + (356.0 * seg_scale.y * 0.5) - 8.0)
+		bot_spr.scale = seg_scale
+		bot_spr.flip_h = flip_x
+		bot_spr.modulate = Color(0.82, 0.88, 0.94, 1.0)
+		bot_spr.z_index = -4
+		add_child(bot_spr)
+
+	# Dinding penutup ujung kiri & kanan koridor agar terasa lorong tertutup rapi
+	for end_x in [CORRIDOR_LEFT - 180.0, CORRIDOR_RIGHT + 180.0]:
+		var cap := ColorRect.new()
+		cap.position = Vector2(end_x - 180.0, -640.0)
+		cap.size = Vector2(360.0, 1280.0)
+		cap.color = Color(0.015, 0.032, 0.058, 0.96)
+		cap.z_index = -1
+		add_child(cap)
 
 	# Dekorasi puing reruntuhan lab di sepanjang tepi atas & bawah (reuse lab_rubble_1..3.png)
 	var decor_list: Array[Array] = [
-		[RUBBLE_1_TEX, Vector2(-1500, -240), 0.78, -12.0],
-		[RUBBLE_2_TEX, Vector2(-1140, 245), 0.72, 15.0],
-		[RUBBLE_3_TEX, Vector2(-840, -250), 0.75, 22.0],
-		[RUBBLE_1_TEX, Vector2(-340, 250), 0.65, -24.0],
-		[RUBBLE_2_TEX, Vector2(180, -248), 0.70, 8.0],
-		[RUBBLE_3_TEX, Vector2(680, 248), 0.72, -16.0],
-		[RUBBLE_1_TEX, Vector2(1060, -245), 0.70, 14.0],
-		[RUBBLE_2_TEX, Vector2(1540, 248), 0.68, -10.0],
+		[RUBBLE_1_TEX, Vector2(-1500, -238), 0.72, -12.0],
+		[RUBBLE_2_TEX, Vector2(-1140, 238), 0.68, 15.0],
+		[RUBBLE_3_TEX, Vector2(-840, -242), 0.70, 22.0],
+		[RUBBLE_1_TEX, Vector2(-340, 242), 0.64, -24.0],
+		[RUBBLE_2_TEX, Vector2(180, -240), 0.66, 8.0],
+		[RUBBLE_3_TEX, Vector2(680, 240), 0.68, -16.0],
+		[RUBBLE_1_TEX, Vector2(1060, -238), 0.66, 14.0],
+		[RUBBLE_2_TEX, Vector2(1540, 240), 0.64, -10.0],
 	]
 	for d in decor_list:
 		var spr := Sprite2D.new()
@@ -162,7 +224,7 @@ func _build_corridor_environment() -> void:
 		spr.scale = Vector2(d[2], d[2])
 		spr.rotation_degrees = d[3]
 		spr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		spr.modulate = Color(0.72, 0.80, 0.86, 0.92)
+		spr.modulate = Color(0.76, 0.84, 0.90, 0.94)
 		spr.z_index = 0
 		add_child(spr)
 
@@ -174,9 +236,12 @@ func _build_corridor_environment() -> void:
 		Vector2(CORRIDOR_RIGHT, CORRIDOR_BOTTOM),
 		Vector2(1420, CORRIDOR_BOTTOM),
 	])
-	safe_glow.color = Color(0.24, 0.90, 0.76, 0.09)
+	safe_glow.color = Color(0.24, 0.90, 0.76, 0.11)
 	safe_glow.z_index = -3
 	add_child(safe_glow)
+
+	# Atmosfer koridor (gelembung, debu, lampu alarm merah berkedip)
+	add_child(CorridorAtmosphereVFX.new())
 
 
 func _build_corridor_walls() -> void:

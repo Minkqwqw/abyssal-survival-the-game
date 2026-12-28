@@ -41,6 +41,10 @@ var _cached_player: Node2D = null
 var _alert_badge: Label = null
 var _alert_active: bool = false
 var _alert_base_y: float = -124.0
+var _ambient_quote: String = ""
+var _quote_panel: PanelContainer = null
+var _quote_label: Label = null
+var _quote_base_y: float = -166.0
 
 signal arrived_at_target
 
@@ -75,6 +79,8 @@ func _process(delta: float) -> void:
 		anim.position.y = _base_anim_pos.y + sin(_bob_time * bob_speed) * bob_amplitude
 	if _alert_active and _alert_badge:
 		_alert_badge.position.y = _alert_base_y + sin(_bob_time * 5.2) * 5.0
+	if _quote_panel and is_instance_valid(_quote_panel):
+		_quote_panel.position.y = _quote_base_y + sin(_bob_time * 2.4) * 2.0
 
 	if _is_swimming_to_target:
 		_process_swim_to(delta)
@@ -118,6 +124,12 @@ func _update_lobby_behavior() -> void:
 	var to_player := _cached_player.global_position - global_position
 	var dist := to_player.length()
 
+	if _quote_panel and is_instance_valid(_quote_panel):
+		var show_q := not _ambient_quote.is_empty() and not _alert_active and dist <= greet_distance + 50.0
+		var target_a := 1.0 if show_q else 0.0
+		_quote_panel.modulate.a = move_toward(_quote_panel.modulate.a, target_a, 0.09)
+		_quote_panel.visible = _quote_panel.modulate.a > 0.02
+
 	if dist <= greet_distance and not greet_animation.is_empty() and _has_anim(greet_animation):
 		facing_dir = Vector2.DOWN
 		_play_anim(greet_animation)
@@ -129,6 +141,49 @@ func _update_lobby_behavior() -> void:
 		facing_dir = Vector2.DOWN
 
 	_play_idle()
+
+
+func set_ambient_quote(quote_text: String) -> void:
+	_ambient_quote = quote_text
+	if _ambient_quote.is_empty():
+		if _quote_panel and is_instance_valid(_quote_panel):
+			_quote_panel.visible = false
+		return
+	if _quote_panel == null or not is_instance_valid(_quote_panel):
+		_quote_panel = PanelContainer.new()
+		_quote_panel.z_index = 25
+		_quote_panel.position = Vector2(-120.0, _quote_base_y)
+		_quote_panel.size = Vector2(240.0, 46.0)
+		_quote_panel.custom_minimum_size = Vector2(240.0, 0.0)
+		_quote_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_quote_panel.modulate.a = 0.0
+		_quote_panel.visible = false
+		var sb := StyleBoxFlat.new()
+		sb.bg_color = Color(0.03, 0.07, 0.13, 0.90)
+		sb.border_color = nameplate_color
+		sb.set_border_width_all(2)
+		sb.set_corner_radius_all(8)
+		sb.content_margin_left = 10
+		sb.content_margin_right = 10
+		sb.content_margin_top = 6
+		sb.content_margin_bottom = 6
+		_quote_panel.add_theme_stylebox_override("panel", sb)
+		add_child(_quote_panel)
+
+		_quote_label = Label.new()
+		_quote_label.custom_minimum_size = Vector2(220.0, 0.0)
+		_quote_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_quote_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_quote_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		_quote_label.add_theme_font_size_override("font_size", 12)
+		_quote_label.add_theme_color_override("font_color", Color(0.94, 0.98, 1.0, 1.0))
+		_quote_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_quote_panel.add_child(_quote_label)
+	if _quote_label:
+		_quote_label.text = "\"%s\"" % _ambient_quote
+		_quote_panel.reset_size()
+		_quote_base_y = -118.0 - _quote_panel.size.y
+		_quote_panel.position = Vector2(-_quote_panel.size.x * 0.5, _quote_base_y)
 
 
 # ============================================================

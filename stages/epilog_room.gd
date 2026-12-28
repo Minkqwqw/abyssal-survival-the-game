@@ -13,15 +13,23 @@ const PLAYER_SCENE: PackedScene = preload("res://player/player.tscn")
 const EPILOG_CAPSULE_SCENE: PackedScene = preload("res://stages/epilog_capsule.tscn")
 const HUD_SCENE: PackedScene = preload("res://ui/hud/hud.tscn")
 const DIALOGUE_BOX_SCENE: PackedScene = preload("res://prologue/dialogue_box.tscn")
+const NEREUS_SPRITE_PATH: String = "res://assets/sprites/npcs/nereus_npc.png"
+const NEREUS_IDLE_SHEET_PATH: String = "res://assets/sprites/npcs/nereus_idle_spritesheet.png"
+const ROOM_MAP_TEXTURE_PATH: String = "res://stages/floors/floor_1/floor_1_stage_1_map.jpg"
 
-const ROOM_HALF_W: float = 420.0
-const ROOM_HALF_H: float = 290.0
+const MAP_SCALE: float = 0.68
+const POLY_RATIO: float = MAP_SCALE / 1.08
+const ROOM_HALF_W: float = 750.0
+const ROOM_HALF_H: float = 380.0
 
 var _player: CharacterBody2D = null
 var _hud: CanvasLayer = null
 var _capsule: Area2D = null
+var _nereus_node: Node2D = null
+var _nereus_base_y: float = -108.0
 var _fade_rect: ColorRect = null
 var _elapsed: float = 0.0
+var _alarm_active: bool = true
 var _motes: Array[Dictionary] = []
 
 
@@ -40,12 +48,24 @@ func _ready() -> void:
 			"phase": randf_range(0.0, TAU),
 		})
 
+	_build_map_visual()
 	_build_walls()
 	_spawn_capsule()
+	_spawn_nereus()
 	_spawn_player()
 	_setup_hud_and_fade()
 	queue_redraw()
 	call_deferred("_play_entry_sequence")
+
+
+func _build_map_visual() -> void:
+	if ResourceLoader.exists(ROOM_MAP_TEXTURE_PATH):
+		var map_spr := Sprite2D.new()
+		map_spr.name = "RoomMapSprite"
+		map_spr.texture = load(ROOM_MAP_TEXTURE_PATH) as Texture2D
+		map_spr.scale = Vector2(MAP_SCALE, MAP_SCALE)
+		map_spr.z_index = -10
+		add_child(map_spr)
 
 
 func _build_walls() -> void:
@@ -55,36 +75,88 @@ func _build_walls() -> void:
 	walls.collision_mask = 0
 	add_child(walls)
 
-	var thick := 48.0
-	var defs := [
-		[Vector2(0.0, -ROOM_HALF_H - thick * 0.5), Vector2(ROOM_HALF_W * 2.0 + thick * 2.0, thick)],
-		[Vector2(0.0, ROOM_HALF_H + thick * 0.5), Vector2(ROOM_HALF_W * 2.0 + thick * 2.0, thick)],
-		[Vector2(-ROOM_HALF_W - thick * 0.5, 0.0), Vector2(thick, ROOM_HALF_H * 2.0 + thick * 2.0)],
-		[Vector2(ROOM_HALF_W + thick * 0.5, 0.0), Vector2(thick, ROOM_HALF_H * 2.0 + thick * 2.0)],
-	]
-	for d in defs:
-		var cs := CollisionShape2D.new()
-		var rect := RectangleShape2D.new()
-		rect.size = d[1]
-		cs.shape = rect
-		cs.position = d[0]
-		walls.add_child(cs)
+	# Poligon dinding oktagon mengikuti desain floor_1_stage_1_map.jpg
+	var right_raw := PackedVector2Array([
+		Vector2(0, -573.75), Vector2(128.25, -573.75), Vector2(128.25, -499.5),
+		Vector2(945, -499.5), Vector2(1194.75, -249.75), Vector2(1194.75, 303.75),
+		Vector2(938.25, 594), Vector2(135, 594), Vector2(135, 789.75),
+		Vector2(0, 789.75), Vector2(0, 918), Vector2(1593, 918),
+		Vector2(1593, -918), Vector2(0, -918),
+	])
+	var left_raw := PackedVector2Array([
+		Vector2(0, 789.75), Vector2(-135, 789.75), Vector2(-135, 594),
+		Vector2(-938.25, 594), Vector2(-1194.75, 303.75), Vector2(-1194.75, -249.75),
+		Vector2(-945, -499.5), Vector2(-128.25, -499.5), Vector2(-128.25, -573.75),
+		Vector2(0, -573.75), Vector2(0, -918), Vector2(-1593, -918),
+		Vector2(-1593, 918), Vector2(0, 918),
+	])
+	for raw_poly in [right_raw, left_raw]:
+		var scaled := PackedVector2Array()
+		for pt in raw_poly:
+			scaled.append(pt * POLY_RATIO)
+		var cp := CollisionPolygon2D.new()
+		cp.polygon = scaled
+		walls.add_child(cp)
 
 
 func _spawn_capsule() -> void:
 	_capsule = EPILOG_CAPSULE_SCENE.instantiate() as Area2D
 	if _capsule:
-		_capsule.global_position = Vector2(0.0, -140.0)
+		_capsule.global_position = Vector2(0.0, -135.0)
 		if _capsule.has_signal("epilog_completed"):
 			_capsule.connect("epilog_completed", _on_epilog_completed, CONNECT_ONE_SHOT)
 		add_child(_capsule)
+
+
+func _spawn_nereus() -> void:
+	_nereus_node = Node2D.new()
+	_nereus_node.name = "DrNereus"
+	_nereus_node.position = Vector2(-120.0, _nereus_base_y)
+	_nereus_node.z_index = 19
+	add_child(_nereus_node)
+
+	if ResourceLoader.exists(NEREUS_IDLE_SHEET_PATH):
+		var sheet := load(NEREUS_IDLE_SHEET_PATH) as Texture2D
+		if sheet:
+			var sf := SpriteFrames.new()
+			sf.add_animation(&"idle")
+			sf.set_animation_speed(&"idle", 5.0)
+			sf.set_animation_loop(&"idle", true)
+			for i in range(4):
+				var at := AtlasTexture.new()
+				at.atlas = sheet
+				at.region = Rect2(i * 256, 0, 256, 256)
+				sf.add_frame(&"idle", at)
+			var anim_spr := AnimatedSprite2D.new()
+			anim_spr.sprite_frames = sf
+			anim_spr.scale = Vector2(0.42, 0.42)
+			anim_spr.play(&"idle")
+			_nereus_node.add_child(anim_spr)
+	elif ResourceLoader.exists(NEREUS_SPRITE_PATH):
+		var tex := load(NEREUS_SPRITE_PATH) as Texture2D
+		if tex:
+			var spr := Sprite2D.new()
+			spr.texture = tex
+			spr.scale = Vector2(0.36, 0.36)
+			_nereus_node.add_child(spr)
+
+	var name_lbl := Label.new()
+	name_lbl.text = "Dr. Nereus"
+	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_lbl.position = Vector2(-60.0, -68.0)
+	name_lbl.size = Vector2(120.0, 22.0)
+	name_lbl.add_theme_font_size_override("font_size", 14)
+	name_lbl.add_theme_color_override("font_color", Color(0.96, 0.42, 0.48, 0.95))
+	name_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.06, 1.0))
+	name_lbl.add_theme_constant_override("outline_size", 4)
+	_nereus_node.add_child(name_lbl)
 
 
 func _spawn_player() -> void:
 	_player = PLAYER_SCENE.instantiate() as CharacterBody2D
 	if _player == null:
 		return
-	_player.global_position = Vector2(0.0, 200.0)
+	_player.global_position = Vector2(0.0, 290.0)
 	if "can_shoot" in _player:
 		_player.can_shoot = false
 	if "can_dash" in _player:
@@ -100,10 +172,10 @@ func _spawn_player() -> void:
 
 	var cam := _player.get_node_or_null("Camera2D") as Camera2D
 	if cam:
-		cam.limit_left = -720
-		cam.limit_right = 720
-		cam.limit_top = -460
-		cam.limit_bottom = 460
+		cam.limit_left = -1020
+		cam.limit_right = 1020
+		cam.limit_top = -575
+		cam.limit_bottom = 575
 		cam.limit_smoothed = true
 		cam.position_smoothing_enabled = true
 
@@ -141,7 +213,9 @@ func _play_entry_sequence() -> void:
 		tw.tween_property(_fade_rect, "color:a", 0.0, 0.85)
 		await tw.finished
 
-	var lines: Array[Dictionary] = LoreDatabase.get_event_dialogue("epilog_monologue") if is_instance_valid(LoreDatabase) else []
+	var lines: Array[Dictionary] = LoreDatabase.get_event_dialogue("floor5_collapse") if is_instance_valid(LoreDatabase) else []
+	if lines.is_empty() and is_instance_valid(LoreDatabase):
+		lines = LoreDatabase.get_event_dialogue("epilog_monologue")
 	if not lines.is_empty() and DIALOGUE_BOX_SCENE:
 		var dlg := DIALOGUE_BOX_SCENE.instantiate()
 		add_child(dlg)
@@ -162,7 +236,7 @@ func _unlock_epilog_walk() -> void:
 	if _player and _player.has_method("set_cutscene_lock"):
 		_player.set_cutscene_lock(false)
 	if _hud and _hud.has_method("set_objective"):
-		_hud.set_objective("Dekati Kapsul Medis di depan & tekan [E] Masukkan Obat", "selected")
+		_hud.set_objective("Dekati Kapsul Medis di depan & tekan [E] untuk mengevakuasi kapsul", "selected")
 
 
 func _on_epilog_completed() -> void:
@@ -175,6 +249,8 @@ func _on_epilog_completed() -> void:
 
 func _process(delta: float) -> void:
 	_elapsed += delta
+	if _nereus_node and is_instance_valid(_nereus_node):
+		_nereus_node.position.y = _nereus_base_y + sin(_elapsed * 2.1) * 3.0
 	for m in _motes:
 		var p: Vector2 = m["pos"]
 		p.y += float(m["vy"]) * delta
@@ -186,33 +262,18 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
-	# Deep abyssal void outside chamber
-	draw_rect(Rect2(-1200.0, -800.0, 2400.0, 1600.0), Color(0.012, 0.018, 0.032, 1.0), true)
+	# Capsule platform glow on the lab floor
+	draw_circle(Vector2(0.0, -135.0), 104.0, Color(0.08, 0.24, 0.30, 0.42))
+	draw_arc(Vector2(0.0, -135.0), 104.0, 0.0, TAU, 40, Color(0.34, 0.92, 0.88, 0.46), 2.5, true)
 
-	# Quiet sterile steel chamber floor
-	var floor_rect := Rect2(-ROOM_HALF_W, -ROOM_HALF_H, ROOM_HALF_W * 2.0, ROOM_HALF_H * 2.0)
-	draw_rect(floor_rect, Color(0.038, 0.062, 0.095, 1.0), true)
-
-	# Subtle floor tile grid & central illuminated walkway leading straight to Medical Capsule
-	for gx in range(-360, 420, 60):
-		draw_line(Vector2(gx, -ROOM_HALF_H), Vector2(gx, ROOM_HALF_H), Color(0.08, 0.14, 0.20, 0.45), 1.5)
-	for gy in range(-240, 300, 60):
-		draw_line(Vector2(-ROOM_HALF_W, gy), Vector2(ROOM_HALF_W, gy), Color(0.08, 0.14, 0.20, 0.45), 1.5)
-
-	var walkway := Rect2(-74.0, -170.0, 148.0, 440.0)
-	draw_rect(walkway, Color(0.06, 0.13, 0.18, 0.85), true)
-	draw_rect(walkway, Color(0.24, 0.72, 0.76, 0.32), false, 2.0)
-
-	# Capsule platform dais at north-center
-	draw_circle(Vector2(0.0, -140.0), 112.0, Color(0.07, 0.18, 0.24, 0.85))
-	draw_arc(Vector2(0.0, -140.0), 112.0, 0.0, TAU, 40, Color(0.32, 0.90, 0.86, 0.48), 2.5, true)
-
-	# Chamber outer walls
-	draw_rect(floor_rect, Color(0.20, 0.46, 0.56, 0.85), false, 5.0)
+	# Subtle red emergency alarm pulse across chamber
+	if _alarm_active:
+		var alarm_pulse := 0.5 + 0.5 * sin(_elapsed * 4.2)
+		draw_rect(Rect2(-1200.0, -700.0, 2400.0, 1400.0), Color(0.78, 0.10, 0.14, 0.04 + 0.05 * alarm_pulse), true)
 
 	# Subtle drifting dust motes
 	for m in _motes:
 		var p: Vector2 = m["pos"]
 		var r: float = float(m["r"])
 		var pulse := 0.45 + 0.55 * sin(_elapsed * 1.8 + float(m["phase"]))
-		draw_circle(p, r, Color(0.42, 0.92, 0.94, 0.26 * pulse))
+		draw_circle(p, r, Color(0.42, 0.92, 0.94, 0.28 * pulse))

@@ -1053,7 +1053,7 @@ func _enter_stunned_state() -> void:
 	if is_instance_valid(GameState):
 		GameState.shake_camera(10.0, 0.35)
 
-	_setup_execution_zone()
+	call_deferred("_setup_execution_zone")
 	boss_stunned_for_execution.emit(self)
 	queue_redraw()
 
