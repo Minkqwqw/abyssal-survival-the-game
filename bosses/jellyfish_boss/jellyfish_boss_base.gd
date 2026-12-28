@@ -65,6 +65,9 @@ func _ready() -> void:
 		speed = GameState.scale_enemy_speed(speed)
 		currency_reward = GameState.scale_currency(currency_reward)
 
+	if has_meta("hp_scale"):
+		max_health = maxi(1, roundi(max_health * float(get_meta("hp_scale"))))
+
 	health = max_health
 
 	add_to_group("enemy")

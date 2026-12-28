@@ -216,13 +216,24 @@ func _start_attack() -> void:
 
 	velocity = Vector2.ZERO
 
+	# Windup charge glow singkat sebelum menembakkan proyektil (agar tidak instant frame-0)
+	if jelly_sprite != null:
+		jelly_sprite.self_modulate = Color(0.82, 1.25, 1.45, 1.0)
+	await get_tree().create_timer(0.22, false).timeout
+
+	if not is_instance_valid(self) or _is_dying or token != _attack_token:
+		return
+
+	if jelly_sprite != null:
+		jelly_sprite.self_modulate = Color.WHITE
 	jelly_sprite.play(ANIM_ATTACK)
 
 	# Menembakkan bola listrik.
 	_shoot_projectile()
 
 	await get_tree().create_timer(
-		_get_animation_duration(ANIM_ATTACK)
+		_get_animation_duration(ANIM_ATTACK),
+		false
 	).timeout
 
 	if not is_instance_valid(self) or _is_dying:
@@ -389,6 +400,8 @@ func die() -> void:
 
 	_is_attacking = false
 	_hit_lock = false
+	if jelly_sprite != null:
+		jelly_sprite.self_modulate = Color.WHITE
 
 	_attack_token += 1
 	_hit_token += 1

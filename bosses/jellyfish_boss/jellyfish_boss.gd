@@ -57,10 +57,9 @@ func _spawn_duo() -> void:
 		return
 
 	# Terapkan balancing HP untuk Duo
-	red_boss.max_health = roundi(red_boss.max_health * duo_health_scale)
-	red_boss.health = red_boss.max_health
-	blue_boss.max_health = roundi(blue_boss.max_health * duo_health_scale)
-	blue_boss.health = blue_boss.max_health
+	# Dibaca di JellyfishBossBase._ready (setelah default HP & scaling) agar tidak tertimpa
+	red_boss.set_meta("hp_scale", duo_health_scale)
+	blue_boss.set_meta("hp_scale", duo_health_scale)
 
 	# Sesuaikan posisi bar darah agar bertingkat rapi dan tidak tumpang tindih
 	_adjust_duo_hud(red_boss, blue_boss)

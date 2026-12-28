@@ -47,6 +47,7 @@ var _anim_time: float = 0.0
 var _base_sprite_pos: Vector2 = Vector2.ZERO
 var _base_sprite_scale: Vector2 = Vector2(0.76, 0.76)
 var _shock_vfx: float = 0.0
+var _windup_glow: float = 0.0
 
 # Mencegah satu target terkena damage berkali-kali.
 var _damaged_targets: Dictionary = {}
@@ -191,7 +192,7 @@ func _start_attack() -> void:
 		return
 
 	_is_attacking = true
-	_attack_active = true
+	_attack_active = false
 	_attack_token += 1
 	var token := _attack_token
 
@@ -199,6 +200,16 @@ func _start_attack() -> void:
 
 	_damaged_targets.clear()
 	velocity = Vector2.ZERO
+	attack_area.monitoring = false
+
+	# Windup telegraph singkat sebelum sengatan listrik aktif (agar tidak instant frame-0)
+	await get_tree().create_timer(0.30, false).timeout
+	if not is_instance_valid(self) or _is_dying or token != _attack_token or not _is_attacking:
+		return
+
+	_attack_active = true
+	if jelly_sprite != null:
+		jelly_sprite.self_modulate = Color.WHITE
 
 	# Aktifkan area serangan.
 	attack_area.monitoring = true
@@ -212,7 +223,7 @@ func _start_attack() -> void:
 	_check_electric_attack_hit()
 
 	# Failsafe timer agar tidak pernah macet di state attacking
-	await get_tree().create_timer(_get_anim_duration(ANIM_ATTACK) + 0.15).timeout
+	await get_tree().create_timer(_get_anim_duration(ANIM_ATTACK) + 0.15, false).timeout
 	if is_instance_valid(self) and not _is_dying and token == _attack_token and _is_attacking:
 		_finish_attack()
 
@@ -220,8 +231,11 @@ func _start_attack() -> void:
 func _finish_attack() -> void:
 	_attack_active = false
 	_is_attacking = false
+	_windup_glow = 0.0
 	if attack_area != null:
 		attack_area.set_deferred("monitoring", false)
+	if jelly_sprite != null:
+		jelly_sprite.self_modulate = Color.WHITE
 	if jelly_sprite != null and not _is_dying and not _hit_lock:
 		jelly_sprite.stop()
 		jelly_sprite.play(ANIM_WALK)
@@ -410,6 +424,9 @@ func die() -> void:
 	_is_attacking = false
 	_attack_active = false
 	_hit_lock = false
+	_windup_glow = 0.0
+	if jelly_sprite != null:
+		jelly_sprite.self_modulate = Color.WHITE
 
 	velocity = Vector2.ZERO
 	knockback = Vector2.ZERO
@@ -454,13 +471,26 @@ func _update_procedural_anim(delta: float) -> void:
 	)
 	var target_rot := clampf(velocity.x / 240.0, -0.22, 0.22)
 
-	if _attack_active:
+	if _is_attacking and not _attack_active:
+		_windup_glow = move_toward(_windup_glow, 1.0, delta * 9.0)
+		_shock_vfx = move_toward(_shock_vfx, 0.0, delta * 5.0)
+		var charge_pulse := 0.5 + 0.5 * sin(_anim_time * 32.0)
+		target_scale = Vector2(
+			_base_sprite_scale.x * (0.94 + charge_pulse * 0.08),
+			_base_sprite_scale.y * (1.08 - charge_pulse * 0.06)
+		)
+		jelly_sprite.self_modulate = Color(1.0 + 0.45 * charge_pulse, 0.72 + 0.18 * charge_pulse, 0.86 + 0.14 * charge_pulse, 1.0)
+	elif _attack_active:
+		_windup_glow = move_toward(_windup_glow, 0.0, delta * 10.0)
 		_shock_vfx = move_toward(_shock_vfx, 1.0, delta * 8.0)
 		var buzz := sin(_anim_time * 28.0)
 		target_scale = Vector2(_base_sprite_scale.x * (1.14 + buzz * 0.06), _base_sprite_scale.y * (0.92 - buzz * 0.05))
 		target_pos += Vector2(cos(_anim_time * 36.0) * 3.0, sin(_anim_time * 32.0) * 3.0)
+		jelly_sprite.self_modulate = Color.WHITE
 	else:
+		_windup_glow = move_toward(_windup_glow, 0.0, delta * 8.0)
 		_shock_vfx = move_toward(_shock_vfx, 0.0, delta * 5.0)
+		jelly_sprite.self_modulate = Color.WHITE
 
 	jelly_sprite.position = jelly_sprite.position.lerp(target_pos, clampf(delta * 9.0, 0.0, 1.0))
 	jelly_sprite.scale = jelly_sprite.scale.lerp(target_scale, clampf(delta * 9.0, 0.0, 1.0))
@@ -477,6 +507,13 @@ func _draw() -> void:
 	draw_set_transform(Vector2(0.0, 118.0), 0.0, Vector2(sh_scale, 0.28 * sh_scale))
 	draw_circle(Vector2.ZERO, 66.0, Color(0.06, 0.02, 0.08, 0.34))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+	# Telegraph peringatan singkat sebelum sengatan listrik aktif
+	if _windup_glow > 0.02:
+		var wp := 0.5 + 0.5 * sin(_anim_time * 32.0)
+		var tele_r := lerpf(60.0, 165.0, _windup_glow)
+		draw_circle(Vector2.ZERO, tele_r, Color(1.0, 0.25, 0.45, (0.08 + wp * 0.06) * _windup_glow))
+		draw_arc(Vector2.ZERO, 165.0, 0.0, TAU, 32, Color(1.0, 0.48, 0.72, (0.45 + wp * 0.35) * _windup_glow), 3.0, true)
 
 	# Gelombang sengatan listrik merah-ungu 360° sesuai radius AttackArea (165px lokal)
 	if _shock_vfx > 0.02:

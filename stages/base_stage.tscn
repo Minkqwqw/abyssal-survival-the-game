@@ -10,6 +10,11 @@
 [ext_resource type="PackedScene" uid="uid://u4ihw5astl2w" path="res://enemies/crab/crab.tscn" id="5_crab"]
 [ext_resource type="AudioStream" path="res://stages/floors/floor_4/bgm_floor_4.ogg" id="5_lg3x6"]
 [ext_resource type="AudioStream" path="res://stages/floors/floor_5/bgm_floor_5.ogg" id="6_gm0x6"]
+[ext_resource type="AudioStream" path="res://stages/floors/floor_1/bgm_boss_1.ogg" id="9_boss1"]
+[ext_resource type="AudioStream" path="res://stages/floors/floor_2/bgm_boss_2.ogg" id="10_boss2"]
+[ext_resource type="AudioStream" path="res://stages/floors/floor_3/bgm_boss_3.ogg" id="11_boss3"]
+[ext_resource type="AudioStream" path="res://stages/floors/floor_4/bgm_boss_4.ogg" id="12_boss4"]
+[ext_resource type="AudioStream" path="res://stages/floors/floor_5/bgm_boss_5.ogg" id="13_boss5"]
 [ext_resource type="PackedScene" uid="uid://c7k5p1y8hud01" path="res://ui/hud/hud.tscn" id="8_stage_hud"]
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_stage_wall_h"]
@@ -26,6 +31,11 @@ floor_2_bgm = ExtResource("3_3ih2w")
 floor_3_bgm = ExtResource("4_fnodw")
 floor_4_bgm = ExtResource("5_lg3x6")
 floor_5_bgm = ExtResource("6_gm0x6")
+boss_1_bgm = ExtResource("9_boss1")
+boss_2_bgm = ExtResource("10_boss2")
+boss_3_bgm = ExtResource("11_boss3")
+boss_4_bgm = ExtResource("12_boss4")
+boss_5_bgm = ExtResource("13_boss5")
 
 [node name="Background" type="ColorRect" parent="." unique_id=580472329]
 z_index = -10

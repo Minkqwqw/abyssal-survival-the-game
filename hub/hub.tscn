@@ -102,6 +102,7 @@ position = Vector2(0, 648)
 position = Vector2(-855, 78)
 
 [node name="SpotBadge" type="Label" parent="NPC_UpgradeSpot"]
+visible = false
 modulate = Color(0.58, 0.90, 1, 0.72)
 offset_left = -95.0
 offset_top = -14.0
@@ -118,6 +119,7 @@ vertical_alignment = 1
 position = Vector2(855, 62)
 
 [node name="SpotBadge" type="Label" parent="NPC_ShopSpot"]
+visible = false
 modulate = Color(1, 0.88, 0.50, 0.78)
 offset_left = -95.0
 offset_top = -14.0
@@ -415,10 +417,13 @@ text = "[WASD] Gerak  •  [E] Interaksi (Lift / Shop / Upgrade)  •  [TAB] Inv
 vertical_alignment = 1
 
 [node name="ProfileButton" type="TextureButton" parent="HUD"]
-offset_left = 1528.0
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -392.0
 offset_top = 12.0
-offset_right = 1712.0
+offset_right = -208.0
 offset_bottom = 88.0
+grow_horizontal = 0
 texture_normal = ExtResource("6_btn_norm")
 texture_pressed = ExtResource("8_btn_prs")
 texture_hover = ExtResource("7_btn_hov")
@@ -441,10 +446,13 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="MenuButton" type="TextureButton" parent="HUD"]
-offset_left = 1722.0
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -198.0
 offset_top = 12.0
-offset_right = 1906.0
+offset_right = -14.0
 offset_bottom = 88.0
+grow_horizontal = 0
 texture_normal = ExtResource("6_btn_norm")
 texture_pressed = ExtResource("8_btn_prs")
 texture_hover = ExtResource("7_btn_hov")

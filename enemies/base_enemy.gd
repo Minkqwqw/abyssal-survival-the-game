@@ -366,6 +366,9 @@ func _spawn_death_fx() -> void:
 
 func die() -> void:
 	_spawn_death_fx()
-	if is_instance_valid(GameState) and currency_reward > 0:
-		GameState.add_currency(currency_reward)
+	if is_instance_valid(GameState):
+		if currency_reward > 0:
+			GameState.add_currency(currency_reward)
+		if GameState.has_method("on_enemy_killed"):
+			GameState.on_enemy_killed()
 	queue_free()

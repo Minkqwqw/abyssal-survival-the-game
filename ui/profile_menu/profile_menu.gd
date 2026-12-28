@@ -37,6 +37,7 @@ var _visual_loadout_root: VBoxContainer = null
 var _weapon_slots_row: HBoxContainer = null
 var _gear_slots_title: Label = null
 var _gear_slots_row: HBoxContainer = null
+var _refresh_queued: bool = false
 
 
 func _ready() -> void:
@@ -79,6 +80,8 @@ func _ready() -> void:
 			GameState.shop_inventory_changed.connect(_refresh_all)
 		if GameState.has_signal("loadout_changed") and not GameState.loadout_changed.is_connected(_refresh_all):
 			GameState.loadout_changed.connect(_refresh_all)
+		if GameState.has_signal("ammo_changed") and not GameState.ammo_changed.is_connected(_refresh_all):
+			GameState.ammo_changed.connect(_refresh_all)
 
 	_setup_visual_loadout_ui()
 	_build_category_filters()
@@ -105,6 +108,7 @@ func _build_category_filters() -> void:
 	if category_row == null:
 		return
 	for child in category_row.get_children():
+		category_row.remove_child(child)
 		child.queue_free()
 	_cat_buttons.clear()
 
@@ -214,6 +218,16 @@ func _style_option_btn(opt: OptionButton, accent: Color) -> void:
 
 
 func _refresh_all() -> void:
+	if _refresh_queued:
+		return
+	_refresh_queued = true
+	call_deferred("_do_refresh_ui")
+
+
+func _do_refresh_ui() -> void:
+	_refresh_queued = false
+	if not is_inside_tree():
+		return
 	_refresh_tab_buttons()
 	_refresh_category_buttons()
 	_refresh_profile()
@@ -267,9 +281,9 @@ func _refresh_profile() -> void:
 	var total_lvl := StageManager.TOTAL_LEVELS if is_instance_valid(StageManager) else 5
 	var owned_w_count := GameState.owned_weapons.size()
 	var rank_name := "Recruit Diver"
-	if max_lvl >= 5 or owned_w_count >= 8:
+	if max_lvl >= 5 or owned_w_count >= 6:
 		rank_name = "Hadal Sovereign"
-	elif max_lvl >= 4 or owned_w_count >= 6:
+	elif max_lvl >= 4 or owned_w_count >= 5:
 		rank_name = "Abyssal Commander"
 	elif max_lvl >= 3 or owned_w_count >= 4:
 		rank_name = "Trench Specialist"
@@ -289,7 +303,7 @@ func _refresh_profile() -> void:
 
 	var max_hp := 5 + GameState.get_max_health_bonus()
 	var move_spd := 250.0 + GameState.get_move_speed_bonus()
-	var dash_cd := 0.60 * GameState.get_dash_cooldown_multiplier()
+	var dash_cd := 1.50 * GameState.get_dash_cooldown_multiplier()
 	var hit_imm := 1.0 + GameState.get_hit_immunity_bonus()
 	var pearl_pct := roundi((GameState.get_pearl_bonus_multiplier() - 1.0) * 100.0)
 	var reload_bonus_pct := roundi((1.0 - GameState.get_reload_time_multiplier()) * 100.0)
@@ -466,8 +480,10 @@ func _refresh_visual_loadout_ui() -> void:
 		return
 
 	for c in _weapon_slots_row.get_children():
+		_weapon_slots_row.remove_child(c)
 		c.queue_free()
 	for c in _gear_slots_row.get_children():
+		_gear_slots_row.remove_child(c)
 		c.queue_free()
 
 	# 2 Visual Weapon Slots (Primary & Secondary)
@@ -475,7 +491,12 @@ func _refresh_visual_loadout_ui() -> void:
 	var prim_w := WeaponCatalog.get_weapon(prim_id)
 	var prim_cat: Dictionary = WeaponCatalog.CATEGORY_META.get(prim_w["category"], {})
 	var prim_accent: Color = prim_cat.get("accent", Color(0.38, 0.96, 1.0, 1.0))
-	var prim_badge := "Lv.%d%s" % [GameState.get_weapon_level(prim_id), " ★" if GameState.active_weapon_slot == 0 else ""]
+	var prim_ammo_tag := ""
+	if WeaponCatalog.requires_ammo_purchase(prim_id):
+		prim_ammo_tag = " • %d Peluru" % GameState.get_weapon_total_ammo(prim_id)
+	elif not bool(prim_w.get("is_laser", false)):
+		prim_ammo_tag = " • ∞"
+	var prim_badge := "Lv.%d%s%s" % [GameState.get_weapon_level(prim_id), prim_ammo_tag, " ★" if GameState.active_weapon_slot == 0 else ""]
 	_weapon_slots_row.add_child(_make_visual_slot_card(
 		"PRIMARY",
 		WeaponCatalog.get_weapon_icon(prim_id),
@@ -491,7 +512,12 @@ func _refresh_visual_loadout_ui() -> void:
 		var sec_w := WeaponCatalog.get_weapon(sec_id)
 		var sec_cat: Dictionary = WeaponCatalog.CATEGORY_META.get(sec_w["category"], {})
 		var sec_accent: Color = sec_cat.get("accent", Color(1.0, 0.84, 0.42, 1.0))
-		var sec_badge := "Lv.%d%s" % [GameState.get_weapon_level(sec_id), " ★" if GameState.active_weapon_slot == 1 else ""]
+		var sec_ammo_tag := ""
+		if WeaponCatalog.requires_ammo_purchase(sec_id):
+			sec_ammo_tag = " • %d Peluru" % GameState.get_weapon_total_ammo(sec_id)
+		elif not bool(sec_w.get("is_laser", false)):
+			sec_ammo_tag = " • ∞"
+		var sec_badge := "Lv.%d%s%s" % [GameState.get_weapon_level(sec_id), sec_ammo_tag, " ★" if GameState.active_weapon_slot == 1 else ""]
 		_weapon_slots_row.add_child(_make_visual_slot_card(
 			"SECONDARY [Q]",
 			WeaponCatalog.get_weapon_icon(sec_id),
@@ -524,12 +550,11 @@ func _refresh_visual_loadout_ui() -> void:
 			var gid := valid_gear[i]
 			var g := WeaponCatalog.get_gear(gid)
 			var g_accent: Color = g.get("accent", Color(1.0, 0.85, 0.40, 1.0))
-			var g_lvl := GameState.get_gear_level(gid)
 			_gear_slots_row.add_child(_make_visual_slot_card(
 				"GEAR %d" % (i + 1),
 				WeaponCatalog.get_gear_icon(gid),
 				String(g["name"]),
-				"Lv.%d ✕" % g_lvl,
+				"PASIF ✕",
 				g_accent,
 				true,
 				func():
@@ -605,6 +630,7 @@ func _refresh_inventory_list() -> void:
 	if inventory_list == null or not is_instance_valid(GameState):
 		return
 	for child in inventory_list.get_children():
+		inventory_list.remove_child(child)
 		child.queue_free()
 
 	match _current_tab:
@@ -717,8 +743,14 @@ func _add_weapon_card(w: Dictionary, owned: bool) -> void:
 			var eff_max := GameState.get_effective_max_ammo(wid)
 			if eff_max < 0:
 				stat_parts.append("Mag %d (∞)" % eff_mag)
+			elif owned:
+				stat_parts.append("Peluru %d/%d (Mag %d)" % [GameState.get_weapon_total_ammo(wid), eff_max, eff_mag])
 			else:
-				stat_parts.append("Mag %d / Maks %d" % [eff_mag, eff_max])
+				var max_lv_mag := GameState.get_effective_mag_size(wid, WeaponCatalog.WEAPON_MAX_LEVEL)
+				var max_lv_cap := GameState.get_effective_max_ammo(wid, WeaponCatalog.WEAPON_MAX_LEVEL)
+				var mag_str := "%d–%d" % [eff_mag, max_lv_mag] if max_lv_mag > eff_mag else str(eff_mag)
+				var cap_str := "%d–%d" % [eff_max, max_lv_cap] if max_lv_cap > eff_max else str(eff_max)
+				stat_parts.append("Mag %s / Maks %s" % [mag_str, cap_str])
 		stat_parts.append("CD %.2fs" % float(eff["fire_rate"]))
 		if int(eff["pellets"]) > 1:
 			stat_parts.append("%dx Peluru" % int(eff["pellets"]))
@@ -786,7 +818,6 @@ func _populate_gear_tab() -> void:
 	for gear in WeaponCatalog.BATTLE_GEAR:
 		var gid: String = gear["id"]
 		var owned := GameState.owns_gear(gid)
-		var lvl := GameState.get_gear_level(gid)
 		var equipped := GameState.is_gear_equipped(gid)
 		var accent: Color = gear.get("accent", Color(1.0, 0.85, 0.4, 1.0))
 
@@ -807,7 +838,7 @@ func _populate_gear_tab() -> void:
 		hbox.add_child(info)
 
 		var title_lbl := Label.new()
-		var status_tag := "  [Lv.%d/%d]" % [lvl, int(gear["max_level"])] if owned else "  [TERKUNCI]"
+		var status_tag := "  [TERPASANG]" if equipped else ("  [PASIF]" if owned else "  [TERKUNCI]")
 		title_lbl.text = "%s%s" % [String(gear["name"]), status_tag]
 		title_lbl.add_theme_font_size_override("font_size", 19)
 		title_lbl.add_theme_color_override("font_color", Color(0.92, 0.99, 1.0, 1.0) if owned else Color(0.55, 0.62, 0.68, 0.85))

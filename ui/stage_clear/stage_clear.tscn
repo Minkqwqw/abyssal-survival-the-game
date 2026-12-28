@@ -20,6 +20,7 @@ func _ready() -> void:
 		$BannerPanel/SubLabel.text = _custom_sub
 	panel.modulate.a = 0.0
 	var tween := create_tween()
+	tween.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	tween.tween_property(panel, \"modulate:a\", 1.0, 0.35)
 	tween.tween_interval(3.2)
 	tween.tween_property(panel, \"modulate:a\", 0.0, 0.6)
@@ -28,6 +29,8 @@ func _ready() -> void:
 "
 
 [node name="StageClearUI" type="CanvasLayer"]
+process_mode = 3
+layer = 10
 script = SubResource("GDScript_stage_clear")
 
 [node name="BannerPanel" type="ColorRect" parent="."]
@@ -39,15 +42,20 @@ offset_top = 110.0
 offset_right = 320.0
 offset_bottom = 195.0
 grow_horizontal = 2
+mouse_filter = 2
 color = Color(0.06, 0.18, 0.14, 0.92)
 
 [node name="TitleLabel" type="Label" parent="BannerPanel"]
 layout_mode = 0
 offset_left = 10.0
-offset_top = 14.0
+offset_top = 10.0
 offset_right = 630.0
-offset_bottom = 44.0
+offset_bottom = 46.0
+mouse_filter = 2
 modulate = Color(0.55, 1, 0.85, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.06, 0.1, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 26
 text = "=== STAGE SELESAI! ==="
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -55,10 +63,14 @@ vertical_alignment = 1
 [node name="SubLabel" type="Label" parent="BannerPanel"]
 layout_mode = 0
 offset_left = 10.0
-offset_top = 46.0
+offset_top = 48.0
 offset_right = 630.0
-offset_bottom = 74.0
+offset_bottom = 78.0
+mouse_filter = 2
 modulate = Color(1, 0.92, 0.55, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.06, 0.1, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 18
 text = "Pintu Keluar TERBUKA — Menuju Utara & Tekan [E]"
 horizontal_alignment = 1
 vertical_alignment = 1

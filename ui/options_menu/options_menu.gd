@@ -25,11 +25,6 @@ const THEME_NAMES: Array[String] = [
 @onready var theme_value_label: Label = $CenterRoot/PanelFrame/ThemeRow/ThemeValueLabel
 @onready var theme_next_btn: TextureButton = $CenterRoot/PanelFrame/ThemeRow/ThemeNextButton
 
-@onready var reset_save_btn: TextureButton = $CenterRoot/PanelFrame/BottomRow/ResetSaveButton
-@onready var reset_btn_label: Label = $CenterRoot/PanelFrame/BottomRow/ResetSaveButton/BtnLabel
-
-var _confirming_reset: bool = false
-
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
@@ -44,8 +39,6 @@ func _ready() -> void:
 
 	theme_prev_btn.pressed.connect(func(): _cycle_theme(-1))
 	theme_next_btn.pressed.connect(func(): _cycle_theme(1))
-
-	reset_save_btn.pressed.connect(_on_reset_save_pressed)
 
 	_sync_from_managers()
 
@@ -76,14 +69,6 @@ func _sync_from_managers() -> void:
 
 	var theme_idx := SaveManager.menu_bg_theme if is_instance_valid(SaveManager) else 0
 	theme_value_label.text = THEME_NAMES[clampi(theme_idx, 0, THEME_NAMES.size() - 1)]
-
-	var has_active_slot := is_instance_valid(SaveManager) and SaveManager.active_slot >= 1
-	if reset_save_btn:
-		reset_save_btn.disabled = not has_active_slot
-		reset_save_btn.modulate = Color.WHITE if has_active_slot else Color(0.55, 0.60, 0.66, 0.55)
-	if reset_btn_label and not _confirming_reset:
-		reset_btn_label.text = "RESET SLOT %d" % SaveManager.active_slot if has_active_slot else "TIDAK ADA SLOT AKTIF"
-		reset_btn_label.modulate = Color.WHITE
 
 
 func _update_checkbox_visual(btn: TextureButton, is_checked: bool) -> void:
@@ -121,6 +106,15 @@ func _on_fullscreen_toggled() -> void:
 		return
 	var next_state := not SaveManager.fullscreen_enabled
 	SaveManager.set_fullscreen(next_state)
+	if not next_state:
+		var screen_idx := DisplayServer.window_get_current_screen()
+		var usable := DisplayServer.screen_get_usable_rect(screen_idx)
+		var win_size := Vector2i(
+			maxi(640, mini(1280, usable.size.x - 80)),
+			maxi(360, mini(720, usable.size.y - 80))
+		)
+		DisplayServer.window_set_size(win_size)
+		DisplayServer.window_set_position(usable.position + (usable.size - win_size) / 2)
 	_update_checkbox_visual(fullscreen_check, next_state)
 
 
@@ -139,24 +133,6 @@ func _cycle_theme(step: int) -> void:
 	var next_idx := posmod(SaveManager.menu_bg_theme + step, count)
 	SaveManager.set_menu_bg_theme(next_idx)
 	theme_value_label.text = THEME_NAMES[next_idx]
-
-
-func _on_reset_save_pressed() -> void:
-	if not is_instance_valid(SaveManager) or SaveManager.active_slot < 1:
-		return
-	if not _confirming_reset:
-		_confirming_reset = true
-		if reset_btn_label:
-			reset_btn_label.text = "KONFIRMASI RESET?"
-			reset_btn_label.modulate = Color(1.0, 0.55, 0.55, 1.0)
-		return
-
-	_confirming_reset = false
-	if is_instance_valid(StageManager):
-		StageManager.reset_progress()
-	if reset_btn_label:
-		reset_btn_label.text = "PROGRES DIRESET!"
-		reset_btn_label.modulate = Color(0.55, 1.0, 0.85, 1.0)
 
 
 func _close() -> void:

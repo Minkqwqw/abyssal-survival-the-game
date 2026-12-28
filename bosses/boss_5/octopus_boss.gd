@@ -39,7 +39,7 @@ const MAX_ACTIVE_CLOUDS: int = 4
 
 @export_group("Boss Settings")
 @export var boss_title: String = "OCTA - GURITA RAKSASA ABISAL"
-@export var max_health: int = 2300
+@export var max_health: int = 1800
 @export var speed: float = 130.0
 @export var keep_distance: float = 185.0
 @export var contact_damage: int = 1
@@ -571,7 +571,9 @@ func _execute_basic_attack() -> void:
 
 	# Semburan Ink Bolts ke arah player (Fase 1: 3 arah, Fase 2: 5 arah kipas tajam)
 	var base_ang := dir.angle()
-	var offsets: Array[float] = [-24.0, -12.0, 0.0, 12.0, 24.0] if phase == 2 else [-16.0, 0.0, 16.0]
+	var offsets: Array[float] = [-24.0, -12.0, 0.0, 12.0, 24.0]
+	if phase != 2:
+		offsets = [-16.0, 0.0, 16.0]
 	for deg: float in offsets:
 		_spawn_ink_bolt(base_ang + deg_to_rad(deg), bolt_speed * (1.12 if phase == 2 else 1.0), bolt_damage, 13.0, 0.0)
 
@@ -641,16 +643,16 @@ func _execute_skill1_tentacle_slam() -> void:
 		if is_instance_valid(SfxManager):
 			SfxManager.play("bazooka", -10.0, 0.92, 1.05)
 
-		var pos_tw := create_tween()
-		pos_tw.tween_property(self, "global_position", target_pos, air_time).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+		_leap_pos_tween = create_tween()
+		_leap_pos_tween.tween_property(self, "global_position", target_pos, air_time).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 
 		if anim:
-			var arc_tw := create_tween()
-			arc_tw.tween_property(anim, "position:y", _base_anim_pos_y - 155.0, air_time * 0.48).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-			arc_tw.tween_property(anim, "position:y", _base_anim_pos_y, air_time * 0.52).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-			var scl_tw := create_tween()
-			scl_tw.tween_property(anim, "scale", _base_anim_scale * 1.14, air_time * 0.48).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-			scl_tw.tween_property(anim, "scale", _base_anim_scale, air_time * 0.52).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			_leap_arc_tween = create_tween()
+			_leap_arc_tween.tween_property(anim, "position:y", _base_anim_pos_y - 155.0, air_time * 0.48).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			_leap_arc_tween.tween_property(anim, "position:y", _base_anim_pos_y, air_time * 0.52).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+			_leap_scale_tween = create_tween()
+			_leap_scale_tween.tween_property(anim, "scale", _base_anim_scale * 1.14, air_time * 0.48).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+			_leap_scale_tween.tween_property(anim, "scale", _base_anim_scale, air_time * 0.52).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
 		await get_tree().create_timer(air_time * 0.5).timeout
 		if not _is_token_valid(token):
@@ -733,7 +735,22 @@ func _clear_leap_telegraph() -> void:
 	_active_leap_telegraph = null
 
 
+var _leap_pos_tween: Tween = null
+var _leap_arc_tween: Tween = null
+var _leap_scale_tween: Tween = null
+
+
+func _kill_leap_tweens() -> void:
+	for tw in [_leap_pos_tween, _leap_arc_tween, _leap_scale_tween]:
+		if tw != null and tw.is_valid():
+			tw.kill()
+	_leap_pos_tween = null
+	_leap_arc_tween = null
+	_leap_scale_tween = null
+
+
 func _end_airborne_state() -> void:
+	_kill_leap_tweens()
 	_is_airborne = false
 	_clear_leap_telegraph()
 	if anim:

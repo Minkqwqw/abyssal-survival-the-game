@@ -3,6 +3,7 @@ extends CanvasLayer
 @onready var close_btn: TextureButton = $CenterRoot/PanelFrame/CloseButton
 @onready var pearls_label: Label = $CenterRoot/PanelFrame/PearlBar/PearlsLabel
 @onready var tab_weapons_btn: Button = $CenterRoot/PanelFrame/TabsRow/TabWeaponsBtn
+@onready var tab_ammo_btn: Button = get_node_or_null("CenterRoot/PanelFrame/TabsRow/TabAmmoBtn") as Button
 @onready var tab_gear_btn: Button = $CenterRoot/PanelFrame/TabsRow/TabGearBtn
 @onready var category_row: HBoxContainer = $CenterRoot/PanelFrame/CategoryFilterRow
 @onready var content_vbox: VBoxContainer = $CenterRoot/PanelFrame/ScrollContainer/ContentVBox
@@ -11,6 +12,7 @@ extends CanvasLayer
 var _current_tab: String = "weapons"
 var _weapon_cat: String = "all"
 var _cat_buttons: Dictionary = {}
+var _refresh_queued: bool = false
 
 
 func _ready() -> void:
@@ -22,6 +24,8 @@ func _ready() -> void:
 		close_btn.button_up.connect(func(): close_btn.modulate = Color(0.70, 0.72, 0.78, 1.0))
 	if tab_weapons_btn:
 		tab_weapons_btn.pressed.connect(func(): _select_tab("weapons"))
+	if tab_ammo_btn:
+		tab_ammo_btn.pressed.connect(func(): _select_tab("ammo"))
 	if tab_gear_btn:
 		tab_gear_btn.pressed.connect(func(): _select_tab("gear"))
 
@@ -30,9 +34,14 @@ func _ready() -> void:
 			GameState.currency_changed.connect(_on_state_changed)
 		if GameState.has_signal("shop_inventory_changed") and not GameState.shop_inventory_changed.is_connected(_refresh_ui):
 			GameState.shop_inventory_changed.connect(_refresh_ui)
+		if GameState.has_signal("ammo_changed") and not GameState.ammo_changed.is_connected(_refresh_ui):
+			GameState.ammo_changed.connect(_refresh_ui)
 
 	_build_category_filters()
-	_select_tab("weapons")
+	_current_tab = "weapons"
+	if category_row:
+		category_row.visible = true
+	_do_refresh_ui()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -45,6 +54,7 @@ func _build_category_filters() -> void:
 	if category_row == null:
 		return
 	for child in category_row.get_children():
+		category_row.remove_child(child)
 		child.queue_free()
 	_cat_buttons.clear()
 
@@ -143,11 +153,22 @@ func _on_state_changed(_val: int) -> void:
 
 
 func _refresh_ui() -> void:
+	if _refresh_queued:
+		return
+	_refresh_queued = true
+	call_deferred("_do_refresh_ui")
+
+
+func _do_refresh_ui() -> void:
+	_refresh_queued = false
+	if not is_inside_tree():
+		return
 	var pearls := GameState.currency if is_instance_valid(GameState) else 0
 	if pearls_label:
 		pearls_label.text = "Abyssal Pearls: %d" % pearls
 
 	_style_tab(tab_weapons_btn, _current_tab == "weapons", Color(0.38, 0.94, 1.0, 1.0))
+	_style_tab(tab_ammo_btn, _current_tab == "ammo", Color(1.0, 0.64, 0.26, 1.0))
 	_style_tab(tab_gear_btn, _current_tab == "gear", Color(1.0, 0.84, 0.40, 1.0))
 
 	for cid in _cat_buttons:
@@ -159,11 +180,14 @@ func _refresh_ui() -> void:
 	if content_vbox == null or not is_instance_valid(GameState):
 		return
 	for child in content_vbox.get_children():
+		content_vbox.remove_child(child)
 		child.queue_free()
 
 	match _current_tab:
 		"weapons":
 			_populate_weapons(pearls)
+		"ammo":
+			_populate_ammo(pearls)
 		"gear":
 			_populate_gear(pearls)
 
@@ -238,7 +262,7 @@ func _create_card(icon_tex: Texture2D, accent: Color, title: String, subtitle: S
 	buy_btn.text = btn_text
 	buy_btn.add_theme_font_size_override("font_size", 17)
 	buy_btn.disabled = btn_disabled
-	_style_action_btn(buy_btn, accent, btn_text.begins_with("DIMILIKI"), btn_disabled)
+	_style_action_btn(buy_btn, accent, btn_text.begins_with("DIMILIKI") or btn_text.begins_with("PENUH"), btn_disabled)
 	if not btn_disabled:
 		buy_btn.pressed.connect(on_buy)
 	hbox.add_child(buy_btn)
@@ -257,31 +281,49 @@ func _populate_weapons(pearls: int) -> void:
 		var cat_meta: Dictionary = WeaponCatalog.CATEGORY_META.get(w["category"], {})
 		var accent: Color = cat_meta.get("accent", Color(0.35, 0.92, 1.0, 1.0))
 
+		var eff_lvl := maxi(1, lvl)
+		var eff := WeaponCatalog.get_weapon_effective_stats(wid, eff_lvl)
 		var stats_parts: Array[String] = []
 		if bool(w.get("is_laser", false)):
-			var max_dmg := roundi(float(w["damage"]) * float(w.get("laser_max_damage_mult", 4.0)))
-			stats_parts.append("DMG %d–%d" % [int(w["damage"]), max_dmg])
-			stats_parts.append("Charge %.0fs" % float(w.get("laser_max_charge_time", 3.0)))
-			stats_parts.append("Tembus %d+" % int(w["pierce"]))
-			stats_parts.append("Overheat %.0fs" % float(w.get("laser_overheat_cooldown", 12.0)))
+			var max_dmg := roundi(float(eff["damage"]) * float(eff.get("laser_max_damage_mult", 3.6)))
+			stats_parts.append("DMG %d–%d" % [int(eff["damage"]), max_dmg])
+			stats_parts.append("Charge %.0fs" % float(eff.get("laser_max_charge_time", 2.0)))
+			stats_parts.append("Tembus %d+" % int(eff["pierce"]))
+			stats_parts.append("Overheat %.1fs" % float(eff.get("laser_overheat_cooldown", 5.5)))
 		else:
-			stats_parts.append("DMG %d" % int(w["damage"]))
-			if int(w.get("mag_size", 0)) > 0:
-				var max_a := int(w.get("max_ammo", -1))
-				if max_a < 0:
-					stats_parts.append("Mag %d (∞)" % int(w.get("mag_size", 0)))
+			stats_parts.append("DMG %d" % int(eff["damage"]))
+			if int(eff.get("mag_size", 0)) > 0:
+				var cur_mag := GameState.get_effective_mag_size(wid, eff_lvl)
+				var cur_max := GameState.get_effective_max_ammo(wid, eff_lvl)
+				if cur_max < 0:
+					stats_parts.append("Mag %d (∞)" % cur_mag)
+				elif not owned:
+					var max_lv_mag := GameState.get_effective_mag_size(wid, WeaponCatalog.WEAPON_MAX_LEVEL)
+					var max_lv_cap := GameState.get_effective_max_ammo(wid, WeaponCatalog.WEAPON_MAX_LEVEL)
+					var mag_str := "%d–%d" % [cur_mag, max_lv_mag] if max_lv_mag > cur_mag else str(cur_mag)
+					var cap_str := "%d–%d" % [cur_max, max_lv_cap] if max_lv_cap > cur_max else str(cur_max)
+					stats_parts.append("Mag %s / Maks %s" % [mag_str, cap_str])
 				else:
-					stats_parts.append("Mag %d / Maks %d" % [int(w.get("mag_size", 0)), max_a])
-			stats_parts.append("CD %.2fs" % float(w["fire_rate"]))
-			if int(w["pellets"]) > 1:
-				stats_parts.append("%dx Peluru" % int(w["pellets"]))
-			if int(w["pierce"]) > 0:
-				stats_parts.append("Tembus %d" % int(w["pierce"]))
-			if float(w["splash_radius"]) > 0.0:
-				stats_parts.append("AoE %.0fpx" % float(w["splash_radius"]))
+					stats_parts.append("Mag %d / Maks %d" % [cur_mag, cur_max])
+			stats_parts.append("CD %.2fs" % float(eff["fire_rate"]))
+			if int(eff["pellets"]) > 1:
+				stats_parts.append("%dx Peluru" % int(eff["pellets"]))
+			if int(eff["pierce"]) > 0:
+				stats_parts.append("Tembus %d" % int(eff["pierce"]))
+			if float(eff["splash_radius"]) > 0.0:
+				stats_parts.append("AoE %.0fpx" % float(eff["splash_radius"]))
 		var stats_line := "  •  ".join(stats_parts)
 
-		var status_text := "DIMILIKI\nLv.%d" % lvl if owned else cat_name
+		var status_text := cat_name
+		if owned:
+			if WeaponCatalog.requires_ammo_purchase(wid):
+				var cur_tot := GameState.get_weapon_total_ammo(wid)
+				var max_tot := GameState.get_effective_max_ammo(wid)
+				status_text = "DIMILIKI (Lv.%d)\nPeluru: %d/%d" % [lvl, cur_tot, max_tot]
+			elif bool(w.get("is_laser", false)):
+				status_text = "DIMILIKI (Lv.%d)\nSistem Charge" % lvl
+			else:
+				status_text = "DIMILIKI (Lv.%d)\nPeluru: ∞" % lvl
 		var btn_text := "DIMILIKI ✓" if owned else ("BELI %d P" % cost)
 		var btn_disabled := owned or (pearls < cost)
 
@@ -299,15 +341,98 @@ func _populate_weapons(pearls: int) -> void:
 		content_vbox.add_child(card)
 
 
+func _populate_ammo(pearls: int) -> void:
+	var note_panel := PanelContainer.new()
+	var note_sb := _make_colored_box(Color(0.05, 0.14, 0.22, 0.92), Color(1.0, 0.68, 0.28, 0.72), 8, 2)
+	note_sb.content_margin_top = 8
+	note_sb.content_margin_bottom = 8
+	note_panel.add_theme_stylebox_override("panel", note_sb)
+	var note_lbl := Label.new()
+	note_lbl.text = "⚠ Peluru TIDAK di-reset saat masuk atau selesai Stage — sisa peluru tersimpan sesuai pemakaian.\nPistol memiliki peluru ∞ (gratis) & Photon Laser menggunakan sistem Charge/Overheat tanpa peluru."
+	note_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	note_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note_lbl.add_theme_font_size_override("font_size", 15)
+	note_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.62, 0.98))
+	note_panel.add_child(note_lbl)
+	content_vbox.add_child(note_panel)
+
+	var ammo_weapons := WeaponCatalog.get_purchasable_ammo_weapons()
+	for w in ammo_weapons:
+		var wid: String = w["id"]
+		var owned := GameState.owns_weapon(wid)
+		var cat_name := WeaponCatalog.get_category_name(w["category"])
+		var cat_meta: Dictionary = WeaponCatalog.CATEGORY_META.get(w["category"], {})
+		var accent: Color = cat_meta.get("accent", Color(1.0, 0.68, 0.34, 1.0))
+
+		var pack_amount := int(w.get("ammo_pack_amount", 1))
+		var pack_title := String(w.get("ammo_pack_name", "Amunisi %s (+%d Peluru)" % [cat_name, pack_amount]))
+		var eff_mag := GameState.get_effective_mag_size(wid)
+		var eff_max := GameState.get_effective_max_ammo(wid)
+		var cur_total := GameState.get_weapon_total_ammo(wid)
+		var room_left := maxi(0, eff_max - cur_total)
+		var actual_gain := mini(pack_amount, room_left)
+
+		var subtitle := "Untuk: %s  [%s]" % [String(w["name"]), cat_name]
+		var stats_line := "Isi Paket: +%d Peluru  •  Mag %d  •  Kapasitas Maks: %d Peluru" % [pack_amount, eff_mag, eff_max]
+
+		var status_text := ""
+		var btn_text := ""
+		var btn_disabled := false
+
+		if not owned:
+			status_text = "SENJATA\nBELUM DIBELI"
+			btn_text = "TERKUNCI"
+			btn_disabled = true
+		elif room_left <= 0:
+			status_text = "Peluru:\n%d / %d" % [cur_total, eff_max]
+			btn_text = "PENUH ✓"
+			btn_disabled = true
+		else:
+			var refill_cost := GameState.get_ammo_refill_cost(wid)
+			status_text = "Peluru:\n%d / %d" % [cur_total, eff_max]
+			btn_text = "BELI +%d (%d P)" % [actual_gain, refill_cost]
+			btn_disabled = (pearls < refill_cost)
+
+		var card := _create_card(
+			WeaponCatalog.get_ammo_pack_icon(wid),
+			accent,
+			pack_title,
+			subtitle,
+			stats_line,
+			status_text,
+			btn_text,
+			btn_disabled,
+			func(): _on_buy_ammo(w)
+		)
+		content_vbox.add_child(card)
+
+
+func _on_buy_ammo(w: Dictionary) -> void:
+	if not is_instance_valid(GameState):
+		return
+	var wid: String = w["id"]
+	var added := GameState.buy_weapon_ammo(wid)
+	if added > 0:
+		var cur_tot := GameState.get_weapon_total_ammo(wid)
+		var eff_max := GameState.get_effective_max_ammo(wid)
+		_set_feedback("+%d Peluru ditambahkan untuk %s! (Total: %d / %d)" % [added, String(w["name"]), cur_tot, eff_max], Color(0.45, 1.0, 0.78, 1.0))
+	elif not GameState.owns_weapon(wid):
+		_set_feedback("Beli senjata %s terlebih dahulu di tab SENJATA!" % String(w["name"]), Color(1.0, 0.82, 0.42, 1.0))
+	elif GameState.get_weapon_total_ammo(wid) >= GameState.get_effective_max_ammo(wid):
+		_set_feedback("Peluru %s sudah penuh!" % String(w["name"]), Color(1.0, 0.85, 0.42, 1.0))
+	else:
+		_set_feedback("Pearls tidak cukup untuk membeli amunisi %s!" % String(w["name"]), Color(1.0, 0.45, 0.45, 1.0))
+	_refresh_ui()
+
+
 func _populate_gear(pearls: int) -> void:
 	for gear in WeaponCatalog.BATTLE_GEAR:
 		var gid: String = gear["id"]
 		var owned := GameState.owns_gear(gid)
-		var lvl := GameState.get_gear_level(gid)
 		var cost := int(gear["cost"])
 		var accent: Color = gear.get("accent", Color(1.0, 0.84, 0.40, 1.0))
 
-		var status_text := "DIMILIKI\nLv.%d / %d" % [lvl, int(gear["max_level"])] if owned else "Battle Gear"
+		var status_text := "DIMILIKI\nEfek Pasif" if owned else "Efek Pasif"
 		var btn_text := "DIMILIKI ✓" if owned else ("BELI %d P" % cost)
 		var btn_disabled := owned or (pearls < cost)
 
@@ -330,7 +455,10 @@ func _on_buy_weapon(w: Dictionary) -> void:
 		return
 	var wid: String = w["id"]
 	if GameState.buy_weapon(wid):
-		_set_feedback("Berhasil membeli %s! Atur di Profile & Inventory [TAB], atau upgrade di Upgrade Station." % String(w["name"]), Color(0.45, 1.0, 0.75, 1.0))
+		if WeaponCatalog.requires_ammo_purchase(wid):
+			_set_feedback("Berhasil membeli %s! Beli pelurunya dulu di tab AMUNISI (PELURU) sebelum masuk Stage." % String(w["name"]), Color(1.0, 0.88, 0.42, 1.0))
+		else:
+			_set_feedback("Berhasil membeli %s! Atur di Profile & Inventory [TAB], atau upgrade di Upgrade Station." % String(w["name"]), Color(0.45, 1.0, 0.75, 1.0))
 	else:
 		_set_feedback("Pearls tidak cukup untuk membeli %s!" % String(w["name"]), Color(1.0, 0.45, 0.45, 1.0))
 	_refresh_ui()

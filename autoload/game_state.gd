@@ -5,6 +5,7 @@ signal currency_changed(new_currency: int)
 signal upgrade_purchased(upgrade_id: String, new_level: int)
 signal shop_inventory_changed
 signal loadout_changed
+signal ammo_changed
 signal floor_unlocked(new_max_floor: int)
 signal difficulty_changed(new_difficulty: int)
 signal god_mode_changed(enabled: bool)
@@ -41,14 +42,8 @@ const DIFFICULTY_META: Dictionary = {
 # Kenaikan HP musuh & boss per lantai: Lantai 1 = 1.0x, Lantai 2 = 1.35x, Lantai 3 = 1.70x, dst.
 const FLOOR_HP_SCALE_PER_FLOOR: float = 0.35
 
-# Supply reward setiap menyelesaikan stage (tidak langsung penuh)
+# Supply pemulihan HP setiap menyelesaikan Stage 1 & 2 (peluru TIDAK di-reset / ditambah gratis)
 const STAGE_CLEAR_HEAL_HP: int = 2
-const STAGE_CLEAR_AMMO_SUPPLY: Dictionary = {
-	"abyss_vortex_smg": 60,
-	"barnacle_flak": 16,
-	"marlin_railgun": 10,
-	"thermal_torpedo": 2,
-}
 
 # Menyimpan HP player antar-stage
 var player_current_health: int = -1
@@ -78,7 +73,7 @@ var equipped_primary_weapon: String = "ink_carbine"
 var equipped_secondary_weapon: String = ""
 var active_weapon_slot: int = 0  # 0 = primary, 1 = secondary
 
-# Alat / gear permanen dari Battle Shop (0 = belum dibeli, 1..5 = level di Upgrade Station)
+# Alat / item pasif permanen dari Battle Shop (0 = belum dibeli, 1 = dimiliki; efek pasif tetap tanpa upgrade)
 var shop_gear: Dictionary = {
 	"ammo_belt": 0,
 	"quick_loader": 0,
@@ -88,20 +83,39 @@ var shop_gear: Dictionary = {
 	"abyssal_flippers": 0,
 	"cryo_core": 0,
 	"sonar_magnet": 0,
+	"bubble_shield": 0,
+	"anchor_boots": 0,
+	"hazmat_coating": 0,
+	"precision_lens": 0,
+	"harpoon_tips": 0,
+	"gyro_stabilizer": 0,
+	"vampiric_barnacle": 0,
+	"shockwave_fins": 0,
+	"adrenaline_ink": 0,
+	"scavenger_pack": 0,
 }
 # Gear yang sedang dipasang/aktif (maksimal 2 slot, diatur player di Profile & Inventory)
 const MAX_EQUIPPED_GEAR: int = 2
+const VAMPIRIC_KILLS_NEEDED: int = 25
 var equipped_gear: Array[String] = []
+var vampiric_kill_counter: int = 0
+
+# Statistik hasil run untuk Level Win Pop-Up (reset tiap mulai Level baru)
+var run_pearls_earned: int = 0
+var run_enemies_killed: int = 0
+var run_bosses_killed: int = 0
+var run_damage_taken: int = 0
 
 var _crosshair_texture: ImageTexture = null
 
 # Runtime combat state per senjata (persists across Q weapon swaps & stages within a level)
 var weapon_ammo: Dictionary = {}
 var weapon_reserve_ammo: Dictionary = {}
+var weapon_fire_cooldowns: Dictionary = {}
 var laser_heat: float = 0.0
 var laser_overheated: bool = false
 var laser_overheat_timer: float = 0.0
-var laser_overheat_duration: float = 12.0
+var laser_overheat_duration: float = 5.5
 var laser_is_charging: bool = false
 
 
@@ -113,6 +127,11 @@ func _ready() -> void:
 func _process(delta: float) -> void:
 	if get_tree() and get_tree().paused:
 		return
+	if not weapon_fire_cooldowns.is_empty():
+		for wid_key in weapon_fire_cooldowns.keys():
+			var rem := float(weapon_fire_cooldowns[wid_key])
+			if rem > 0.0:
+				weapon_fire_cooldowns[wid_key] = maxf(0.0, rem - delta)
 	if laser_overheated:
 		laser_overheat_timer = maxf(0.0, laser_overheat_timer - delta)
 		laser_heat = (laser_overheat_timer / maxf(0.1, laser_overheat_duration)) * 100.0
@@ -120,85 +139,63 @@ func _process(delta: float) -> void:
 			laser_overheated = false
 			laser_heat = 0.0
 	elif not laser_is_charging and laser_heat > 0.0:
-		var cool_rate := float(WeaponCatalog.get_weapon("biolume_laser").get("laser_cool_rate", 16.0)) * get_laser_cool_multiplier()
+		var cool_rate := float(WeaponCatalog.get_weapon("biolume_laser").get("laser_cool_rate", 20.0)) * get_laser_cool_multiplier()
 		laser_heat = maxf(0.0, laser_heat - cool_rate * delta)
 
 
-func reset_weapon_combat_state() -> void:
-	weapon_ammo.clear()
-	weapon_reserve_ammo.clear()
+func set_weapon_fire_cooldown(weapon_id: String, sec: float) -> void:
+	weapon_fire_cooldowns[weapon_id] = maxf(0.0, sec)
+
+
+func get_weapon_fire_cooldown(weapon_id: String) -> float:
+	return maxf(0.0, float(weapon_fire_cooldowns.get(weapon_id, 0.0)))
+
+
+func reset_laser_state() -> void:
 	laser_heat = 0.0
 	laser_overheated = false
 	laser_overheat_timer = 0.0
 	laser_is_charging = false
 
 
-func refill_all_weapons_ammo() -> void:
-	reset_weapon_combat_state()
-
-
-## Tambahkan supply ammo sebagian per jenis senjata saat selesai stage + auto-reload magasin
-func add_stage_clear_ammo_supply() -> Dictionary:
-	var gained_map: Dictionary = {}
-	laser_heat = 0.0
-	laser_overheated = false
-	laser_overheat_timer = 0.0
-	laser_is_charging = false
-
+## Reset status tempur sementara (laser overheat, kill counter, & isi mag Pistol ∞) TANPA mereset peluru senjata lain
+func reset_combat_transients() -> void:
+	reset_laser_state()
+	weapon_fire_cooldowns.clear()
+	vampiric_kill_counter = 0
 	for wid_key in owned_weapons.keys():
 		var wid := String(wid_key)
-		if not owns_weapon(wid):
-			continue
+		if owns_weapon(wid) and has_unlimited_reserve(wid):
+			var eff_mag := get_effective_mag_size(wid)
+			if eff_mag > 0:
+				weapon_ammo[wid] = eff_mag
+
+
+func reset_weapon_combat_state() -> void:
+	reset_combat_transients()
+
+
+func clamp_all_weapons_ammo_to_capacity() -> void:
+	for w in WeaponCatalog.WEAPONS:
+		var wid := String(w["id"])
 		var eff_mag := get_effective_mag_size(wid)
 		if eff_mag <= 0:
 			continue
 		if has_unlimited_reserve(wid):
-			weapon_ammo[wid] = eff_mag
-			gained_map[wid] = 0
+			var cur_pistol_mag := int(weapon_ammo.get(wid, eff_mag))
+			if not (is_instance_valid(StageManager) and StageManager.is_in_gameplay()):
+				weapon_ammo[wid] = eff_mag
+			else:
+				weapon_ammo[wid] = clampi(cur_pistol_mag, 0, eff_mag)
 			continue
 
 		var eff_max := get_effective_max_ammo(wid)
-		var cur_mag := get_weapon_ammo(wid)
-		var cur_res := get_weapon_reserve_ammo(wid)
-		var cur_total := cur_mag + cur_res
-		var bonus := int(STAGE_CLEAR_AMMO_SUPPLY.get(wid, 0))
-		var new_total := clampi(cur_total + bonus, 0, eff_max)
-		var actual_gained := maxi(0, new_total - cur_total)
-
-		var new_mag := mini(eff_mag, new_total)
-		var new_res := maxi(0, new_total - new_mag)
-		weapon_ammo[wid] = new_mag
-		weapon_reserve_ammo[wid] = new_res
-		gained_map[wid] = actual_gained
-
-	return gained_map
-
-
-## Auto-reload magasin dari cadangan ammo yang ada saat berpindah stage (tanpa isi penuh cadangan)
-func auto_reload_all_weapons_mag() -> void:
-	laser_heat = 0.0
-	laser_overheated = false
-	laser_overheat_timer = 0.0
-	laser_is_charging = false
-
-	for wid_key in owned_weapons.keys():
-		var wid := String(wid_key)
-		if not owns_weapon(wid):
-			continue
-		var eff_mag := get_effective_mag_size(wid)
-		if eff_mag <= 0:
-			continue
-		if not weapon_ammo.has(wid) and not weapon_reserve_ammo.has(wid):
-			continue
-		if has_unlimited_reserve(wid):
-			weapon_ammo[wid] = eff_mag
-			continue
-
-		var cur_mag := get_weapon_ammo(wid)
-		var cur_res := get_weapon_reserve_ammo(wid)
-		var total := cur_mag + cur_res
-		var new_mag := mini(eff_mag, total)
-		var new_res := maxi(0, total - new_mag)
+		var max_res := get_weapon_max_reserve(wid)
+		var cur_mag := maxi(0, int(weapon_ammo.get(wid, 0)))
+		var cur_res := maxi(0, int(weapon_reserve_ammo.get(wid, 0)))
+		var total := clampi(cur_mag + cur_res, 0, eff_max)
+		var new_mag := mini(cur_mag, mini(eff_mag, total))
+		var new_res := clampi(total - new_mag, 0, max_res)
 		weapon_ammo[wid] = new_mag
 		weapon_reserve_ammo[wid] = new_res
 
@@ -216,28 +213,30 @@ func has_unlimited_reserve(weapon_id: String) -> bool:
 	return int(w.get("max_ammo", -1)) < 0
 
 
-func get_effective_mag_size(weapon_id: String) -> int:
-	var w := WeaponCatalog.get_weapon(weapon_id)
-	var base_mag := int(w.get("mag_size", 0))
+func get_effective_mag_size(weapon_id: String, override_level: int = -1) -> int:
+	var lvl := maxi(1, override_level if override_level > 0 else get_weapon_level(weapon_id))
+	var eff := WeaponCatalog.get_weapon_effective_stats(weapon_id, lvl)
+	var base_mag := int(eff.get("mag_size", 0))
 	if base_mag <= 0:
 		return 0
 	return maxi(1, roundi(float(base_mag) * get_ammo_capacity_multiplier()))
 
 
-func get_effective_max_ammo(weapon_id: String) -> int:
-	var w := WeaponCatalog.get_weapon(weapon_id)
-	var base_max := int(w.get("max_ammo", -1))
+func get_effective_max_ammo(weapon_id: String, override_level: int = -1) -> int:
+	var lvl := maxi(1, override_level if override_level > 0 else get_weapon_level(weapon_id))
+	var eff := WeaponCatalog.get_weapon_effective_stats(weapon_id, lvl)
+	var base_max := int(eff.get("max_ammo", -1))
 	if base_max < 0:
 		return -1
-	var eff_mag := get_effective_mag_size(weapon_id)
+	var eff_mag := get_effective_mag_size(weapon_id, lvl)
 	return maxi(eff_mag, roundi(float(base_max) * get_ammo_capacity_multiplier()))
 
 
-func get_weapon_max_reserve(weapon_id: String) -> int:
-	var max_total := get_effective_max_ammo(weapon_id)
+func get_weapon_max_reserve(weapon_id: String, override_level: int = -1) -> int:
+	var max_total := get_effective_max_ammo(weapon_id, override_level)
 	if max_total < 0:
 		return -1
-	var mag := get_effective_mag_size(weapon_id)
+	var mag := get_effective_mag_size(weapon_id, override_level)
 	if mag <= 0:
 		return 0
 	return maxi(0, max_total - mag)
@@ -248,8 +247,8 @@ func get_weapon_ammo(weapon_id: String) -> int:
 	if mag <= 0:
 		return 0
 	if not weapon_ammo.has(weapon_id):
-		var max_total := get_effective_max_ammo(weapon_id)
-		weapon_ammo[weapon_id] = mag if max_total < 0 else mini(mag, maxi(0, max_total))
+		# Pistol (peluru ∞) mulai dengan magasin penuh; senjata lain wajib beli peluru dulu (mulai dari 0)
+		weapon_ammo[weapon_id] = mag if has_unlimited_reserve(weapon_id) else 0
 	return clampi(int(weapon_ammo[weapon_id]), 0, mag)
 
 
@@ -265,7 +264,8 @@ func get_weapon_reserve_ammo(weapon_id: String) -> int:
 	if max_res < 0:
 		return -1
 	if not weapon_reserve_ammo.has(weapon_id):
-		weapon_reserve_ammo[weapon_id] = max_res
+		# Senjata berpeluru terbatas mulai dengan 0 cadangan sampai dibeli di Battle Shop
+		weapon_reserve_ammo[weapon_id] = 0
 	return clampi(int(weapon_reserve_ammo[weapon_id]), 0, max_res)
 
 
@@ -276,13 +276,76 @@ func set_weapon_reserve_ammo(weapon_id: String, amount: int) -> void:
 	weapon_reserve_ammo[weapon_id] = clampi(amount, 0, max_res)
 
 
-func add_laser_heat(amount: float, overheat_duration: float = 12.0) -> bool:
+func get_weapon_total_ammo(weapon_id: String) -> int:
+	if has_unlimited_reserve(weapon_id):
+		return -1
+	var w := WeaponCatalog.get_weapon(weapon_id)
+	if bool(w.get("is_laser", false)):
+		return 0
+	return get_weapon_ammo(weapon_id) + get_weapon_reserve_ammo(weapon_id)
+
+
+func get_ammo_refill_cost(weapon_id: String) -> int:
+	if not owns_weapon(weapon_id) or not WeaponCatalog.requires_ammo_purchase(weapon_id):
+		return 0
+	var w := WeaponCatalog.get_weapon(weapon_id)
+	var pack_amount := int(w.get("ammo_pack_amount", 0))
+	var pack_cost := int(w.get("ammo_pack_cost", 0))
+	if pack_amount <= 0 or pack_cost <= 0:
+		return 0
+	var max_cap := get_effective_max_ammo(weapon_id)
+	var current_total := get_weapon_total_ammo(weapon_id)
+	var room_left := max_cap - current_total
+	if room_left <= 0:
+		return 0
+	var actual_gain := mini(pack_amount, room_left)
+	if actual_gain >= pack_amount:
+		return pack_cost
+	return maxi(1, ceili(float(pack_cost) * float(actual_gain) / float(pack_amount)))
+
+
+func buy_weapon_ammo(weapon_id: String) -> int:
+	if not owns_weapon(weapon_id) or not WeaponCatalog.requires_ammo_purchase(weapon_id):
+		return 0
+	var w := WeaponCatalog.get_weapon(weapon_id)
+	var pack_amount := int(w.get("ammo_pack_amount", 0))
+	var cost := get_ammo_refill_cost(weapon_id)
+	if pack_amount <= 0 or cost <= 0:
+		return 0
+
+	var eff_mag := get_effective_mag_size(weapon_id)
+	var eff_max := get_effective_max_ammo(weapon_id)
+	var max_res := get_weapon_max_reserve(weapon_id)
+	var cur_total := get_weapon_total_ammo(weapon_id)
+	if eff_max <= 0 or cur_total >= eff_max:
+		return 0
+	if not spend_currency(cost):
+		return 0
+
+	var new_total := mini(eff_max, cur_total + pack_amount)
+	var added := maxi(0, new_total - cur_total)
+	# Isi magasin terlebih dahulu agar langsung siap tembak saat masuk stage, sisanya masuk cadangan
+	var new_mag := mini(eff_mag, new_total)
+	var new_res := clampi(new_total - new_mag, 0, max_res)
+	weapon_ammo[weapon_id] = new_mag
+	weapon_reserve_ammo[weapon_id] = new_res
+
+	ammo_changed.emit()
+	shop_inventory_changed.emit()
+	if is_instance_valid(SfxManager):
+		SfxManager.play("supply_refill", -9.0, 0.98, 1.05)
+	if is_instance_valid(SaveManager):
+		SaveManager.save_game()
+	return added
+
+
+func add_laser_heat(amount: float, overheat_duration: float = 5.5) -> bool:
 	if laser_overheated or amount <= 0.0:
 		return laser_overheated
 	laser_heat = minf(100.0, laser_heat + amount)
 	if laser_heat >= 100.0:
 		laser_overheated = true
-		laser_overheat_duration = maxf(4.0, overheat_duration * get_reload_time_multiplier())
+		laser_overheat_duration = maxf(4.0, overheat_duration * get_laser_overheat_multiplier())
 		laser_overheat_timer = laser_overheat_duration
 		laser_is_charging = false
 		if is_instance_valid(SfxManager):
@@ -371,10 +434,19 @@ func toggle_god_mode() -> void:
 # ECONOMY
 # ============================================================
 
+func reset_run_stats() -> void:
+	run_pearls_earned = 0
+	run_enemies_killed = 0
+	run_bosses_killed = 0
+	run_damage_taken = 0
+
+
 func add_currency(amount: int) -> void:
 	if amount <= 0:
 		return
 	currency += amount
+	if is_instance_valid(StageManager) and StageManager.is_in_gameplay():
+		run_pearls_earned += amount
 	currency_changed.emit(currency)
 	if is_instance_valid(SaveManager):
 		SaveManager.save_game()
@@ -410,6 +482,15 @@ func buy_weapon(weapon_id: String) -> bool:
 	if not spend_currency(cost):
 		return false
 	owned_weapons[weapon_id] = 1
+	if WeaponCatalog.requires_ammo_purchase(weapon_id):
+		var max_total := get_effective_max_ammo(weapon_id)
+		var eff_mag := get_effective_mag_size(weapon_id)
+		var starter_total := maxi(0, roundi(float(max_total) * 0.5))
+		var mag_fill := mini(eff_mag, starter_total)
+		var res_fill := clampi(starter_total - mag_fill, 0, get_weapon_max_reserve(weapon_id))
+		weapon_ammo[weapon_id] = mag_fill
+		weapon_reserve_ammo[weapon_id] = res_fill
+		ammo_changed.emit()
 	# Jika slot sekunder masih kosong, otomatis pasang di slot sekunder agar mudah dipakai
 	if equipped_secondary_weapon.is_empty() and equipped_primary_weapon != weapon_id:
 		equipped_secondary_weapon = weapon_id
@@ -430,7 +511,9 @@ func upgrade_weapon(weapon_id: String) -> bool:
 	if not spend_currency(cost):
 		return false
 	owned_weapons[weapon_id] = lvl + 1
+	clamp_all_weapons_ammo_to_capacity()
 	upgrade_purchased.emit("weapon:" + weapon_id, lvl + 1)
+	ammo_changed.emit()
 	shop_inventory_changed.emit()
 	loadout_changed.emit()
 	if is_instance_valid(SfxManager):
@@ -522,23 +605,15 @@ func purchase_upgrade(upgrade_id: String, cost: int, max_level: int = 5) -> bool
 
 
 # ============================================================
-# BATTLE GEAR (BUY ONCE IN SHOP -> UPGRADE IN UPGRADE STATION -> EQUIP IN PROFILE)
+# BATTLE GEAR (PASSIVE ITEMS: BUY ONCE IN SHOP -> EQUIP IN PROFILE)
 # ============================================================
 
-func get_gear_level(gear_id: String) -> int:
-	return int(shop_gear.get(gear_id, 0))
-
-
 func owns_gear(gear_id: String) -> bool:
-	return get_gear_level(gear_id) >= 1
+	return int(shop_gear.get(gear_id, 0)) >= 1
 
 
 func is_gear_equipped(gear_id: String) -> bool:
 	return owns_gear(gear_id) and equipped_gear.has(gear_id)
-
-
-func get_active_gear_level(gear_id: String) -> int:
-	return get_gear_level(gear_id) if is_gear_equipped(gear_id) else 0
 
 
 func can_equip_more_gear() -> bool:
@@ -553,32 +628,12 @@ func buy_gear(gear_id: String, cost: int, _max_level: int = 1) -> bool:
 	shop_gear[gear_id] = 1
 	if not equipped_gear.has(gear_id) and equipped_gear.size() < MAX_EQUIPPED_GEAR:
 		equipped_gear.append(gear_id)
-	if not (is_instance_valid(StageManager) and StageManager.is_in_gameplay()):
-		reset_weapon_combat_state()
+	clamp_all_weapons_ammo_to_capacity()
+	ammo_changed.emit()
 	shop_inventory_changed.emit()
 	loadout_changed.emit()
 	if is_instance_valid(SfxManager):
 		SfxManager.play("ui_buy", -10.0, 0.96, 1.04)
-	if is_instance_valid(SaveManager):
-		SaveManager.save_game()
-	return true
-
-
-func upgrade_gear(gear_id: String) -> bool:
-	var lvl := get_gear_level(gear_id)
-	if lvl < 1 or lvl >= WeaponCatalog.GEAR_MAX_LEVEL:
-		return false
-	var cost := WeaponCatalog.get_gear_upgrade_cost(gear_id, lvl)
-	if not spend_currency(cost):
-		return false
-	shop_gear[gear_id] = lvl + 1
-	if not (is_instance_valid(StageManager) and StageManager.is_in_gameplay()):
-		reset_weapon_combat_state()
-	upgrade_purchased.emit("gear:" + gear_id, lvl + 1)
-	shop_inventory_changed.emit()
-	loadout_changed.emit()
-	if is_instance_valid(SfxManager):
-		SfxManager.play("ui_buy", -10.0, 1.02, 1.10)
 	if is_instance_valid(SaveManager):
 		SaveManager.save_game()
 	return true
@@ -593,8 +648,8 @@ func toggle_gear_equipped(gear_id: String) -> bool:
 		if equipped_gear.size() >= MAX_EQUIPPED_GEAR:
 			return false
 		equipped_gear.append(gear_id)
-	if not (is_instance_valid(StageManager) and StageManager.is_in_gameplay()):
-		reset_weapon_combat_state()
+	clamp_all_weapons_ammo_to_capacity()
+	ammo_changed.emit()
 	loadout_changed.emit()
 	shop_inventory_changed.emit()
 	if is_instance_valid(SaveManager):
@@ -607,13 +662,20 @@ func toggle_gear_equipped(gear_id: String) -> bool:
 # ============================================================
 
 func get_max_health_bonus() -> int:
-	return get_upgrade_level("max_health") + get_active_gear_level("dive_suit")
+	return get_upgrade_level("max_health") + (1 if is_gear_equipped("dive_suit") else 0)
+
+
+func is_player_critical_hp() -> bool:
+	if player_current_health <= 0:
+		return false
+	var eff_max_hp := maxi(1, 5 + get_max_health_bonus())
+	return player_current_health <= 1 or (float(player_current_health) / float(eff_max_hp)) <= 0.30
 
 
 func get_dash_cooldown_multiplier() -> float:
 	var upg_lvl := get_upgrade_level("dash_cooldown")
-	var cryo_lvl := get_active_gear_level("cryo_core")
-	return maxf(0.35, 1.0 - (upg_lvl * 0.12) - (cryo_lvl * 0.10))
+	var swift_bonus := 0.08 if is_gear_equipped("cryo_core") else 0.0
+	return maxf(0.35, 1.0 - (upg_lvl * 0.12) - swift_bonus)
 
 
 func get_fire_rate_multiplier() -> float:
@@ -622,27 +684,41 @@ func get_fire_rate_multiplier() -> float:
 
 
 func get_ammo_capacity_multiplier() -> float:
-	return 1.0 + float(get_active_gear_level("ammo_belt")) * 0.20
+	return 1.0 + (0.12 if is_gear_equipped("ammo_belt") else 0.0)
 
 
 func get_reload_time_multiplier() -> float:
-	return maxf(0.30, 1.0 - float(get_active_gear_level("quick_loader")) * 0.14)
+	return 0.90 if is_gear_equipped("quick_loader") else 1.0
+
+
+func get_laser_overheat_multiplier() -> float:
+	return 0.90 if is_gear_equipped("quick_loader") else 1.0
 
 
 func get_vision_radius_bonus() -> float:
-	return float(get_active_gear_level("deep_lantern")) * 55.0
+	return 45.0 if is_gear_equipped("deep_lantern") else 0.0
 
 
 func get_laser_cool_multiplier() -> float:
-	return 1.0 + float(get_active_gear_level("cryo_core")) * 0.18
+	return 1.0 + (0.12 if is_gear_equipped("cryo_core") else 0.0)
 
 
 func get_move_speed_bonus() -> float:
-	return float(get_upgrade_level("move_speed")) * 20.0 + float(get_active_gear_level("abyssal_flippers")) * 22.0
+	var bonus := float(get_upgrade_level("move_speed")) * 20.0
+	if is_gear_equipped("abyssal_flippers"):
+		bonus += 15.0
+	if is_gear_equipped("adrenaline_ink") and is_player_critical_hp():
+		bonus += 15.0
+	return bonus
 
 
 func get_attack_damage_multiplier() -> float:
-	return 1.0 + float(get_upgrade_level("attack_damage")) * 0.12 + float(get_active_gear_level("abyssal_amp")) * 0.12
+	var mult := 1.0 + float(get_upgrade_level("attack_damage")) * 0.12
+	if is_gear_equipped("abyssal_amp"):
+		mult += 0.06
+	if is_gear_equipped("adrenaline_ink") and is_player_critical_hp():
+		mult += 0.08
+	return mult
 
 
 func apply_damage_upgrade(base_damage: int) -> int:
@@ -654,15 +730,72 @@ func get_attack_damage_bonus() -> int:
 
 
 func get_bullet_speed_bonus() -> float:
-	return float(get_upgrade_level("bullet_speed")) * 120.0
+	return float(get_upgrade_level("bullet_speed")) * 120.0 + (40.0 if is_gear_equipped("harpoon_tips") else 0.0)
 
 
 func get_pearl_bonus_multiplier() -> float:
-	return 1.0 + float(get_upgrade_level("pearl_greed")) * 0.20 + float(get_active_gear_level("sonar_magnet")) * 0.20
+	return 1.0 + float(get_upgrade_level("pearl_greed")) * 0.20 + (0.12 if is_gear_equipped("sonar_magnet") else 0.0)
 
 
 func get_hit_immunity_bonus() -> float:
-	return float(get_active_gear_level("dive_suit")) * 0.25
+	return 0.12 if is_gear_equipped("dive_suit") else 0.0
+
+
+func get_whirlpool_pull_multiplier() -> float:
+	return 0.75 if is_gear_equipped("anchor_boots") else 1.0
+
+
+func get_backpedal_speed_bonus() -> float:
+	return 0.08 if is_gear_equipped("anchor_boots") else 0.0
+
+
+func get_hazard_tick_interval_multiplier() -> float:
+	return 1.25 if is_gear_equipped("hazmat_coating") else 1.0
+
+
+func roll_crit_damage(base_damage: int) -> Dictionary:
+	if is_gear_equipped("precision_lens") and randf() < 0.18:
+		return {
+			"damage": maxi(base_damage + 1, roundi(float(base_damage) * 1.45)),
+			"is_crit": true,
+		}
+	return {
+		"damage": base_damage,
+		"is_crit": false,
+	}
+
+
+func get_bonus_pierce() -> int:
+	return 1 if is_gear_equipped("harpoon_tips") else 0
+
+
+func get_spread_multiplier() -> float:
+	return 0.85 if is_gear_equipped("gyro_stabilizer") else 1.0
+
+
+func get_laser_charge_move_bonus() -> float:
+	return 0.06 if is_gear_equipped("gyro_stabilizer") else 0.0
+
+
+func get_stage_clear_heal_bonus() -> int:
+	return 1 if is_gear_equipped("scavenger_pack") else 0
+
+
+func on_enemy_killed() -> void:
+	run_enemies_killed += 1
+	if not is_gear_equipped("vampiric_barnacle"):
+		return
+	vampiric_kill_counter += 1
+	if vampiric_kill_counter < VAMPIRIC_KILLS_NEEDED:
+		return
+	vampiric_kill_counter = 0
+	if get_tree() == null:
+		return
+	var p := get_tree().get_first_node_in_group("player")
+	if p and is_instance_valid(p) and p.has_method("heal"):
+		var healed: int = p.heal(1)
+		if healed > 0 and p is Node2D:
+			DamageNumber.spawn_heal(p as Node2D, healed)
 
 
 # ============================================================
@@ -792,9 +925,25 @@ func reset_state(save_after: bool = true) -> void:
 		"abyssal_flippers": 0,
 		"cryo_core": 0,
 		"sonar_magnet": 0,
+		"bubble_shield": 0,
+		"anchor_boots": 0,
+		"hazmat_coating": 0,
+		"precision_lens": 0,
+		"harpoon_tips": 0,
+		"gyro_stabilizer": 0,
+		"vampiric_barnacle": 0,
+		"shockwave_fins": 0,
+		"adrenaline_ink": 0,
+		"scavenger_pack": 0,
 	}
 	equipped_gear = []
-	reset_weapon_combat_state()
+	vampiric_kill_counter = 0
+	weapon_ammo.clear()
+	weapon_reserve_ammo.clear()
+	weapon_fire_cooldowns.clear()
+	reset_run_stats()
+	reset_combat_transients()
+	ammo_changed.emit()
 	currency_changed.emit(currency)
 	shop_inventory_changed.emit()
 	loadout_changed.emit()
