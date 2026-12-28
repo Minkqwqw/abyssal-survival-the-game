@@ -370,11 +370,11 @@ func _spawn_npcs() -> void:
 		add_child(s)
 		_finn_rubble_nodes.append(s)
 
-	# Bubble teriakan minta tolong Finn
+	# Bubble teriakan minta tolong dari balik reruntuhan (PRO_FINN_01)
 	_finn_help_label = Label.new()
-	_finn_help_label.text = "Tolong...!! Aku terjebak!"
-	_finn_help_label.position = FINN_POS + Vector2(-140.0, -108.0)
-	_finn_help_label.size = Vector2(280.0, 34.0)
+	_finn_help_label.text = "Tolong! Ada yang bisa membantuku?"
+	_finn_help_label.position = FINN_POS + Vector2(-180.0, -108.0)
+	_finn_help_label.size = Vector2(360.0, 34.0)
 	_finn_help_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_finn_help_label.add_theme_font_size_override("font_size", 18)
 	_finn_help_label.add_theme_color_override("font_color", Color(1.0, 0.86, 0.42, 1.0))
@@ -398,7 +398,7 @@ func _spawn_npcs() -> void:
 	add_child(finn_area)
 
 	_finn_prompt_label = Label.new()
-	_finn_prompt_label.text = "[E] Angkat Reruntuhan & Tolong Finn!"
+	_finn_prompt_label.text = "[E] Angkat Reruntuhan & Tolong!"
 	_finn_prompt_label.position = FINN_POS + Vector2(-210.0, 68.0)
 	_finn_prompt_label.size = Vector2(420.0, 34.0)
 	_finn_prompt_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -632,7 +632,7 @@ func _on_tutorial_crab_defeated(crab: Node) -> void:
 		if _hud and _hud.has_method("set_enemy_counter"):
 			_hud.set_enemy_counter(0, _total_crabs, false)
 		if _hud and _hud.has_method("set_objective"):
-			_hud.set_objective("Semua kepiting kalah! Maju ke kanan & tolong Finn yang tertimbun [E]!", "selected")
+			_hud.set_objective("Semua kepiting kalah! Maju ke kanan — ada suara minta tolong dari balik reruntuhan [E]!", "selected")
 
 
 func _refresh_crab_counter() -> void:
@@ -663,6 +663,17 @@ func _start_step_9a_rescue_finn_qte() -> void:
 		_player.can_shoot = false
 		_player.can_dash = false
 
+	# Putar dialog singkat PRO_FINN_01..02 tepat sebelum QTE angkat reruntuhan
+	var pre_lines: Array[Dictionary] = LoreDatabase.get_event_dialogue("prolog_finn_pre") if is_instance_valid(LoreDatabase) else []
+	if not pre_lines.is_empty() and _dialogue:
+		if not _dialogue.dialogue_finished.is_connected(_begin_finn_rescue_qte_mash):
+			_dialogue.dialogue_finished.connect(_begin_finn_rescue_qte_mash, CONNECT_ONE_SHOT)
+		_dialogue.start_dialogue(pre_lines)
+	else:
+		_begin_finn_rescue_qte_mash()
+
+
+func _begin_finn_rescue_qte_mash() -> void:
 	if not _qte.mash_tick.is_connected(_on_finn_rescue_tick):
 		_qte.mash_tick.connect(_on_finn_rescue_tick)
 	if not _qte.qte_completed.is_connected(_on_finn_rescue_completed):
@@ -671,7 +682,7 @@ func _start_step_9a_rescue_finn_qte() -> void:
 	_qte.start_qte(
 		"interact",
 		"E",
-		"SELAMATKAN FINN!",
+		"ANGKAT RERUNTUHAN!",
 		"Tekan [E] berkali-kali untuk mengangkat reruntuhan!",
 		Color(1.0, 0.78, 0.34, 1.0),
 		14.0,
@@ -725,30 +736,18 @@ func _on_finn_rescue_completed() -> void:
 func _start_step_9b_dialogue_finn() -> void:
 	_phase = Phase.STEP_9B_DIALOGUE_FINN
 	if _hud and _hud.has_method("set_objective"):
-		_hud.set_objective("Berbicara dengan Finn...", "selected")
+		_hud.set_objective("Berbicara dengan penyintas...", "selected")
 
-	var lines: Array[Dictionary] = [
-		{
-			"speaker": "Finn",
-			"portrait": "finn_relieved",
-			"text": "Huff... terima kasih banyak! Aku kira aku bakal tertimbun di sini selamanya! Namaku Finn — aku penyintas dari terumbu karang yang ikut terjebak di lab ini.",
-		},
-		{
-			"speaker": "Finn",
-			"portrait": "finn_surprised",
-			"text": "Ledakan laboratorium tadi bikin semua sektor hancur dan makhluk-makhluk eksperimen berubah jadi monster agresif... untung kamu berhasil mengalahkan kepiting-kepiting itu!",
-		},
-		{
-			"speaker": "Opus",
-			"portrait": "opus",
-			"text": "Namaku Opus. Aku dan saudaraku, Octa, diculik ke fasilitas ini. Saat lab meledak kami terpisah — penjahat itu membawa Octa ke fasilitas rahasia di bawah tanah. Aku harus menemukannya!",
-		},
-		{
-			"speaker": "Finn",
-			"portrait": "finn_cheerful",
-			"text": "Octa?! Kalau begitu ayo ikut aku ke Zona Aman (Lobby) dulu! Di sana ada Lift menuju Sektor 1 — kita bisa lihat kondisi fasilitas bawah dari sana!",
-		},
-	]
+	# Muat seluruh dialog verbatim PROLOG_FINN (PRO_FINN_03..21) + LOBBY_INTRO (LOB_INT_01..04) dari JSON
+	var lines: Array[Dictionary] = []
+	if is_instance_valid(LoreDatabase):
+		lines.append_array(LoreDatabase.get_event_dialogue("prolog_finn_rescue"))
+		lines.append_array(LoreDatabase.get_event_dialogue("lobby_intro"))
+
+	if lines.is_empty():
+		_on_finn_dialogue_finished()
+		return
+
 	if not _dialogue.dialogue_finished.is_connected(_on_finn_dialogue_finished):
 		_dialogue.dialogue_finished.connect(_on_finn_dialogue_finished, CONNECT_ONE_SHOT)
 	_dialogue.start_dialogue(lines)
@@ -757,7 +756,7 @@ func _start_step_9b_dialogue_finn() -> void:
 func _on_finn_dialogue_finished() -> void:
 	_phase = Phase.STEP_10_DONE
 	if _hud and _hud.has_method("set_objective"):
-		_hud.set_objective("Finn mengantarmu menuju Lobby Utama (Zona Aman)...", "selected")
+		_hud.set_objective("Finn mengantarmu menuju Ruang Utama...", "selected")
 
 	# Finn berenang mendahului ke arah Lobby (animasi walk_right 4-way!)
 	if _finn and _finn.has_method("swim_to"):

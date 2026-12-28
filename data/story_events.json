@@ -1,5 +1,178 @@
 {
   "events": {
+    "prolog_finn_pre": {
+      "id": "prolog_finn_pre",
+      "scene_id": "PROLOG_FINN",
+      "title": "Suara Minta Tolong dari Reruntuhan",
+      "dialogue": [
+        {
+          "line_id": "PRO_FINN_01",
+          "speaker": "Finn",
+          "portrait": "finn_surprised",
+          "text": "Tolong! Ada yang bisa membantuku?"
+        },
+        {
+          "line_id": "PRO_FINN_02",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Tunggu sebentar. Aku akan mengeluarkanmu."
+        }
+      ]
+    },
+    "prolog_finn_rescue": {
+      "id": "prolog_finn_rescue",
+      "scene_id": "PROLOG_FINN",
+      "title": "Dialog Penyelamatan Finn",
+      "dialogue": [
+        {
+          "line_id": "PRO_FINN_03",
+          "speaker": "Finn",
+          "portrait": "finn_relieved",
+          "text": "Terima kasih! Aku kira tidak ada yang akan menemukanku."
+        },
+        {
+          "line_id": "PRO_FINN_04",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Kau terluka?"
+        },
+        {
+          "line_id": "PRO_FINN_05",
+          "speaker": "Finn",
+          "portrait": "finn_normal",
+          "text": "Tidak terlalu. Untung saja kau datang tepat waktu."
+        },
+        {
+          "line_id": "PRO_FINN_06",
+          "speaker": "Finn",
+          "portrait": "finn_cheerful",
+          "text": "Oh iya, namaku Finn. Siapa namamu?"
+        },
+        {
+          "line_id": "PRO_FINN_07",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Aku Opus."
+        },
+        {
+          "line_id": "PRO_FINN_08",
+          "speaker": "Finn",
+          "portrait": "finn_normal",
+          "text": "Senang bertemu denganmu, Opus. Walaupun keadaannya sedang tidak begitu baik."
+        },
+        {
+          "line_id": "PRO_FINN_09",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Apa yang terjadi di tempat ini?"
+        },
+        {
+          "line_id": "PRO_FINN_10",
+          "speaker": "Finn",
+          "portrait": "finn_surprised",
+          "text": "Semuanya berubah setelah ledakan besar itu. Banyak makhluk laut terluka, dan beberapa berubah menjadi monster."
+        },
+        {
+          "line_id": "PRO_FINN_11",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Monster?"
+        },
+        {
+          "line_id": "PRO_FINN_12",
+          "speaker": "Finn",
+          "portrait": "finn_surprised",
+          "text": "Iya. Ada satu monster besar berada di laboratorium itu."
+        },
+        {
+          "line_id": "PRO_FINN_13",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Aku harus masuk."
+        },
+        {
+          "line_id": "PRO_FINN_14",
+          "speaker": "Finn",
+          "portrait": "finn_surprised",
+          "text": "Apa? Kenapa kau ingin pergi ke sana?"
+        },
+        {
+          "line_id": "PRO_FINN_15",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Aku sedang mencari adikku, dia ditangkap."
+        },
+        {
+          "line_id": "PRO_FINN_16",
+          "speaker": "Finn",
+          "portrait": "finn_surprised",
+          "text": "Adikmu ditangkap?"
+        },
+        {
+          "line_id": "PRO_FINN_17",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Iya. Namanya Octa. Kami sempat melarikan diri bersama, tetapi akhirnya terpisah."
+        },
+        {
+          "line_id": "PRO_FINN_18",
+          "speaker": "Finn",
+          "portrait": "finn_normal",
+          "text": "Apa yang terjadi padanya?"
+        },
+        {
+          "line_id": "PRO_FINN_19",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Dia tertangkap lagi."
+        },
+        {
+          "line_id": "PRO_FINN_20",
+          "speaker": "Finn",
+          "portrait": "finn_surprised",
+          "text": "Jadi kau ingin kembali ke sana untuk menyelamatkannya?"
+        },
+        {
+          "line_id": "PRO_FINN_21",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Iya. Aku tidak bisa meninggalkannya."
+        }
+      ]
+    },
+    "lobby_intro": {
+      "id": "lobby_intro",
+      "scene_id": "LOBBY_INTRO",
+      "title": "Transisi ke Ruang Utama",
+      "dialogue": [
+        {
+          "line_id": "LOB_INT_01",
+          "is_draft": true,
+          "speaker": "Finn",
+          "portrait": "finn_normal",
+          "text": "Kalau begitu, ikut aku dulu ke ruang utama di depan. Tempat itu masih cukup aman untuk bersiap."
+        },
+        {
+          "line_id": "LOB_INT_02",
+          "is_draft": true,
+          "speaker": "Finn",
+          "portrait": "finn_normal",
+          "text": "Di sana ada lift yang masih berfungsi. Jalur itu langsung turun ke lantai laboratorium tempat monster itu berkeliaran."
+        },
+        {
+          "line_id": "LOB_INT_03",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Terima kasih, Finn."
+        },
+        {
+          "line_id": "LOB_INT_04",
+          "speaker": "Finn",
+          "portrait": "finn_cheerful",
+          "text": "Kalau begitu, berhati-hatilah, Opus."
+        }
+      ]
+    },
     "s1_first_win": {
       "id": "s1_first_win",
       "scene_id": "S1_FIRST_WIN",

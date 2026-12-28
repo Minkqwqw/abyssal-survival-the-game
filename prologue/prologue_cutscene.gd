@@ -508,7 +508,7 @@ func _render_scene_visual(data: Dictionary) -> void:
 			villain_cloak.polygon = PackedVector2Array([Vector2(900, 250), Vector2(1020, 250), Vector2(1090, 660), Vector2(830, 660)])
 			villain_cloak.color = Color(0.07, 0.05, 0.12, 0.96)
 			_procedural_layer.add_child(villain_cloak)
-			# Visor merah menyala penjahat (Dr. Nereus)
+			# Visor merah menyala sosok misterius ([REDACTED])
 			var visor := ColorRect.new()
 			visor.position = Vector2(930, 290)
 			visor.size = Vector2(60, 14)
