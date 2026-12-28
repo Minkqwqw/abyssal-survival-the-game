@@ -85,11 +85,16 @@ var _player_inside: bool = false
 var _player_near_door: bool = false
 var _door_anim_open: bool = false
 var _door_open_progress: float = 0.0
+var _cutscene_door_override: bool = false
 var _triggered: bool = false
 var _door_tween: Tween = null
 var _pulse_time: float = 0.0
 var _prompt_base_y: float = 72.0
 var _door_light: PointLight2D = null
+var _door_light_tween: Tween = null
+var _light_base_energy: float = 0.55
+var _light_base_scale: float = 1.6
+var _light_base_color: Color = Color(0.95, 0.28, 0.36, 1.0)
 
 
 func _ready() -> void:
@@ -152,11 +157,39 @@ func _ensure_level3_light() -> void:
 	_door_light = PointLight2D.new()
 	_door_light.name = "DoorBeaconLight"
 	_door_light.texture = tex
-	_door_light.scale = Vector2(2.0, 2.0)
-	_door_light.energy = 0.75
-	_door_light.color = Color(0.95, 0.28, 0.36, 1.0)
+	_light_base_scale = 1.6
+	_light_base_energy = 0.55
+	_light_base_color = Color(0.95, 0.28, 0.36, 1.0)
+	_door_light.scale = Vector2(_light_base_scale, _light_base_scale)
+	_door_light.energy = _light_base_energy
+	_door_light.color = _light_base_color
 	_door_light.position = Vector2(0.0, 18.0)
 	add_child(_door_light)
+
+	# Pastikan label pintu tetap terbaca jelas di kegelapan Lantai 3
+	var unshaded := CanvasItemMaterial.new()
+	unshaded.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	for lbl in [title_label, status_label, prompt_label]:
+		if lbl:
+			lbl.material = unshaded
+
+
+func _transition_door_light(unlocked: bool, near_open: bool, duration: float = 1.6) -> void:
+	if _door_light == null or not is_instance_valid(_door_light):
+		return
+	if _door_light_tween and _door_light_tween.is_running():
+		_door_light_tween.kill()
+
+	var accent: Color = _theme.get("accent", Color(0.76, 0.46, 1.0, 1.0))
+	var target_col := accent.lightened(0.14) if unlocked else Color(0.95, 0.26, 0.34, 1.0)
+	var target_energy := (1.75 if near_open else 1.48) if unlocked else 0.55
+	var target_scale := (4.1 if near_open else 3.4) if unlocked else 1.6
+
+	_door_light_tween = create_tween()
+	_door_light_tween.set_parallel(true)
+	_door_light_tween.tween_property(self, "_light_base_color", target_col, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	_door_light_tween.tween_property(self, "_light_base_energy", target_energy, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	_door_light_tween.tween_property(self, "_light_base_scale", target_scale, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
 
 
 func _sync_layout() -> void:
@@ -202,21 +235,21 @@ func _physics_process(delta: float) -> void:
 	var unlocked := is_portal_active()
 
 	if _door_light and is_instance_valid(_door_light):
-		var accent: Color = _theme.get("accent", Color(0.76, 0.46, 1.0, 1.0))
-		if unlocked:
-			_door_light.color = accent
-			_door_light.energy = (1.15 if _door_anim_open else 0.85) + 0.14 * sin(_pulse_time * 4.0)
-			var sc := 2.6 if _door_anim_open else 2.1
-			_door_light.scale = Vector2(sc, sc)
-		else:
-			_door_light.color = Color(0.95, 0.26, 0.34, 1.0)
-			_door_light.energy = 0.55 + 0.08 * sin(_pulse_time * 2.4)
-			_door_light.scale = Vector2(1.6, 1.6)
+		var breath_amp := 0.14 if unlocked else 0.06
+		var breath_spd := 3.2 if unlocked else 2.2
+		_door_light.color = _light_base_color
+		_door_light.energy = _light_base_energy + breath_amp * sin(_pulse_time * breath_spd)
+		var sc := _light_base_scale + (0.14 if unlocked else 0.04) * sin(_pulse_time * breath_spd)
+		_door_light.scale = Vector2(sc, sc)
 
 	if prompt_label and prompt_label.visible:
 		var bob := sin(_pulse_time * 5.0) * 3.0
 		prompt_label.offset_top = _prompt_base_y + bob
 		prompt_label.offset_bottom = _prompt_base_y + 34.0 + bob
+
+	if _cutscene_door_override:
+		queue_redraw()
+		return
 
 	if not unlocked:
 		if _door_anim_open or _player_near_door:
@@ -236,11 +269,13 @@ func _physics_process(delta: float) -> void:
 		if not _player_near_door and dist_px <= open_px:
 			_player_near_door = true
 			_animate_door(true)
+			_transition_door_light(true, true, 0.75)
 			door_proximity_changed.emit(true)
 			_update_visuals()
 		elif _player_near_door and dist_px > close_px:
 			_player_near_door = false
 			_animate_door(false)
+			_transition_door_light(true, false, 0.85)
 			door_proximity_changed.emit(false)
 			_update_visuals()
 
@@ -261,6 +296,7 @@ func set_exit_unlocked(unlocked: bool) -> void:
 	if not unlocked:
 		_player_near_door = false
 		_animate_door(false)
+		_transition_door_light(false, false, 0.6)
 	elif changed:
 		var player := get_tree().get_first_node_in_group("player") as Node2D
 		if player and is_instance_valid(player):
@@ -271,6 +307,7 @@ func set_exit_unlocked(unlocked: bool) -> void:
 				_animate_door(true)
 			else:
 				_animate_door(false)
+		_transition_door_light(true, _player_near_door, 1.8)
 	_update_visuals()
 	queue_redraw()
 
@@ -288,6 +325,17 @@ func _is_final_stage_exit() -> bool:
 		and target_stage_id >= StageManager.TOTAL_STAGES
 		and StageManager.current_level_id >= StageManager.TOTAL_LEVELS
 	)
+
+
+func set_cutscene_door_open(open_state: bool) -> void:
+	_cutscene_door_override = open_state
+	_door_anim_open = open_state
+	if _door_tween and _door_tween.is_running():
+		_door_tween.kill()
+	var target_open := 1.0 if open_state else 0.0
+	_door_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_door_tween.tween_property(self, "_door_open_progress", target_open, door_open_duration)
+	queue_redraw()
 
 
 func _animate_door(open_state: bool) -> void:
@@ -322,7 +370,7 @@ func _update_visuals() -> void:
 					if target_stage_id < StageManager.TOTAL_STAGES:
 						status_label.text = "TERBUKA"
 					elif _is_final_stage_exit():
-						status_label.text = "GERBANG AKHIR"
+						status_label.text = "RUANG EPILOG"
 					else:
 						status_label.text = "KE LOBBY"
 					status_label.modulate = accent.lightened(0.35)
@@ -355,7 +403,7 @@ func _update_prompt() -> void:
 		if target_stage_id < StageManager.TOTAL_STAGES:
 			prompt_label.text = "[E] Lanjut ke Stage Berikutnya"
 		elif _is_final_stage_exit():
-			prompt_label.text = "[E] Selesaikan Ekspedisi (Ending)"
+			prompt_label.text = "[E] Masuk ke Ruang Epilog"
 		else:
 			prompt_label.text = "[E] Kembali ke Lobby"
 		prompt_label.modulate = Color(1.0, 1.0, 1.0)

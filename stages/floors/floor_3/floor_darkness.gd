@@ -11,6 +11,9 @@ extends Node2D
 static var active_instance: FloorDarkness = null
 
 @export var ambient_darkness: Color = Color(0.04, 0.05, 0.09, 1.0)
+@export var boss_defeat_ambient: Color = Color(0.16, 0.13, 0.25, 1.0)
+@export var stage_clear_ambient: Color = Color(0.24, 0.19, 0.35, 1.0)
+@export var boss_clear_ambient: Color = Color(0.38, 0.31, 0.52, 1.0)
 @export var player_light_energy: float = 1.15
 @export var normal_vision_radius: float = 250.0 # Radius penglihatan normal (rekomendasi: 250px)
 @export var abyss_vision_radius: float = 165.0  # Radius penglihatan fase 3 (rekomendasi: 150-175px)
@@ -22,6 +25,89 @@ var _canvas_modulate: CanvasModulate = null
 var _light_texture: GradientTexture2D = null
 var _time: float = 0.0
 var _base_light_scale: float = 1.953 # 250px / 128px
+var _vision_tween: Tween = null
+var _relief_tween: Tween = null
+var _motes_vfx: Node2D = null
+
+
+class BioluminescentMotesVFX extends Node2D:
+	var _motes: Array[Dictionary] = []
+	var _elapsed: float = 0.0
+	var _redraw_accum: float = 0.0
+
+	func _ready() -> void:
+		z_index = 22
+		var mat := CanvasItemMaterial.new()
+		mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+		material = mat
+		for i in range(36):
+			_motes.append({
+				"pos": Vector2(randf_range(-1080.0, 1080.0), randf_range(-680.0, 680.0)),
+				"vy": randf_range(-24.0, -9.0),
+				"vx": randf_range(-9.0, 9.0),
+				"r": randf_range(2.2, 5.2),
+				"phase": randf_range(0.0, TAU),
+				"col": Color(0.78, 0.56, 1.0, 1.0) if (i % 3 != 0) else Color(0.45, 0.92, 1.0, 1.0),
+			})
+
+	func _process(delta: float) -> void:
+		_elapsed += delta
+		for m in _motes:
+			var p: Vector2 = m["pos"]
+			p.x += (float(m["vx"]) + sin(_elapsed * 1.15 + float(m["phase"])) * 8.0) * delta
+			p.y += float(m["vy"]) * delta
+			if p.y < -700.0:
+				p.y = 700.0
+				p.x = randf_range(-1080.0, 1080.0)
+			if p.x < -1120.0:
+				p.x = 1120.0
+			elif p.x > 1120.0:
+				p.x = -1120.0
+			m["pos"] = p
+		_redraw_accum += delta
+		if _redraw_accum >= 0.033:
+			_redraw_accum = 0.0
+			queue_redraw()
+
+	func _draw() -> void:
+		for m in _motes:
+			var p: Vector2 = m["pos"]
+			var r: float = float(m["r"])
+			var col: Color = m["col"]
+			var pulse := 0.45 + 0.55 * sin(_elapsed * 2.1 + float(m["phase"]))
+			draw_circle(p, r * 2.5, Color(col.r, col.g, col.b, 0.11 * pulse))
+			draw_circle(p, r, Color(col.r, col.g, col.b, 0.42 * pulse))
+			draw_circle(p, r * 0.45, Color(0.96, 0.92, 1.0, 0.80 * pulse))
+
+
+class BioluminescentWaveVFX extends Node2D:
+	var wave_color: Color = Color(0.76, 0.50, 1.0, 1.0)
+	var max_radius: float = 920.0
+	var duration: float = 2.1
+	var _elapsed: float = 0.0
+
+	func _ready() -> void:
+		z_index = 24
+		var mat := CanvasItemMaterial.new()
+		mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+		material = mat
+
+	func _process(delta: float) -> void:
+		_elapsed += delta
+		if _elapsed >= duration:
+			queue_free()
+			return
+		queue_redraw()
+
+	func _draw() -> void:
+		var t := clampf(_elapsed / duration, 0.0, 1.0)
+		var ease_out := 1.0 - pow(1.0 - t, 3.0)
+		var fade := sin(t * PI) * (1.0 - t * 0.35)
+		var r1 := lerpf(28.0, max_radius, ease_out)
+		var r2 := lerpf(16.0, max_radius * 0.72, ease_out)
+		draw_arc(Vector2.ZERO, r1, 0.0, TAU, 64, Color(wave_color.r, wave_color.g, wave_color.b, 0.48 * fade), lerpf(7.0, 2.0, t), true)
+		draw_arc(Vector2.ZERO, r2, 0.0, TAU, 56, Color(0.92, 0.84, 1.0, 0.28 * fade), lerpf(3.5, 1.2, t), true)
+		draw_circle(Vector2.ZERO, r2 * 0.45, Color(wave_color.r, wave_color.g, wave_color.b, 0.07 * fade))
 
 
 static func get_player_vision_radius() -> float:
@@ -35,6 +121,16 @@ static func set_abyss_vision_active(active: bool, duration: float = 1.5) -> void
 	if active_instance and is_instance_valid(active_instance):
 		var target_r: float = active_instance._get_effective_abyss_radius() if active else active_instance._get_effective_normal_radius()
 		active_instance.set_vision_radius(target_r, duration)
+
+
+static func trigger_boss_defeat_relief_global(focus_pos: Vector2 = Vector2.ZERO) -> void:
+	if active_instance and is_instance_valid(active_instance):
+		active_instance.trigger_boss_defeat_relief(focus_pos)
+
+
+static func trigger_stage_clear_relief_global(is_boss_stage: bool = false, exit_pos: Vector2 = Vector2.ZERO) -> void:
+	if active_instance and is_instance_valid(active_instance):
+		active_instance.trigger_stage_clear_relief(is_boss_stage, exit_pos)
 
 
 func _get_vision_bonus() -> float:
@@ -137,11 +233,70 @@ func _setup_player_light() -> void:
 ## Mengubah radius penglihatan (misal untuk Fase 3 Boss The Abyss)
 func set_vision_radius(target_radius: float, duration: float = 1.5) -> void:
 	var target_scale_val := target_radius / 128.0
-	var tween := create_tween()
-	tween.set_parallel(true)
-	tween.tween_property(self, "current_vision_radius", target_radius, duration).set_trans(Tween.TRANS_SINE)
+	if _vision_tween and _vision_tween.is_running():
+		_vision_tween.kill()
+	_vision_tween = create_tween()
+	_vision_tween.set_parallel(true)
+	_vision_tween.tween_property(self, "current_vision_radius", target_radius, duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
 	if _player_light and is_instance_valid(_player_light):
-		tween.tween_property(_player_light, "scale", Vector2(target_scale_val, target_scale_val), duration).set_trans(Tween.TRANS_SINE)
+		_vision_tween.tween_property(_player_light, "scale", Vector2(target_scale_val, target_scale_val), duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+
+
+## Tahap 1 Relief Sinematik: Saat Boss Lantai 3 kalah (sebelum ambil BossDropItem)
+func trigger_boss_defeat_relief(focus_pos: Vector2 = Vector2.ZERO) -> void:
+	_transition_ambient(boss_defeat_ambient, 1.8)
+	set_vision_radius(_get_effective_normal_radius() + 75.0, 1.8)
+	_spawn_bioluminescent_wave(focus_pos, Color(0.76, 0.48, 1.0, 1.0), 680.0, 1.85)
+
+
+## Tahap 2 Relief Sinematik: Saat Exit Portal terbuka (Amethyst Cavern Awakening)
+func trigger_stage_clear_relief(is_boss_stage: bool = false, exit_pos: Vector2 = Vector2.ZERO) -> void:
+	var target_ambient := boss_clear_ambient if is_boss_stage else stage_clear_ambient
+	var duration := 2.6 if is_boss_stage else 2.0
+	var extra_vision := 145.0 if is_boss_stage else 85.0
+
+	_transition_ambient(target_ambient, duration)
+	set_vision_radius(_get_effective_normal_radius() + extra_vision, duration)
+
+	if is_boss_stage:
+		_ensure_motes_vfx(2.4)
+		_spawn_bioluminescent_wave(exit_pos, Color(0.84, 0.62, 1.0, 1.0), 1180.0, 2.4)
+		if _player_light and is_instance_valid(_player_light):
+			var warm_tw := create_tween()
+			warm_tw.set_parallel(true)
+			warm_tw.tween_property(self, "player_light_energy", player_light_energy + 0.16, 2.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+			warm_tw.tween_property(_player_light, "color", Color(0.95, 0.90, 1.0, 1.0), 2.2).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	else:
+		_spawn_bioluminescent_wave(exit_pos, Color(0.72, 0.48, 1.0, 1.0), 760.0, 1.8)
+
+
+func _transition_ambient(target_color: Color, duration: float) -> void:
+	if _canvas_modulate == null or not is_instance_valid(_canvas_modulate):
+		return
+	if _relief_tween and _relief_tween.is_running():
+		_relief_tween.kill()
+	_relief_tween = create_tween()
+	_relief_tween.tween_property(_canvas_modulate, "color", target_color, duration).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+
+
+func _ensure_motes_vfx(fade_in_duration: float) -> void:
+	if _motes_vfx and is_instance_valid(_motes_vfx):
+		return
+	_motes_vfx = BioluminescentMotesVFX.new()
+	_motes_vfx.name = "BioluminescentMotesVFX"
+	_motes_vfx.modulate.a = 0.0
+	add_child(_motes_vfx)
+	var tw := create_tween()
+	tw.tween_property(_motes_vfx, "modulate:a", 1.0, fade_in_duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
+
+
+func _spawn_bioluminescent_wave(world_pos: Vector2, wave_col: Color, radius: float, duration: float) -> void:
+	var wave := BioluminescentWaveVFX.new()
+	wave.global_position = world_pos
+	wave.wave_color = wave_col
+	wave.max_radius = radius
+	wave.duration = duration
+	add_child(wave)
 
 
 func _setup_existing_enemies() -> void:

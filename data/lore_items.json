@@ -1,0 +1,312 @@
+{
+  "items": {
+	"collar_01": {
+	  "id": "collar_01",
+	  "floor": 1,
+	  "boss_name": "Kepiting Mutan",
+	  "title": "Research Collar",
+	  "short_clue": "Kalung logam laboratorium dengan cahaya biru redup, identik dengan kalung yang dipasang saat Opus dan Octa ditangkap.",
+	  "next_floor": 2,
+	  "accent_color": "#38e8ff",
+	  "pickup_dialogue": [
+		{
+		  "line_id": "F1_PICK_01",
+		  "speaker": "Opus",
+		  "portrait": "opus",
+		  "text": "Kalung ini...? Mereka juga memasangkan benda seperti ini padaku dan Octa."
+		}
+	  ],
+	  "finn_dialogue": [
+		{
+		  "line_id": "F1_LOOP_01",
+		  "speaker": "Finn",
+		  "portrait": "finn_cheerful",
+		  "text": "Opus! Kau berhasil!"
+		},
+		{
+		  "line_id": "F1_LOOP_02",
+		  "speaker": "Finn",
+		  "portrait": "finn_normal",
+		  "text": "Apa yang kau temukan?"
+		},
+		{
+		  "line_id": "F1_LOOP_03",
+		  "speaker": "Opus",
+		  "portrait": "opus",
+		  "text": "Kalung yang pernah digunakan di laboratorium."
+		},
+		{
+		  "line_id": "F1_LOOP_04",
+		  "speaker": "Finn",
+		  "portrait": "finn_surprised",
+		  "text": "Kalung?"
+		},
+		{
+		  "line_id": "F1_LOOP_05",
+		  "speaker": "Opus",
+		  "portrait": "opus",
+		  "text": "Saat kami ditangkap, mereka memasangkan kalung seperti ini pada setiap makhluk yang dikurung."
+		},
+		{
+		  "line_id": "F1_LOOP_06",
+		  "speaker": "Finn",
+		  "portrait": "finn_surprised",
+		  "text": "Jadi... kepiting itu juga pernah ditangkap?"
+		},
+		{
+		  "line_id": "F1_LOOP_07",
+		  "speaker": "Opus",
+		  "portrait": "opus",
+		  "text": "Sepertinya begitu."
+		},
+		{
+		  "line_id": "F1_LOOP_08",
+		  "speaker": "Finn",
+		  "portrait": "finn_normal",
+		  "text": "Berarti dia bukan monster sejak awal..."
+		},
+		{
+		  "line_id": "F1_LOOP_09",
+		  "speaker": "Opus",
+		  "portrait": "opus",
+		  "text": "Aku harus mencari tahu apa yang sebenarnya mereka lakukan."
+		},
+		{
+		  "line_id": "F1_LOOP_10",
+		  "is_draft": true,
+		  "speaker": "Finn",
+		  "portrait": "finn_normal",
+		  "text": "Laboratorium ini terdiri dari beberapa lantai. Di lantai berikutnya, hati-hati dengan dua ubur-ubur besar yang memancarkan cahaya merah dan biru—arus mereka menguat saat berdekatan."
+		}
+	  ]
+	},
+	"record_02": {
+	  "id": "record_02",
+	  "floor": 2,
+	  "boss_name": "Ubur-Ubur Kembar",
+	  "title": "Rekaman Subjek 02-A & 02-B",
+	  "short_clue": "Dua perangkat ID laboratorium yang memuat rekaman eksperimen pengendalian arus dan pemulihan jaringan.",
+	  "next_floor": 3,
+	  "accent_color": "#ff6658",
+	  "pickup_dialogue": [
+		{
+		  "line_id": "F2_PICK_01",
+		  "speaker": "Opus",
+		  "portrait": "opus",
+		  "text": "Jadi mereka berdua juga subjek eksperimen..."
+		}
+	  ],
+	  "finn_dialogue": [
+		{
+		  "line_id": "F2_LOG_01",
+		  "speaker": "REKAMAN",
+		  "portrait": "record",
+		  "text": "REKAMAN PENELITIAN: SUBJEK 02-A & 02-B"
+		},
+		{
+		  "line_id": "F2_LOG_02",
+		  "speaker": "REKAMAN",
+		  "portrait": "record",
+		  "text": "Pengujian pada kedua subjek menunjukkan perubahan kemampuan pengendalian arus yang signifikan."
+		},
+		{
+		  "line_id": "F2_LOG_03",
+		  "speaker": "REKAMAN",
+		  "portrait": "record",
+		  "text": "Respons kedua subjek menunjukkan peningkatan ketika ditempatkan berdekatan. Namun, perubahan tersebut menyebabkan ketidakstabilan perilaku dan kerusakan pada lingkungan pengujian."
+		},
+		{
+		  "line_id": "F2_LOG_04",
+		  "speaker": "REKAMAN",
+		  "portrait": "record",
+		  "text": "Kemampuan pemulihan jaringan masih belum memenuhi kebutuhan penelitian. Pengujian akan dilanjutkan menggunakan spesies lain."
+		},
+		{
+		  "line_id": "F2_LOOP_01",
+		  "speaker": "Opus",
+		  "portrait": "opus",
+		  "text": "Pemulihan jaringan...? Apa sebenarnya yang sedang mereka cari?"
+		},
+		{
+		  "line_id": "F2_LOOP_02",
+		  "is_draft": true,
+		  "speaker": "Finn",
+		  "portrait": "finn_normal",
+		  "text": "Mereka terus menggagalkan eksperimen demi mencari sesuatu soal pemulihan jaringan. Lantai berikutnya (Amethyst Cavern) sangat gelap dan berbahaya—SANGAT DISARANKAN beli Deep Lantern (senter) di tempat Shelly dulu sebelum turun!"
+		}
+	  ]
+	},
+	"record_03": {
+	  "id": "record_03",
+	  "floor": 3,
+	  "boss_name": "Angler Fish",
+	  "title": "Research Collar & Rekaman 03",
+	  "short_clue": "Kalung subjek ketiga yang masih menyala beserta catatan dan rekaman eksperimen bioluminesensi.",
+	  "next_floor": 4,
+	  "accent_color": "#b86cff",
+	  "pickup_dialogue": [
+		{
+		  "line_id": "F3_PICK_01",
+		  "speaker": "Opus",
+		  "portrait": "opus",
+		  "text": "Subjek ketiga... Jadi semua catatan itu tentang makhluk ini."
+		}
+	  ],
+	  "finn_dialogue": [
+		{
+		  "line_id": "F3_NOTE_01",
+		  "speaker": "CATATAN",
+		  "portrait": "note",
+		  "text": "CATATAN EKSPERIMEN: SUBJEK 03 — Subjek menunjukkan perubahan struktur tubuh dan peningkatan kemampuan bioluminesensi secara signifikan. Perilaku agresif semakin sulit dikendalikan."
+		},
+		{
+		  "line_id": "F3_LOG_01",
+		  "speaker": "REKAMAN",
+		  "portrait": "record",
+		  "text": "REKAMAN PENELITIAN: SUBJEK 03"
+		},
+		{
+		  "line_id": "F3_LOG_02",
+		  "speaker": "REKAMAN",
+		  "portrait": "record",
+		  "text": "Pengujian pada subjek ketiga menunjukkan peningkatan kemampuan adaptasi terhadap lingkungan ekstrem."
+		},
+		{
+		  "line_id": "F3_LOG_03",
+		  "speaker": "REKAMAN",
+		  "portrait": "record",
+		  "text": "Namun, perubahan fisik tidak dapat dipertahankan dalam kondisi stabil. Kerusakan jaringan terus meningkat setelah proses pengujian."
+		},
+		{
+		  "line_id": "F3_LOG_04",
+		  "speaker": "REKAMAN",
+		  "portrait": "record",
+		  "text": "Hasil penelitian belum memenuhi kebutuhan formula pemulihan. Seluruh data yang masih dapat digunakan akan dipindahkan menuju fasilitas utama."
+		},
+		{
+		  "line_id": "F3_LOOP_01",
+		  "speaker": "Opus",
+		  "portrait": "opus",
+		  "text": "Formula pemulihan...? Mereka terus membicarakan pemulihan. Apa sebenarnya yang ingin mereka sembuhkan?"
+		},
+		{
+		  "line_id": "F3_LOOP_02",
+		  "speaker": "Opus",
+		  "portrait": "opus",
+		  "text": "Mungkin Octa ada di sana."
+		},
+		{
+		  "line_id": "F3_LOOP_03",
+		  "is_draft": true,
+		  "speaker": "Finn",
+		  "portrait": "finn_normal",
+		  "text": "Data ini menyebutkan lantai bawah dipenuhi limbah beracun (Biohazard Dump). Makhluk berikutnya bisa berjalan di dasar laut dengan siripnya—jaga jarak dan jangan terkena cairan hijau yang mengikis."
+		}
+	  ]
+	},
+	"tag_04": {
+	  "id": "tag_04",
+	  "floor": 4,
+	  "boss_name": "Hiu Berjalan",
+	  "title": "Lab Tracking Tag 04 & Rekaman 04",
+	  "short_clue": "Penanda pelacak laboratorium ID 04 yang masih aktif beserta rekaman penghentian eksperimen menuju pengujian terakhir.",
+	  "next_floor": 5,
+	  "accent_color": "#5cf268",
+	  "pickup_dialogue": [
+		{
+		  "line_id": "F4_PICK_01",
+		  "speaker": "Opus",
+		  "portrait": "opus",
+		  "text": "Kalung itu masih aktif..."
+		}
+	  ],
+	  "finn_dialogue": [
+		{
+		  "line_id": "F4_TAG_01",
+		  "speaker": "LAB TRACKING TAG",
+		  "portrait": "tag",
+		  "text": "Subject ID: 04 / Status: Experiment Failed / Transfer Origin: Research Facility 04"
+		},
+		{
+		  "line_id": "F4_LOG_01",
+		  "speaker": "REKAMAN",
+		  "portrait": "record",
+		  "text": "REKAMAN PENELITIAN: SUBJEK 04"
+		},
+		{
+		  "line_id": "F4_LOG_02",
+		  "speaker": "REKAMAN",
+		  "portrait": "record",
+		  "text": "Pengujian pada subjek keempat menunjukkan perubahan struktur tubuh yang signifikan."
+		},
+		{
+		  "line_id": "F4_LOG_03",
+		  "speaker": "REKAMAN",
+		  "portrait": "record",
+		  "text": "Kemampuan adaptasi subjek meningkat setelah pemberian senyawa eksperimental. Namun, perubahan tersebut menyebabkan kerusakan jaringan yang tidak dapat dikendalikan."
+		},
+		{
+		  "line_id": "F4_LOG_04",
+		  "speaker": "REKAMAN",
+		  "portrait": "record",
+		  "text": "Formula yang digunakan belum mampu mempertahankan kestabilan sel. Pengujian lanjutan dihentikan."
+		},
+		{
+		  "line_id": "F4_LOG_05",
+		  "speaker": "REKAMAN",
+		  "portrait": "record",
+		  "text": "Waktu kita semakin sedikit. Seluruh sumber daya penelitian harus dipusatkan pada pengujian terakhir."
+		},
+		{
+		  "line_id": "F4_SYS_01",
+		  "speaker": "SISTEM",
+		  "portrait": "system",
+		  "text": "PEMBERITAHUAN SISTEM: Seluruh pengujian dihentikan. Pemindahan subjek terakhir menuju fasilitas utama telah selesai. Status pengujian utama: Berlangsung."
+		},
+		{
+		  "line_id": "F4_LOOP_01",
+		  "speaker": "Opus",
+		  "portrait": "opus",
+		  "text": "Subjek terakhir...? Siapa yang mereka bawa ke sana?"
+		},
+		{
+		  "line_id": "F4_LOOP_02",
+		  "speaker": "Opus",
+		  "portrait": "opus",
+		  "text": "Mereka sudah mengorbankan begitu banyak makhluk. Tapi kenapa mereka masih melanjutkannya?"
+		},
+		{
+		  "line_id": "F4_LOOP_03",
+		  "is_draft": true,
+		  "speaker": "Finn",
+		  "portrait": "finn_normal",
+		  "text": "Kalau semua data dipindahkan ke fasilitas utama (Breached Abyssal Core), berarti tidak ada tempat lain lagi. Bersiaplah sebaik mungkin sebelum turun, Opus."
+		}
+	  ]
+	},
+	"octa_tag_05": {
+	  "id": "octa_tag_05",
+	  "floor": 5,
+	  "is_epilog_item": true,
+	  "boss_name": "Gurita Raksasa (???)",
+	  "title": "Research Tag (Milik Octa)",
+	  "short_clue": "Penanda pelacak laboratorium yang dikenakan Octa.",
+	  "next_floor": 5,
+	  "accent_color": "#e08aff",
+	  "pickup_dialogue": [],
+	  "finn_dialogue": []
+	},
+	"recovery_formula_05": {
+	  "id": "recovery_formula_05",
+	  "floor": 5,
+	  "is_epilog_item": true,
+	  "boss_name": "Gurita Raksasa (???)",
+	  "title": "Obat / Formula Pemulihan",
+	  "short_clue": "Botol formula pemulihan terakhir hasil eksperimen di fasilitas utama.",
+	  "next_floor": 5,
+	  "accent_color": "#44ffcf",
+	  "pickup_dialogue": [],
+	  "finn_dialogue": []
+	}
+  }
+}

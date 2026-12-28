@@ -13,6 +13,8 @@ const BossFx := preload("res://bosses/boss_fx_helper.gd")
 # ============================================================
 
 signal boss_died
+signal boss_stunned_for_execution(boss_node: Node2D)
+signal execution_triggered(boss_node: Node2D)
 signal health_changed(current: int, maximum: int)
 
 enum State {
@@ -25,6 +27,7 @@ enum State {
 	SKILL2_STORM,
 	RECOVER,
 	PHASE_TRANSITION,
+	STUNNED,
 	DEAD,
 }
 
@@ -38,7 +41,7 @@ const MAX_ACTIVE_BOLTS: int = 26
 const MAX_ACTIVE_CLOUDS: int = 4
 
 @export_group("Boss Settings")
-@export var boss_title: String = "OCTA - GURITA RAKSASA ABISAL"
+@export var boss_title: String = "GURITA RAKSASA (???)"
 @export var max_health: int = 1800
 @export var speed: float = 130.0
 @export var keep_distance: float = 185.0
@@ -87,6 +90,12 @@ var current_state: State = State.CHASE
 var knockback: Vector2 = Vector2.ZERO
 
 var _is_dying: bool = false
+var _is_stunned: bool = false
+var _execution_started: bool = false
+var _player_in_exec_range: bool = false
+var _exec_area: Area2D = null
+var _exec_prompt: Label = null
+var _stun_pulse: float = 0.0
 var _is_invulnerable: bool = false
 var _is_phase_transitioning: bool = false
 var _is_airborne: bool = false
@@ -442,6 +451,18 @@ func _configure_animations() -> void:
 func _physics_process(delta: float) -> void:
 	if _is_dying or current_state == State.DEAD:
 		velocity = Vector2.ZERO
+		return
+
+	if current_state == State.STUNNED:
+		velocity = Vector2.ZERO
+		knockback = Vector2.ZERO
+		_stun_pulse += delta
+		if anim:
+			anim.position.x = sin(_stun_pulse * 18.0) * (1.8 if not _execution_started else 0.0)
+			anim.position.y = _base_anim_pos_y + 10.0 + sin(_stun_pulse * 3.0) * 2.5
+		if _exec_prompt and _exec_prompt.visible:
+			_exec_prompt.position.y = -132.0 + sin(_stun_pulse * 5.2) * 4.0
+		queue_redraw()
 		return
 
 	if _is_phase_transitioning or current_state == State.PHASE_TRANSITION:
@@ -998,12 +1019,168 @@ func take_damage(amount: int) -> void:
 		knockback = player.global_position.direction_to(global_position) * (110.0 * knockback_resistance)
 
 	if health <= 0:
-		die()
+		_enter_stunned_state()
 	elif phase == 1 and health <= int(max_health * 0.5):
 		_enter_phase_two()
 	else:
 		_flash_hit()
 		_play_hit_reaction()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if current_state != State.STUNNED or _execution_started or not _player_in_exec_range:
+		return
+	if event.is_action_pressed("interact"):
+		get_viewport().set_input_as_handled()
+		execute_boss()
+
+
+func _enter_stunned_state() -> void:
+	if _is_stunned or _is_dying:
+		return
+	_is_stunned = true
+	_is_invulnerable = true
+	_action_token += 1
+	current_state = State.STUNNED
+	_end_airborne_state()
+	_telegraph_mode = ""
+	velocity = Vector2.ZERO
+	knockback = Vector2.ZERO
+	_cleanup_hazards()
+
+	if hit_area:
+		hit_area.set_deferred("monitoring", false)
+	remove_from_group("enemy")
+
+	if boss_title_label:
+		boss_title_label.text = "%s — TERKULAI" % boss_title
+		boss_title_label.modulate = Color(1.0, 0.72, 0.84, 1.0)
+	if health_bar:
+		health_bar.value = 0
+
+	if anim:
+		anim.modulate = Color(0.80, 0.68, 0.90, 1.0)
+		if _has_anim(&"hit"):
+			_play_anim(&"hit", true)
+		else:
+			_play_anim(&"idle")
+
+	if is_instance_valid(SfxManager):
+		SfxManager.play("boss_phase2", -8.0, 0.72, 0.78)
+	if is_instance_valid(GameState):
+		GameState.shake_camera(10.0, 0.35)
+
+	call_deferred("_setup_execution_zone")
+	boss_stunned_for_execution.emit(self)
+	queue_redraw()
+
+
+func _setup_execution_zone() -> void:
+	if _exec_area and is_instance_valid(_exec_area):
+		return
+	_exec_area = Area2D.new()
+	_exec_area.name = "ExecutionArea"
+	_exec_area.collision_layer = 0
+	_exec_area.collision_mask = 3
+	var cs := CollisionShape2D.new()
+	var circ := CircleShape2D.new()
+	circ.radius = 210.0
+	cs.shape = circ
+	_exec_area.add_child(cs)
+	_exec_area.body_entered.connect(_on_exec_area_entered)
+	_exec_area.body_exited.connect(_on_exec_area_exited)
+	add_child(_exec_area)
+
+	_exec_prompt = Label.new()
+	_exec_prompt.name = "ExecutionPromptLabel"
+	_exec_prompt.z_index = 25
+	_exec_prompt.text = "[E] Eksekusi"
+	_exec_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_exec_prompt.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_exec_prompt.position = Vector2(-150.0, -132.0)
+	_exec_prompt.size = Vector2(300.0, 40.0)
+	_exec_prompt.add_theme_font_size_override("font_size", 26)
+	_exec_prompt.add_theme_color_override("font_color", Color(1.0, 0.36, 0.48, 1.0))
+	_exec_prompt.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.05, 1.0))
+	_exec_prompt.add_theme_constant_override("outline_size", 6)
+	var unshaded := CanvasItemMaterial.new()
+	unshaded.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	_exec_prompt.material = unshaded
+	_exec_prompt.visible = false
+	add_child(_exec_prompt)
+
+	# Jika player sudah berdiri dekat saat boss stunned, langsung tampilkan prompt
+	if player and is_instance_valid(player) and global_position.distance_to(player.global_position) <= 210.0:
+		_player_in_exec_range = true
+		_exec_prompt.visible = true
+
+
+func _on_exec_area_entered(body: Node2D) -> void:
+	if _execution_started or not body.is_in_group("player"):
+		return
+	_player_in_exec_range = true
+	if _exec_prompt:
+		_exec_prompt.visible = true
+
+
+func _on_exec_area_exited(body: Node2D) -> void:
+	if not body.is_in_group("player"):
+		return
+	_player_in_exec_range = false
+	if _exec_prompt:
+		_exec_prompt.visible = false
+
+
+func execute_boss() -> void:
+	if _execution_started or _is_dying:
+		return
+	_execution_started = true
+	_is_dying = true
+	current_state = State.DEAD
+	if _exec_prompt:
+		_exec_prompt.visible = false
+	if _exec_area:
+		_exec_area.set_deferred("monitoring", false)
+
+	for child in get_children():
+		if child is CollisionShape2D:
+			child.set_deferred("disabled", true)
+
+	if is_instance_valid(GameState) and currency_reward > 0:
+		GameState.add_currency(currency_reward)
+	if is_instance_valid(SfxManager):
+		SfxManager.play("boss_death", -5.0, 0.90, 0.96)
+	if is_instance_valid(GameState):
+		GameState.shake_camera(16.0, 0.50)
+
+	var canvas := get_node_or_null("CanvasLayer")
+	if canvas:
+		canvas.visible = false
+
+	if player and is_instance_valid(player) and player.has_method("set_cutscene_lock"):
+		player.set_cutscene_lock(true)
+
+	if anim:
+		anim.position.x = 0.0
+		anim.modulate = Color(1.0, 0.52, 0.64, 1.0)
+		var ftw := create_tween()
+		ftw.tween_property(anim, "modulate", Color(0.88, 0.80, 0.94, 1.0), 0.35)
+		if _has_anim(&"death"):
+			_play_anim(&"death", true)
+			await anim.animation_finished
+			await get_tree().create_timer(0.32).timeout
+
+	execution_triggered.emit(self)
+
+
+func finish_final_fade() -> void:
+	if not is_instance_valid(self):
+		return
+	var fade_tw := create_tween()
+	fade_tw.tween_property(self, "modulate:a", 0.0, 0.65)
+	await fade_tw.finished
+	if is_instance_valid(self):
+		queue_free()
 
 
 func _enter_phase_two() -> void:
@@ -1158,6 +1335,11 @@ func _play_anim(anim_name: StringName, force_restart: bool = false) -> void:
 # ============================================================
 
 func _draw() -> void:
+	if current_state == State.STUNNED and not _execution_started:
+		var pulse := 0.5 + 0.5 * sin(_stun_pulse * 4.5)
+		draw_circle(Vector2(0.0, 20.0), 155.0 + pulse * 14.0, Color(1.0, 0.22, 0.42, 0.10))
+		draw_arc(Vector2(0.0, 20.0), 150.0 + pulse * 10.0, 0.0, TAU, 36, Color(1.0, 0.34, 0.50, 0.58 + 0.25 * pulse), 3.0, true)
+		return
 	if _telegraph_mode.is_empty() or _telegraph_total <= 0.0:
 		return
 

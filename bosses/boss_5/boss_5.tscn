@@ -258,7 +258,7 @@ offset_top = 22.0
 offset_right = 280.0
 offset_bottom = 48.0
 grow_horizontal = 2
-text = "OCTA - GURITA RAKSASA ABISAL"
+text = "GURITA RAKSASA (???)"
 horizontal_alignment = 1
 
 [node name="HealthBar" type="ProgressBar" parent="CanvasLayer"]

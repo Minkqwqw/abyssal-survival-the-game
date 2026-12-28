@@ -178,6 +178,9 @@ func _do_refresh_ui() -> void:
 	_style_tab(tab_weapons_btn, _current_tab == "weapons", Color(0.38, 0.94, 1.0, 1.0))
 	_style_tab(tab_ammo_btn, _current_tab == "ammo", Color(1.0, 0.64, 0.26, 1.0))
 	_style_tab(tab_gear_btn, _current_tab == "gear", Color(1.0, 0.84, 0.40, 1.0))
+	if tab_gear_btn:
+		var rec_f3 := _is_deep_lantern_recommended()
+		tab_gear_btn.text = "Battle Gear  ★ LT. 3" if rec_f3 else "Battle Gear"
 
 	for cid in _cat_buttons:
 		var c_accent: Color = Color(0.38, 0.94, 1.0, 1.0)
@@ -349,6 +352,13 @@ func _populate_weapons(pearls: int) -> void:
 		content_vbox.add_child(card)
 
 
+func _is_deep_lantern_recommended() -> bool:
+	if not is_instance_valid(GameState) or GameState.owns_gear("deep_lantern"):
+		return false
+	var unlocked_fl := LobbyProgressState.current_unlocked_floor if is_instance_valid(LobbyProgressState) else (StageManager.max_unlocked_level if is_instance_valid(StageManager) else 1)
+	return unlocked_fl == 3
+
+
 func _populate_ammo(pearls: int) -> void:
 	var note_panel := PanelContainer.new()
 	var note_sb := _make_colored_box(Color(0.05, 0.14, 0.22, 0.92), Color(1.0, 0.68, 0.28, 0.72), 8, 2)
@@ -440,20 +450,23 @@ func _on_buy_ammo(w: Dictionary) -> void:
 
 
 func _populate_gear(pearls: int) -> void:
+	var rec_lantern := _is_deep_lantern_recommended()
 	for gear in WeaponCatalog.BATTLE_GEAR:
 		var gid: String = gear["id"]
 		var owned := GameState.owns_gear(gid)
 		var cost := int(gear["cost"])
 		var accent: Color = gear.get("accent", Color(1.0, 0.84, 0.40, 1.0))
+		var highlight_f3 := (gid == "deep_lantern" and rec_lantern)
 
-		var status_text := "DIMILIKI\nEfek Pasif" if owned else "Efek Pasif"
+		var title_str := "%s   [★ REKOMENDASI LT. 3]" % String(gear["name"]) if highlight_f3 else String(gear["name"])
+		var status_text := "DIMILIKI\nEfek Pasif" if owned else ("★ REKOMENDASI\nLT. 3" if highlight_f3 else "Efek Pasif")
 		var btn_text := "DIMILIKI ✓" if owned else ("BELI %d P" % cost)
 		var btn_disabled := owned or (pearls < cost)
 
 		var card := _create_card(
 			WeaponCatalog.get_gear_icon(gid),
-			accent,
-			String(gear["name"]),
+			Color(1.0, 0.86, 0.28, 1.0) if highlight_f3 else accent,
+			title_str,
 			"",
 			String(gear["desc"]),
 			status_text,
@@ -461,6 +474,14 @@ func _populate_gear(pearls: int) -> void:
 			btn_disabled,
 			func(): _on_buy_gear(gear)
 		)
+		if highlight_f3:
+			var hl_sb := card.get_theme_stylebox("panel") as StyleBoxFlat
+			if hl_sb:
+				hl_sb = hl_sb.duplicate() as StyleBoxFlat
+				hl_sb.bg_color = Color(0.11, 0.08, 0.20, 0.95)
+				hl_sb.border_color = Color(1.0, 0.86, 0.28, 1.0)
+				hl_sb.set_border_width_all(3)
+				card.add_theme_stylebox_override("panel", hl_sb)
 		content_vbox.add_child(card)
 
 
