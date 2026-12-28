@@ -67,7 +67,11 @@ func _migrate_legacy_save_if_needed() -> void:
 					for k in legacy.get_section_keys(sec):
 						slot_cfg.set_value(sec, k, legacy.get_value(sec, k))
 			slot_cfg.set_value("meta", "last_saved", Time.get_datetime_string_from_system(false, true))
-			slot_cfg.save(get_slot_path(1))
+			if slot_cfg.save(get_slot_path(1)) == OK:
+				DirAccess.rename_absolute(
+					ProjectSettings.globalize_path(LEGACY_SAVE_PATH),
+					ProjectSettings.globalize_path("user://save_data.cfg.migrated")
+				)
 
 
 # ============================================================
@@ -337,7 +341,8 @@ func load_slot(slot_idx: int) -> bool:
 				if gid == "rapid_trigger":
 					gid = "quick_loader"
 				if WeaponCatalog.has_gear(gid):
-					GameState.shop_gear[gid] = maxi(int(GameState.shop_gear.get(gid, 0)), int(saved_gear[key]))
+					var owned_flag := 1 if int(saved_gear[key]) >= 1 else 0
+					GameState.shop_gear[gid] = maxi(int(GameState.shop_gear.get(gid, 0)), owned_flag)
 
 		var saved_weapons = config.get_value("armory", "owned_weapons", {})
 		if saved_weapons is Dictionary:
@@ -370,7 +375,24 @@ func load_slot(slot_idx: int) -> bool:
 				if GameState.owns_gear(String(gid)) and GameState.equipped_gear.size() < GameState.MAX_EQUIPPED_GEAR:
 					GameState.equipped_gear.append(String(gid))
 
+		GameState.weapon_ammo.clear()
+		GameState.weapon_reserve_ammo.clear()
+		var saved_w_ammo = config.get_value("armory", "weapon_ammo", {})
+		if saved_w_ammo is Dictionary:
+			for k in saved_w_ammo.keys():
+				var wid := String(k)
+				if WeaponCatalog.has_weapon(wid):
+					GameState.weapon_ammo[wid] = maxi(0, int(saved_w_ammo[k]))
+		var saved_w_res = config.get_value("armory", "weapon_reserve_ammo", {})
+		if saved_w_res is Dictionary:
+			for k in saved_w_res.keys():
+				var wid := String(k)
+				if WeaponCatalog.has_weapon(wid):
+					GameState.weapon_reserve_ammo[wid] = maxi(0, int(saved_w_res[k]))
+		GameState.clamp_all_weapons_ammo_to_capacity()
+
 		GameState.currency_changed.emit(GameState.currency)
+		GameState.ammo_changed.emit()
 		GameState.shop_inventory_changed.emit()
 		GameState.loadout_changed.emit()
 		GameState.floor_unlocked.emit(GameState.unlocked_floors)
@@ -399,9 +421,13 @@ func delete_slot(slot_idx: int) -> bool:
 	if active_slot == slot_idx:
 		active_slot = -1
 		if is_instance_valid(GameState):
+			GameState.reset_state(false)
 			GameState.difficulty_locked = false
 		if is_instance_valid(LobbyProgressState):
 			LobbyProgressState.reset_progress()
+		if is_instance_valid(StageManager):
+			StageManager.max_unlocked_level = 1
+			StageManager.max_unlocked_stage = 1
 
 	save_slots_changed.emit()
 	return true
@@ -430,6 +456,8 @@ func save_slot(slot_idx: int) -> void:
 		config.set_value("armory", "primary_weapon", GameState.equipped_primary_weapon)
 		config.set_value("armory", "secondary_weapon", GameState.equipped_secondary_weapon)
 		config.set_value("armory", "equipped_gear", GameState.equipped_gear)
+		config.set_value("armory", "weapon_ammo", GameState.weapon_ammo)
+		config.set_value("armory", "weapon_reserve_ammo", GameState.weapon_reserve_ammo)
 	if is_instance_valid(LobbyProgressState):
 		config.set_value("story", "lobby_progress", LobbyProgressState.to_save_dict())
 

@@ -91,7 +91,7 @@ class AbyssalLureOrb extends Area2D:
 
 @export_group("Boss Settings")
 @export var boss_title: String = "THE LIGHT DECEIVER - ABYSSAL EMPEROR"
-@export var max_health: int = 1550
+@export var max_health: int = 1400
 @export var speed: float = 115.0
 @export var contact_damage: int = 2
 @export var damage_cooldown: float = 0.8
@@ -111,6 +111,7 @@ class AbyssalLureOrb extends Area2D:
 @export_group("Phase 2 Transition")
 @export var phase_transition_duration: float = 2.5
 @export var phase_move_to_center_time: float = 0.9
+@export var abyss_vision_radius: float = 215.0
 
 @export_group("Prefabs")
 @export var teleport_vfx_scene: PackedScene = preload("res://bosses/anglerfish_boss/teleport_vfx.tscn")
@@ -175,8 +176,9 @@ func _ready() -> void:
 	if hit_area and not hit_area.body_entered.is_connected(_on_hit_area_body_entered):
 		hit_area.body_entered.connect(_on_hit_area_body_entered)
 
-	if bite_area and not bite_area.body_entered.is_connected(_on_bite_area_body_entered):
-		bite_area.body_entered.connect(_on_bite_area_body_entered)
+	# BiteArea tidak lagi memberi damage kontak; damage hanya saat rahang menutup di _execute_bite_attack
+	if bite_area:
+		bite_area.monitoring = false
 
 	if is_instance_valid(GameState):
 		max_health = GameState.scale_enemy_hp(max_health)
@@ -323,18 +325,14 @@ func _on_hit_area_body_entered(body: Node2D) -> void:
 		_check_contact_damage()
 
 
-func _on_bite_area_body_entered(body: Node2D) -> void:
-	if _is_phase_transitioning:
-		return
-	if body.is_in_group("player") and _is_attacking:
-		_damage_player(contact_damage + 2, 0.6)
-
-
 func _physics_process(delta: float) -> void:
 	if _is_dying:
 		velocity = Vector2.ZERO
-		_play_anim("death")
 		return
+
+	# Sinkronkan status kebal agar bullet.gd menampilkan IMMUNE (bukan angka damage palsu)
+	var _god_mode: bool = is_instance_valid(GameState) and GameState.god_mode
+	_is_invulnerable = _is_phase_transitioning or (not _god_mode and not is_in_player_vision())
 
 	_time += delta
 	if _player_damage_lock > 0.0:
@@ -502,6 +500,8 @@ func _enter_phase_two() -> void:
 		if not is_instance_valid(self) or _is_dying:
 			return
 		_trigger_phase_banner("FASE 2: KEGELAPAN ABISAL")
+		if FloorDarkness.active_instance and is_instance_valid(FloorDarkness.active_instance):
+			FloorDarkness.active_instance.abyss_vision_radius = abyss_vision_radius
 		FloorDarkness.set_abyss_vision_active(true, 1.8)
 		_play_anim("skill", true)
 		if anim:
@@ -607,7 +607,7 @@ func _execute_abyssal_teleport() -> void:
 			get_parent().add_child(leave_vfx)
 
 	# Pilih lokasi di sisi lain map
-	var target_pos := _get_opposite_side_arena_point()
+	var target_pos := _get_safe_teleport_point()
 
 	# Munculkan indikator visual di lokasi target
 	if teleport_vfx_scene:
@@ -645,6 +645,38 @@ func _execute_abyssal_teleport() -> void:
 		_is_teleport_recovering = false
 		if not _is_phase_transitioning and player and is_instance_valid(player):
 			_fire_lure_orb_fan(3)
+
+
+func _is_teleport_point_clear(pos: Vector2) -> bool:
+	var space := get_world_2d().direct_space_state
+	if space == null:
+		return true
+	var circle := CircleShape2D.new()
+	circle.radius = 90.0
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = circle
+	query.transform = Transform2D(0.0, pos)
+	query.collision_mask = 1
+	query.collide_with_bodies = true
+	query.collide_with_areas = false
+	query.exclude = [get_rid()]
+	return space.intersect_shape(query, 1).is_empty()
+
+
+func _get_safe_teleport_point() -> Vector2:
+	for _i in range(12):
+		var candidate := _get_opposite_side_arena_point()
+		if _is_teleport_point_clear(candidate):
+			return candidate
+	# Cadangan: titik aman di dalam oktagon arena (X dipersempit)
+	var ref_x := player.global_position.x if (player and is_instance_valid(player)) else global_position.x
+	var fallback := Vector2(-600.0 if ref_x > 0.0 else 600.0, 20.0)
+	for y in [20.0, -150.0, 200.0, 350.0, -300.0]:
+		fallback.y = y
+		if _is_teleport_point_clear(fallback):
+			return fallback
+	fallback.y = 20.0
+	return fallback
 
 
 func _get_opposite_side_arena_point() -> Vector2:
@@ -853,17 +885,8 @@ func _execute_bite_attack() -> void:
 	if is_instance_valid(GameState):
 		GameState.shake_camera(6.0, 0.16)
 
-	# Cek gigitan: via BiteArea
-	var hit := false
-	if bite_area:
-		for body in bite_area.get_overlapping_bodies():
-			if body.is_in_group("player"):
-				_damage_player(contact_damage + 1, 0.6)
-				hit = true
-				break
-
-	# Cadangan jika player berada dekat di depan mulut boss
-	if not hit and player and is_instance_valid(player):
+	# Damage gigitan hanya saat rahang menutup (cek jarak ke mulut boss)
+	if player and is_instance_valid(player):
 		if bite_pos.distance_to(player.global_position) <= 95.0 or global_position.distance_to(player.global_position) <= 105.0:
 			_damage_player(contact_damage + 1, 0.6)
 
@@ -985,8 +1008,12 @@ func die() -> void:
 	if anim and _has_anim("death"):
 		_play_anim("death", true)
 		await anim.animation_finished
+		if not is_instance_valid(self) or not is_inside_tree():
+			return
 		await get_tree().create_timer(0.25).timeout
 
+	if not is_instance_valid(self) or not is_inside_tree():
+		return
 	boss_died.emit()
 
 	if is_instance_valid(self):

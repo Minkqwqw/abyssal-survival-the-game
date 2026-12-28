@@ -17,7 +17,7 @@ const PAGES: Array[Dictionary] = [
 			},
 			{
 				"head": "Interaksi & Menu",
-				"body": "• [E] — Interaksi Lift, Battle Shop, Upgrade Station, & Pintu Keluar.\n• [TAB] — Profile & Inventory   •   [ESC] — Pause / Tutup menu.",
+				"body": "• [E] — Interaksi Lift, Battle Shop, Upgrade Station, & Pintu Keluar.\n• [TAB] — Profile & Inventory (di Lobby)   •   [ESC] — Pause / Tutup menu.",
 			},
 		],
 	},
@@ -26,16 +26,16 @@ const PAGES: Array[Dictionary] = [
 		"title": "PELURU & SENJATA",
 		"sections": [
 			{
-				"head": "Batas Peluru Saat Battle",
-				"body": "• Pistol: Mag 7 — Peluru cadangan ∞ (tak terbatas).\n• SMG: Mag 30 / Maks 240   •   Shotgun: Mag 8 / Maks 60.\n• Sniper: Mag 5 / Maks 30   •   Bazooka: Mag 1 / Maks 12 (ledakan AoE besar).",
+				"head": "Sistem Amunisi & Upgrade Kapasitas Peluru",
+				"body": "• Pistol: Mag 7 — Peluru cadangan ∞ (gratis).\n• SMG: +30 peluru/beli (Mag 30→45 | Maks 240→270 di Lv.5).\n• Shotgun: +8 peluru/beli (Mag 8→12 | Maks 32→48 di Lv.5).\n• Sniper: +5 peluru/beli (Mag 5→10 | Maks 30→40 di Lv.5).\n• Bazooka: +1 peluru/beli (Mag 1 | Maks 12→18 di Lv.5).",
 			},
 			{
 				"head": "Photon Laser (Charge & Overheat)",
-				"body": "• Tahan klik hingga 3 detik untuk damage & lebar sinar lebih besar (gerak melambat).\n• Dipakai terus-menerus memicu Overheat (cooldown 12 detik).",
+				"body": "• Tidak memakai peluru. Tahan klik hingga 3 detik untuk damage & lebar sinar lebih besar.\n• Dipakai terus-menerus memicu Overheat (cooldown 12 detik).",
 			},
 			{
-				"head": "Isi Ulang Otomatis & Supply Stage",
-				"body": "• Semua peluru terisi penuh saat memulai Level baru atau kembali ke Lobby.\n• Menyelesaikan setiap Stage akan memulihkan HP penuh & mengisi penuh seluruh peluru!",
+				"head": "Peluru Tidak Reset Antar-Stage",
+				"body": "• Wajib beli peluru terlebih dahulu di Battle Shop sebelum masuk Stage!\n• Saat selesai Stage atau kembali ke Lobby, peluru TIDAK reset/terisi gratis — jumlahnya tersisa murni sesuai pemakaianmu.",
 			},
 		],
 	},
@@ -52,8 +52,8 @@ const PAGES: Array[Dictionary] = [
 				"body": "• Tepi layar menyala merah berdenyut saat HP kritis (1 HP atau ≤ 30%).\n• Musuh menampilkan HP bar serta angka damage saat terkena serangan.",
 			},
 			{
-				"head": "Boss Fase 2 (IMMUNE)",
-				"body": "• Di 50% HP, Boss masuk Fase 2 dan sementara KEBAL (perisai emas).\n• Fokus menghindar dulu, lalu serang kembali setelah perisai hilang.",
+				"head": "Boss Fase 2 (ENRAGE)",
+				"body": "• Di 50% HP (atau saat 1 Twin Boss tumbang), Boss masuk Fase 2 lewat cutscene transisi singkat.\n• Boss bergerak lebih cepat dengan pola serangan lebih ganas — tetap jaga jarak dan manfaatkan Hydro Dash.",
 			},
 		],
 	},
@@ -63,15 +63,15 @@ const PAGES: Array[Dictionary] = [
 		"sections": [
 			{
 				"head": "1. Battle Shop (Kanan Lobby)",
-				"body": "• Kumpulkan Abyssal Pearls dari musuh & Boss untuk beli 6 senjata dan Battle Gear.",
+				"body": "• Koleksi 6 senjata unik (1 gratis + 5 di Shop), stok Amunisi Peluru (Shotgun/SMG/Sniper/Bazooka), serta Item Pasif (Battle Gear) memakai Abyssal Pearls.",
 			},
 			{
 				"head": "2. Profile & Inventory [TAB]",
-				"body": "• Atur Senjata Primary & Secondary, lalu pasang maksimal 2 Battle Gear aktif.",
+				"body": "• Atur Senjata Primary & Secondary, lalu pasang maksimal 2 Item Pasif aktif.",
 			},
 			{
 				"head": "3. Upgrade Station (Kiri Lobby)",
-				"body": "• Tingkatkan level Senjata, Gear, dan status karakter hingga Lv 5.",
+				"body": "• Tingkatkan level Senjata (menambah Damage, ukuran Magasin, & Maks Peluru) dan status karakter hingga Lv 5.",
 			},
 		],
 	},

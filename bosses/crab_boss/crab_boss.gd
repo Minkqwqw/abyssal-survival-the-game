@@ -17,7 +17,7 @@ const ARENA_MIN_Y: float = -530.0
 const ARENA_MAX_Y: float = 585.0
 
 @export var boss_title: String = "ARMORED CRAB SOVEREIGN"
-@export var max_health: int = 1150
+@export var max_health: int = 1250
 @export var scuttle_speed: float = 95.0
 @export var charge_speed: float = 600.0
 @export var contact_damage: int = 1
@@ -467,7 +467,7 @@ func _attack_melee_slash() -> void:
 		BossFx.spawn_slash_arc(scene_root, global_position, slash_dir, melee_slash_reach, Color(1.0, 0.35, 0.45, 1.0), Color(1.0, 0.95, 0.72, 1.0), 0.95, 0.22)
 
 	# Aktifkan hitbox sabetan sabit di depan boss (ke arah player)
-	_trigger_slash_hitbox()
+	_trigger_slash_hitbox(slash_dir)
 	# Tembakkan gelombang sabit energi ke arah player (Phase 2: 3-way fan sabit!)
 	if player and is_instance_valid(player):
 		var base_ang := (player.global_position - global_position).angle()
@@ -484,12 +484,11 @@ func _attack_melee_slash() -> void:
 	_choose_next_action()
 
 
-func _trigger_slash_hitbox() -> void:
+func _trigger_slash_hitbox(dir: Vector2) -> void:
 	if player == null or not is_instance_valid(player):
 		return
 
 	# Titik pusat sabetan mengikuti arah ke player saat capit jatuh, bukan hanya kiri/kanan
-	var dir := global_position.direction_to(player.global_position)
 	var hit_center := global_position + dir * melee_slash_offset
 
 	if slash_area:

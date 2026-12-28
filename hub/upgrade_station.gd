@@ -96,6 +96,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if event.is_action_pressed("interact"):
+		var hub := get_tree().current_scene
+		if hub and hub.has_method("is_any_modal_open") and hub.is_any_modal_open():
+			return
 		if not _is_unlocked():
 			if is_instance_valid(SfxManager):
 				SfxManager.play("empty_click", -10.0, 0.92, 1.0)
@@ -103,17 +106,25 @@ func _unhandled_input(event: InputEvent) -> void:
 			return
 		if _has_pending_lore():
 			get_viewport().set_input_as_handled()
-			if _active_menu and is_instance_valid(_active_menu):
+			if _active_menu and is_instance_valid(_active_menu) and not _active_menu.is_queued_for_deletion():
 				_active_menu.queue_free()
 				_active_menu = null
 			_start_finn_lore_delivery()
 			return
-		if _active_menu and is_instance_valid(_active_menu):
-			_active_menu.queue_free()
-			_active_menu = null
-		elif upgrade_menu_scene:
-			_active_menu = upgrade_menu_scene.instantiate()
-			get_tree().current_scene.add_child(_active_menu)
+		if _active_menu and is_instance_valid(_active_menu) and not _active_menu.is_queued_for_deletion():
+			return
+		if upgrade_menu_scene:
+			var menu := upgrade_menu_scene.instantiate()
+			_active_menu = menu
+			menu.tree_exited.connect(func():
+				if _active_menu == menu:
+					_active_menu = null
+			)
+			if hub:
+				hub.add_child(menu)
+				if hub.has_method("register_upgrade_menu"):
+					hub.register_upgrade_menu(menu)
+			get_viewport().set_input_as_handled()
 
 
 func _start_finn_lore_delivery() -> void:
@@ -262,6 +273,9 @@ func _on_body_exited(body: Node2D) -> void:
 		_player_inside = false
 		if prompt_label:
 			prompt_label.visible = false
-		if _active_menu and is_instance_valid(_active_menu):
+		var hub := get_tree().current_scene
+		if hub and hub.has_method("close_upgrade_menu"):
+			hub.close_upgrade_menu()
+		elif _active_menu and is_instance_valid(_active_menu):
 			_active_menu.queue_free()
-			_active_menu = null
+		_active_menu = null

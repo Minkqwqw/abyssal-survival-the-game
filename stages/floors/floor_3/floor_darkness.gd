@@ -152,10 +152,9 @@ func _ready() -> void:
 	var eff_radius := _get_effective_normal_radius()
 	current_vision_radius = eff_radius
 	_base_light_scale = eff_radius / 128.0
-	if is_instance_valid(GameState) and GameState.has_method("get_active_gear_level"):
-		var lantern_lvl := GameState.get_active_gear_level("deep_lantern")
-		if lantern_lvl > 0:
-			player_light_energy += float(lantern_lvl) * 0.05
+	if is_instance_valid(GameState) and GameState.has_method("is_gear_equipped"):
+		if GameState.is_gear_equipped("deep_lantern"):
+			player_light_energy += 0.06
 	z_index = 50
 
 	# Buat modulasi kegelapan global
@@ -178,6 +177,8 @@ func _ready() -> void:
 func _exit_tree() -> void:
 	if active_instance == self:
 		active_instance = null
+	if is_inside_tree() and get_tree().node_added.is_connected(_on_node_added):
+		get_tree().node_added.disconnect(_on_node_added)
 	if _player_light and is_instance_valid(_player_light):
 		_player_light.queue_free()
 
@@ -300,16 +301,24 @@ func _spawn_bioluminescent_wave(world_pos: Vector2, wave_col: Color, radius: flo
 
 func _setup_existing_enemies() -> void:
 	for enemy in get_tree().get_nodes_in_group("enemy"):
-		_apply_darkness_to_enemy(enemy)
+		if not enemy.is_in_group("boss"):
+			_apply_darkness_to_enemy(enemy)
 	for boss in get_tree().get_nodes_in_group("boss"):
 		_apply_darkness_to_boss(boss)
 
 
 func _on_node_added(node: Node) -> void:
-	if node.is_in_group("enemy"):
-		call_deferred("_apply_darkness_to_enemy", node)
-	elif node.is_in_group("boss"):
-		call_deferred("_apply_darkness_to_boss", node)
+	# Group ditambahkan di _ready node, jadi cek ditunda sampai frame berikutnya
+	call_deferred("_check_added_node", node)
+
+
+func _check_added_node(node: Node) -> void:
+	if not is_instance_valid(node):
+		return
+	if node.is_in_group("boss"):
+		_apply_darkness_to_boss(node)
+	elif node.is_in_group("enemy"):
+		_apply_darkness_to_enemy(node)
 
 
 func _apply_darkness_to_enemy(enemy: Node) -> void:

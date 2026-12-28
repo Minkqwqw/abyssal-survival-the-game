@@ -30,6 +30,13 @@ const VIEWBOX_BOTTOM: int = 829
 @export var floor_4_bgm: AudioStream
 @export var floor_5_bgm: AudioStream
 
+@export_group("Boss Background Music")
+@export var boss_1_bgm: AudioStream
+@export var boss_2_bgm: AudioStream
+@export var boss_3_bgm: AudioStream
+@export var boss_4_bgm: AudioStream
+@export var boss_5_bgm: AudioStream
+
 @export_group("Background Music Settings")
 @export var bgm_volume_db: float = -15.0
 
@@ -40,6 +47,7 @@ const VIEWBOX_BOTTOM: int = 829
 @export var pause_menu_scene: PackedScene = preload("res://ui/pause_menu/pause_menu.tscn")
 @export var options_menu_scene: PackedScene = preload("res://ui/options_menu/options_menu.tscn")
 @export var death_screen_scene: PackedScene = preload("res://ui/death_screen/death_screen.tscn")
+@export var level_win_popup_scene: PackedScene = preload("res://ui/win_popup/level_win_popup.tscn")
 
 @onready var stage_bgm: AudioStreamPlayer = get_node_or_null("StageBGM") as AudioStreamPlayer
 @onready var background: ColorRect = get_node_or_null("Background")
@@ -86,7 +94,9 @@ var _f5_epilog_items_collected: int = 0
 var _trigger_neck_x: float = 96.0
 var _trigger_line_node: Line2D = null
 var _active_pause_menu: Node = null
+var _pre_unlock_max_level: int = -1
 var _active_options_menu: Node = null
+var _active_win_popup: Node = null
 var _local_elapsed_seconds: float = 0.0
 var _last_displayed_second: int = -1
 
@@ -251,9 +261,14 @@ func _ready() -> void:
 				1,
 				player.max_health
 			)
-		# Auto-reload magasin dari cadangan peluru yang tersisa setiap masuk stage baru
-		if GameState.has_method("auto_reload_all_weapons_mag"):
-			GameState.auto_reload_all_weapons_mag()
+		else:
+			GameState.player_current_health = player.health
+		# Reset panas laser antar-stage; peluru senjata TIDAK di-reset / ditambah otomatis
+		if GameState.has_method("reset_laser_state"):
+			GameState.reset_laser_state()
+
+	if player and player.has_method("sync_speed_from_state"):
+		player.sync_speed_from_state()
 
 	if player and player.has_method("sync_equipped_weapon_ammo"):
 		player.sync_equipped_weapon_ammo()
@@ -461,6 +476,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if player_dead:
 		return
 	if event.is_action_pressed("ui_cancel"):
+		if _active_win_popup and is_instance_valid(_active_win_popup):
+			return
 		if _active_options_menu and is_instance_valid(_active_options_menu):
 			return
 		if _active_pause_menu and is_instance_valid(_active_pause_menu):
@@ -1099,6 +1116,7 @@ func _on_boss_died() -> void:
 	if is_instance_valid(SfxManager):
 		SfxManager.play("boss_death", -6.0, 0.98, 1.02)
 	if is_instance_valid(GameState):
+		GameState.run_bosses_killed += 1
 		GameState.shake_camera(14.0, 0.55)
 		var lvl_mult: int = maxi(1, StageManager.current_level_id if is_instance_valid(StageManager) else 1)
 		GameState.add_currency(GameState.scale_currency(15 * stage_id * lvl_mult))
@@ -1106,8 +1124,13 @@ func _on_boss_died() -> void:
 	_active_boss = null
 	var active_level := _get_active_level()
 
+	# Buka level berikutnya segera setelah boss mati (popup tetap memakai nilai sebelum unlock)
+	if is_instance_valid(StageManager) and active_level < StageManager.TOTAL_LEVELS:
+		_pre_unlock_max_level = StageManager.max_unlocked_level
+		StageManager.unlock_level(active_level + 1)
+
 	# Fallback Lantai 5 jika die() dipanggil langsung: jalankan flashback -> Bad Ending -> 2 item drop
-	if active_level >= StageManager.TOTAL_LEVELS:
+	if is_instance_valid(StageManager) and active_level >= StageManager.TOTAL_LEVELS:
 		_on_boss5_stunned(null)
 		_on_f5_flashback_finished()
 		return
@@ -1293,8 +1316,49 @@ func _run_story_event(event_id: String, on_finished: Callable = Callable(), forc
 	return true
 
 
+func show_level_win_popup() -> void:
+	if _active_win_popup and is_instance_valid(_active_win_popup):
+		return
+	var active_lvl := _get_active_level()
+	var total_lvls := StageManager.TOTAL_LEVELS if is_instance_valid(StageManager) else 5
+	var newly_unlocked := 0
+	if is_instance_valid(StageManager):
+		if active_lvl < total_lvls:
+			var prev_max: int = _pre_unlock_max_level if _pre_unlock_max_level >= 0 else StageManager.max_unlocked_level
+			if active_lvl + 1 > prev_max:
+				newly_unlocked = active_lvl + 1
+			StageManager.unlock_level(active_lvl + 1)
+		else:
+			StageManager.save_progress()
+
+	if is_instance_valid(SfxManager):
+		SfxManager.play("stage_clear", -7.0, 0.98, 1.04)
+
+	if level_win_popup_scene == null:
+		if is_instance_valid(StageManager):
+			StageManager.complete_stage(stage_id)
+		return
+
+	var elapsed: float = StageManager.run_elapsed_seconds if is_instance_valid(StageManager) else _local_elapsed_seconds
+	var popup := level_win_popup_scene.instantiate()
+	if popup.has_method("setup"):
+		popup.setup({
+			"level_id": active_lvl,
+			"elapsed_seconds": elapsed,
+			"pearls_earned": GameState.run_pearls_earned if is_instance_valid(GameState) else 0,
+			"enemies_killed": GameState.run_enemies_killed if is_instance_valid(GameState) else 0,
+			"bosses_killed": GameState.run_bosses_killed if is_instance_valid(GameState) else 1,
+			"damage_taken": GameState.run_damage_taken if is_instance_valid(GameState) else 0,
+			"current_hp": player.health if (player and is_instance_valid(player)) else 5,
+			"max_hp": player.max_health if (player and is_instance_valid(player)) else 5,
+			"newly_unlocked_level": newly_unlocked,
+		})
+	_active_win_popup = popup
+	add_child(popup)
+
+
 func _grant_stage_clear_supply_reward(play_sfx: bool = true) -> int:
-	var heal_amount: int = GameState.STAGE_CLEAR_HEAL_HP if is_instance_valid(GameState) else 2
+	var heal_amount: int = (GameState.STAGE_CLEAR_HEAL_HP + GameState.get_stage_clear_heal_bonus()) if is_instance_valid(GameState) else 2
 	var healed_hp := 0
 	if player and is_instance_valid(player):
 		if player.has_method("heal"):
@@ -1307,14 +1371,11 @@ func _grant_stage_clear_supply_reward(play_sfx: bool = true) -> int:
 		if is_instance_valid(GameState):
 			GameState.player_current_health = player.health
 
-	var gained_ammo_map: Dictionary = {}
-	if is_instance_valid(GameState) and GameState.has_method("add_stage_clear_ammo_supply"):
-		gained_ammo_map = GameState.add_stage_clear_ammo_supply()
-	if player and is_instance_valid(player) and player.has_method("sync_equipped_weapon_ammo"):
-		player.sync_equipped_weapon_ammo()
-
-	var active_wid := GameState.get_active_weapon_id() if is_instance_valid(GameState) else ""
-	var active_ammo_gained := int(gained_ammo_map.get(active_wid, 0))
+	# Peluru TIDAK di-reset atau ditambah saat selesai stage (tersisa murni sesuai pemakaian)
+	if is_instance_valid(GameState) and GameState.has_method("reset_laser_state"):
+		GameState.reset_laser_state()
+	if is_instance_valid(SaveManager):
+		SaveManager.save_game()
 
 	if play_sfx and is_instance_valid(SfxManager):
 		SfxManager.play("supply_refill", -7.0, 0.98, 1.03)
@@ -1323,21 +1384,20 @@ func _grant_stage_clear_supply_reward(play_sfx: bool = true) -> int:
 		var vfx := SupplyRefillVFX.new()
 		vfx.global_position = player.global_position
 		add_child(vfx)
-		_spawn_supply_popup(player.global_position, healed_hp, active_ammo_gained)
+		_spawn_supply_popup(player.global_position, healed_hp)
 
 	return healed_hp
 
 
-func _spawn_supply_popup(world_pos: Vector2, healed_hp: int, ammo_gained: int = 0) -> void:
+func _spawn_supply_popup(world_pos: Vector2, healed_hp: int) -> void:
 	var holder := Node2D.new()
 	holder.z_index = 45
 	holder.global_position = world_pos + Vector2(0.0, -76.0)
 
-	var hp_part := "+%d HP" % healed_hp if healed_hp > 0 else "HP PENUH"
-	var ammo_part := "+%d AMMO" % ammo_gained if ammo_gained > 0 else "AMMO SUPPLY"
+	var hp_text := "+%d HP!" % healed_hp if healed_hp > 0 else "HP PENUH!"
 
 	var lbl := Label.new()
-	lbl.text = "%s & %s!" % [hp_part, ammo_part]
+	lbl.text = hp_text
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	lbl.position = Vector2(-210.0, -20.0)
 	lbl.size = Vector2(420.0, 40.0)
@@ -1356,27 +1416,34 @@ func _spawn_supply_popup(world_pos: Vector2, healed_hp: int, ammo_gained: int = 
 
 
 func _unlock_exit_portal() -> void:
+	for hz in get_tree().get_nodes_in_group("stage_hazard"):
+		if is_instance_valid(hz):
+			if hz.has_method("deactivate"):
+				hz.deactivate()
+			elif hz.has_method("set_hazard_enabled"):
+				hz.set_hazard_enabled(false)
 	if exit_portal and exit_portal.has_method("set_exit_unlocked"):
 		exit_portal.set_exit_unlocked(true)
 
-	# Relief cahaya sinematik untuk Lantai 3 (Amethyst Cavern) saat ancaman selesai & pintu terbuka
+  # Relief cahaya sinematik untuk Lantai 3 (Amethyst Cavern) saat ancaman selesai & pintu terbuka
 	var darkness := get_node_or_null("FloorDarkness")
 	if darkness and darkness.has_method("trigger_stage_clear_relief"):
 		var exit_pos := exit_portal.global_position if exit_portal else Vector2(0.0, -650.0)
 		darkness.call("trigger_stage_clear_relief", stage_id >= StageManager.TOTAL_STAGES, exit_pos)
 
-	# Berikan supply pemulihan (+2 HP & tambahan ammo) hanya setelah Stage 1 & 2 (Stage 3/Boss tidak perlu)
+	# Berikan pemulihan HP setelah Stage 1 & 2 (peluru tetap tersisa sesuai pemakaian)
 	if stage_id < StageManager.TOTAL_STAGES:
 		_grant_stage_clear_supply_reward(true)
 
+	var supply_hp := (GameState.STAGE_CLEAR_HEAL_HP + GameState.get_stage_clear_heal_bonus()) if is_instance_valid(GameState) else 2
 	var clear_msg := ""
 	var banner_title := "=== STAGE %d SELESAI! ===" % stage_id
-	var banner_sub := "Supply Diterima: +2 HP & Tambahan Ammo! — Menuju Utara [E]"
+	var banner_sub := "Pemulihan Diterima: +%d HP! — Menuju Utara [E]" % supply_hp
 	if stage_id < StageManager.TOTAL_STAGES:
 		var next_stage := stage_id + 1
 		clear_msg = "Pintu terbuka [E]"
 		if next_stage == StageManager.TOTAL_STAGES:
-			banner_sub = "Supply Boss: +2 HP & Tambahan Ammo! — Menuju Utara [E]"
+			banner_sub = "Persiapan Boss: +%d HP! — Menuju Utara [E]" % supply_hp
 	elif _get_active_level() >= StageManager.TOTAL_LEVELS:
 		clear_msg = "Pintu akhir [E]"
 		banner_title = "=== BOSS TERAKHIR DIKALAHKAN! ==="
@@ -1401,6 +1468,8 @@ func _on_player_health_changed(new_health: int) -> void:
 	# Simpan HP terbaru ke GameState
 	if is_instance_valid(GameState):
 		GameState.player_current_health = maxi(new_health, 0)
+	if player and player.has_method("sync_speed_from_state"):
+		player.sync_speed_from_state()
 
 	# Update HUD
 	if player:
@@ -1422,6 +1491,8 @@ func _on_player_died() -> void:
 	if player_dead:
 		return
 	player_dead = true
+	if is_instance_valid(SaveManager):
+		SaveManager.save_game()
 
 	# Catat percobaan pertama Stage 1 selesai (kalah) agar saat kembali ke Lobby langsung dikenalkan Shelly oleh Finn
 	if is_instance_valid(GameState) and not GameState.first_stage_run_done:
@@ -1480,27 +1551,47 @@ func _setup_stage_bgm(active_level: int) -> void:
 		stage_bgm.stop()
 
 	var selected_bgm: AudioStream = null
+	var is_boss_stage: bool = (stage_id == StageManager.TOTAL_STAGES)
 
-	# Pilih musik berdasarkan Level.
-	match active_level:
-		1:
-			selected_bgm = floor_1_bgm
+	# Pilih musik Boss khusus di Stage 3; fallback ke BGM lantai normal jika belum di-assign.
+	if is_boss_stage:
+		match active_level:
+			1:
+				selected_bgm = boss_1_bgm
+			2:
+				selected_bgm = boss_2_bgm
+			3:
+				selected_bgm = boss_3_bgm
+			4:
+				selected_bgm = boss_4_bgm
+			5:
+				selected_bgm = boss_5_bgm
+		if selected_bgm == null and active_level >= 1 and active_level <= 5:
+			var auto_boss_bgm_path := "res://stages/floors/floor_%d/bgm_boss_%d.ogg" % [active_level, active_level]
+			if ResourceLoader.exists(auto_boss_bgm_path):
+				selected_bgm = load(auto_boss_bgm_path) as AudioStream
 
-		2:
-			selected_bgm = floor_2_bgm
+	# Pilih musik berdasarkan Level (Stage 1 & 2, atau fallback Stage 3).
+	if selected_bgm == null:
+		match active_level:
+			1:
+				selected_bgm = floor_1_bgm
 
-		3:
-			selected_bgm = floor_3_bgm
+			2:
+				selected_bgm = floor_2_bgm
 
-		4:
-			selected_bgm = floor_4_bgm
+			3:
+				selected_bgm = floor_3_bgm
 
-		5:
-			selected_bgm = floor_5_bgm
+			4:
+				selected_bgm = floor_4_bgm
 
-		_:
-			push_warning("BaseStage: Level %d tidak memiliki konfigurasi BGM!" % active_level)
-			return
+			5:
+				selected_bgm = floor_5_bgm
+
+			_:
+				push_warning("BaseStage: Level %d tidak memiliki konfigurasi BGM!" % active_level)
+				return
 
 	# Periksa apakah musik sudah dimasukkan.
 	if selected_bgm == null:

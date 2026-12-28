@@ -5,7 +5,7 @@ extends Node2D
 # FLOATING DAMAGE TEXT VFX
 # ============================================================
 # Dipanggil otomatis saat peluru atau laser mengenai musuh / boss.
-# Style: "normal" (putih), "splash" (oranye AoE), "heavy" (emas besar), "immune" (IMMUNE)
+# Style: "normal" (putih), "splash" (oranye AoE), "heavy" (emas besar), "crit" (kuning emas + !), "immune" (IMMUNE), "heal" (+HP), "shield" (SHIELD)
 # ============================================================
 
 var _elapsed: float = 0.0
@@ -20,8 +20,26 @@ static func spawn_damage(target: Node2D, amount: int, style: String = "normal") 
 	var tree := target.get_tree()
 	if tree == null or tree.current_scene == null:
 		return
-	var text := str(amount)
+	var text := "%d!" % amount if style == "crit" else str(amount)
 	_spawn_internal(tree.current_scene, target.global_position, text, style)
+
+
+static func spawn_heal(target: Node2D, amount: int) -> void:
+	if target == null or not is_instance_valid(target) or amount <= 0:
+		return
+	var tree := target.get_tree()
+	if tree == null or tree.current_scene == null:
+		return
+	_spawn_internal(tree.current_scene, target.global_position, "+%d HP" % amount, "heal")
+
+
+static func spawn_shield_block(target: Node2D) -> void:
+	if target == null or not is_instance_valid(target):
+		return
+	var tree := target.get_tree()
+	if tree == null or tree.current_scene == null:
+		return
+	_spawn_internal(tree.current_scene, target.global_position, "SHIELD!", "shield")
 
 
 static func spawn_immune(target: Node2D) -> void:
@@ -76,6 +94,27 @@ static func _spawn_internal(parent_node: Node, world_pos: Vector2, text: String,
 			outline_size = 4
 			popup._duration = 0.62
 			popup._velocity.y = -52.0
+		"crit":
+			font_size = 24
+			font_color = Color(1.0, 0.92, 0.24, 1.0)
+			outline_color = Color(0.22, 0.06, 0.01, 0.98)
+			outline_size = 6
+			popup._duration = 0.78
+			popup._velocity.y = -82.0
+		"heal":
+			font_size = 19
+			font_color = Color(0.45, 1.0, 0.68, 1.0)
+			outline_color = Color(0.02, 0.14, 0.08, 0.96)
+			outline_size = 5
+			popup._duration = 0.80
+			popup._velocity.y = -62.0
+		"shield":
+			font_size = 18
+			font_color = Color(0.45, 0.96, 1.0, 1.0)
+			outline_color = Color(0.02, 0.10, 0.18, 0.96)
+			outline_size = 5
+			popup._duration = 0.72
+			popup._velocity.y = -64.0
 
 	lbl.add_theme_font_size_override("font_size", font_size)
 	lbl.add_theme_color_override("font_color", font_color)
@@ -86,6 +125,14 @@ static func _spawn_internal(parent_node: Node, world_pos: Vector2, text: String,
 	popup._label = lbl
 	popup.scale = Vector2(0.55, 0.55)
 	parent_node.add_child(popup)
+
+
+func _ready() -> void:
+	var mat := CanvasItemMaterial.new()
+	mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	material = mat
+	if _label != null:
+		_label.material = mat
 
 
 func _process(delta: float) -> void:

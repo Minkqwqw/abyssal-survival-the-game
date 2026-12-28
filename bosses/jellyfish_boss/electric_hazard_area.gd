@@ -9,6 +9,9 @@ extends Area2D
 #  2. Zona listrik acak Jellyfish Biru (electric strike / storm).
 # ============================================================
 
+const MAX_ACTIVE_HAZARDS: int = 10
+const REDRAW_INTERVAL: float = 0.05
+
 @export_group("Hazard Settings")
 @export var damage: int = 1
 @export var duration: float = 3.5
@@ -25,6 +28,7 @@ var _tick_timer: float = 0.0
 var _anim_time: float = 0.0
 var _spawn_t: float = 0.0
 var _bolt_reseed_timer: float = 0.0
+var _redraw_timer: float = 0.0
 var _fade_t: float = 1.0
 var _circle_shape: CircleShape2D
 var _targets_inside: Array[Node2D] = []
@@ -34,6 +38,8 @@ var _motes: Array[Dictionary] = []
 
 
 func _ready() -> void:
+	add_to_group("electric_hazard")
+	_enforce_hazard_cap()
 	collision_layer = 16
 	collision_mask = 2 # Hanya mendeteksi Player (layer 2)
 	monitoring = true
@@ -63,33 +69,45 @@ func _ready() -> void:
 		monitoring = true
 
 
+func _enforce_hazard_cap() -> void:
+	var active := get_tree().get_nodes_in_group("electric_hazard")
+	var live: Array[Node] = []
+	for h in active:
+		if is_instance_valid(h) and h != self and not bool(h.get("_is_fading")):
+			live.append(h)
+	var excess := (live.size() + 1) - MAX_ACTIVE_HAZARDS
+	for i in range(maxi(0, excess)):
+		if i < live.size() and live[i].has_method("_fade_out_and_free"):
+			live[i]._fade_out_and_free()
+
+
 func _init_visual_particles() -> void:
 	_motes.clear()
-	for i in range(6):
+	for i in range(3):
 		_motes.append({
-			"ang": (TAU * float(i) / 6.0) + randf_range(-0.4, 0.4),
-			"dist": randf_range(0.18, 0.85),
-			"t": float(i) / 6.0,
-			"spd": randf_range(0.55, 1.05),
-			"sz": randf_range(2.2, 4.2),
+			"ang": (TAU * float(i) / 3.0) + randf_range(-0.4, 0.4),
+			"dist": randf_range(0.22, 0.80),
+			"t": float(i) / 3.0,
+			"spd": randf_range(0.55, 0.95),
+			"sz": randf_range(2.2, 3.6),
 		})
 
 
 func _rebuild_interior_bolts() -> void:
 	_interior_bolts.clear()
-	var bolt_count := 4 if radius >= 60.0 else 3
+	var bolt_count := 2
 	for i in range(bolt_count):
 		var a0 := randf_range(0.0, TAU)
 		var a1 := a0 + randf_range(1.6, 3.6)
-		var p_start := Vector2(cos(a0), sin(a0)) * (radius * randf_range(0.70, 0.94))
-		var p_end := Vector2(cos(a1), sin(a1)) * (radius * randf_range(0.55, 0.92))
+		var p_start := Vector2(cos(a0), sin(a0)) * (radius * randf_range(0.70, 0.92))
+		var p_end := Vector2(cos(a1), sin(a1)) * (radius * randf_range(0.55, 0.90))
 		var delta_vec := p_end - p_start
 		var perp := Vector2(-delta_vec.y, delta_vec.x).normalized()
 		var pts := PackedVector2Array()
-		var segs := 4
+		var segs := 3
 		for s in range(segs + 1):
 			var frac := float(s) / float(segs)
-			var jitter := 0.0 if (s == 0 or s == segs) else randf_range(-radius * 0.24, radius * 0.24)
+			var jitter := 0.0 if (s == 0 or s == segs) else randf_range(-radius * 0.22, radius * 0.22)
 			pts.append(p_start.lerp(p_end, frac) + perp * jitter)
 		_interior_bolts.append(pts)
 
@@ -119,13 +137,17 @@ func _process(delta: float) -> void:
 		m["t"] = fmod(float(m["t"]) + delta * float(m["spd"]), 1.0)
 
 	_bolt_reseed_timer += delta
-	if _bolt_reseed_timer >= 0.075:
+	if _bolt_reseed_timer >= 0.15:
 		_bolt_reseed_timer = 0.0
 		_rebuild_interior_bolts()
 
 	if _is_fading:
 		_fade_t = maxf(0.0, _fade_t - delta * 2.8)
-	queue_redraw()
+
+	_redraw_timer += delta
+	if _redraw_timer >= REDRAW_INTERVAL:
+		_redraw_timer = 0.0
+		queue_redraw()
 
 	if telegraph_time > 0.0:
 		telegraph_time -= delta
@@ -200,11 +222,11 @@ func _draw() -> void:
 		var warn_pulse: float = 0.45 + 0.35 * sin(_anim_time * 14.0)
 		var warn_color := Color(hazard_color.r, hazard_color.g, hazard_color.b, warn_pulse * 0.36)
 		draw_circle(Vector2.ZERO, radius, warn_color)
-		draw_arc(Vector2.ZERO, radius, 0.0, TAU, 28, Color(hazard_color.r, hazard_color.g, hazard_color.b, 0.92), 2.8, true)
+		draw_arc(Vector2.ZERO, radius, 0.0, TAU, 18, Color(hazard_color.r, hazard_color.g, hazard_color.b, 0.92), 2.8, false)
 		var spin_t := _anim_time * 3.6
-		for i in range(4):
-			var a0 := spin_t + (TAU * float(i) / 4.0)
-			draw_arc(Vector2.ZERO, radius * 0.82, a0, a0 + 0.8, 12, Color(1.0, 1.0, 1.0, 0.78), 2.0, true)
+		for i in range(2):
+			var a0 := spin_t + (PI * float(i))
+			draw_arc(Vector2.ZERO, radius * 0.82, a0, a0 + 0.9, 6, Color(1.0, 1.0, 1.0, 0.78), 2.0, false)
 		return
 
 	# Pop-in surge saat zona baru muncul + shrink halus saat memudar
@@ -213,49 +235,43 @@ func _draw() -> void:
 	var surge_flash := clampf(1.0 - _spawn_t * 2.5, 0.0, 1.0)
 	var pulse := 0.5 + 0.5 * sin(_anim_time * 9.5)
 
-	# 1. Outer plasma bloom + inner dark contrast basin (membuat zona listrik sangat tajam di atas lantai)
-	draw_circle(Vector2.ZERO, cur_r * 1.14, Color(hazard_color.r, hazard_color.g, hazard_color.b, 0.14 + pulse * 0.06))
-	draw_circle(Vector2.ZERO, cur_r, Color(hazard_color.r * 0.14, hazard_color.g * 0.16, hazard_color.b * 0.22, 0.42))
-	draw_circle(Vector2.ZERO, cur_r * 0.88, Color(hazard_color.r, hazard_color.g, hazard_color.b, 0.22 + pulse * 0.10))
-	draw_circle(Vector2.ZERO, cur_r * 0.36, Color(hazard_color.r, hazard_color.g, hazard_color.b, 0.34 + pulse * 0.14))
-	draw_circle(Vector2.ZERO, cur_r * 0.16, Color(1.0, 1.0, 1.0, 0.55 + pulse * 0.25))
+	# 1. Dasar zona listrik kontras tinggi (ringan: 3 lingkaran tanpa overdraw berlapis)
+	draw_circle(Vector2.ZERO, cur_r, Color(hazard_color.r * 0.16, hazard_color.g * 0.18, hazard_color.b * 0.24, 0.42))
+	draw_circle(Vector2.ZERO, cur_r * 0.86, Color(hazard_color.r, hazard_color.g, hazard_color.b, 0.24 + pulse * 0.10))
+	draw_circle(Vector2.ZERO, cur_r * 0.22, Color(1.0, 1.0, 1.0, 0.48 + pulse * 0.22))
 
-	# 2. Cincin Tesla berputar ganda (luar searah jarum jam, dalam berlawanan)
+	# 2. Cincin Tesla berputar (tanpa antialiased CPU feathering)
 	var cw := _anim_time * 2.8
-	var ccw := -_anim_time * 3.8
-	draw_arc(Vector2.ZERO, cur_r, 0.0, TAU, 32, Color(hazard_color.r, hazard_color.g, hazard_color.b, 0.88), 3.0, true)
-	for i in range(4):
-		var a_out := cw + (TAU * float(i) / 4.0)
-		draw_arc(Vector2.ZERO, cur_r * 1.04, a_out, a_out + 0.85, 10, Color(1.0, 1.0, 1.0, 0.78), 2.2, true)
-		var a_in := ccw + (TAU * float(i) / 4.0)
-		draw_arc(Vector2.ZERO, cur_r * 0.64, a_in, a_in + 0.75, 10, Color(hazard_color.r, hazard_color.g, hazard_color.b, 0.74), 2.0, true)
-		# Node jangkar listrik di tepi cincin
-		var node_pt := Vector2(cos(a_out), sin(a_out)) * cur_r
-		draw_circle(node_pt, 4.2, Color(hazard_color.r, hazard_color.g, hazard_color.b, 0.9))
-		draw_circle(node_pt, 2.0, Color(1.0, 1.0, 1.0, 0.98))
+	draw_arc(Vector2.ZERO, cur_r, 0.0, TAU, 18, Color(hazard_color.r, hazard_color.g, hazard_color.b, 0.88), 3.0, false)
+	for i in range(2):
+		var a_out := cw + (PI * float(i))
+		draw_arc(Vector2.ZERO, cur_r * 1.04, a_out, a_out + 0.95, 6, Color(1.0, 1.0, 1.0, 0.76), 2.0, false)
 
-	# 3. Sambaran petir hidup zig-zag di dalam zona
+	# 3. Sambaran petir hidup zig-zag di dalam zona (hindari alokasi array saat ukuran stabil)
 	var bolt_scale := cur_r / maxf(1.0, radius)
+	var needs_scale := absf(bolt_scale - 1.0) > 0.025
+	var col_outer := Color(hazard_color.r, hazard_color.g, hazard_color.b, 0.88)
+	var col_core := Color(1.0, 1.0, 1.0, 0.94)
 	for bolt in _interior_bolts:
-		var scaled := PackedVector2Array()
-		for pt in bolt:
-			scaled.append(pt * bolt_scale)
-		draw_polyline(scaled, Color(hazard_color.r, hazard_color.g, hazard_color.b, 0.45), 5.2, true)
-		draw_polyline(scaled, Color(hazard_color.r, hazard_color.g, hazard_color.b, 0.94), 2.5, true)
-		draw_polyline(scaled, Color(1.0, 1.0, 1.0, 0.96), 1.15, true)
+		var pts := bolt
+		if needs_scale:
+			pts = PackedVector2Array()
+			pts.resize(bolt.size())
+			for j in range(bolt.size()):
+				pts[j] = bolt[j] * bolt_scale
+		draw_polyline(pts, col_outer, 3.0, false)
+		draw_polyline(pts, col_core, 1.2, false)
 
 	# 4. Partikel percikan listrik naik halus di dalam area
 	for m in _motes:
 		var mt := float(m["t"])
 		var ang := float(m["ang"]) + _anim_time * 1.2
 		var d := cur_r * float(m["dist"])
-		var mp := Vector2(cos(ang) * d, sin(ang) * d - mt * 18.0)
-		var ma := sin(mt * PI) * 0.90
+		var mp := Vector2(cos(ang) * d, sin(ang) * d - mt * 16.0)
+		var ma := sin(mt * PI) * 0.85
 		var sz := float(m["sz"]) * (1.0 - mt * 0.35)
 		draw_circle(mp, sz, Color(hazard_color.r, hazard_color.g, hazard_color.b, ma))
-		draw_circle(mp, sz * 0.48, Color(1.0, 1.0, 1.0, ma))
 
-	# 5. Kilatan aktifasi saat zona baru meledak muncul
+	# 5. Kilatan aktifasi saat zona baru muncul
 	if surge_flash > 0.01:
-		draw_circle(Vector2.ZERO, cur_r * (1.0 + 0.35 * (1.0 - surge_flash)), Color(1.0, 1.0, 1.0, 0.45 * surge_flash))
-		draw_arc(Vector2.ZERO, cur_r * (1.0 + 0.5 * (1.0 - surge_flash)), 0.0, TAU, 28, Color(1.0, 1.0, 1.0, 0.85 * surge_flash), 4.0 * surge_flash, true)
+		draw_arc(Vector2.ZERO, cur_r * (1.0 + 0.45 * (1.0 - surge_flash)), 0.0, TAU, 16, Color(1.0, 1.0, 1.0, 0.82 * surge_flash), 3.6 * surge_flash, false)

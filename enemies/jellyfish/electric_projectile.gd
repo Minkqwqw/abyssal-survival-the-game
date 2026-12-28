@@ -19,6 +19,7 @@ var _tint_color: Color = Color(0.32, 0.90, 1.0, 1.0)
 var _base_sprite_scale: Vector2 = Vector2(0.76, 0.76)
 var _trail_points: Array[Vector2] = []
 var _trail_timer: float = 0.0
+var _redraw_timer: float = 0.0
 var _checked_initial_overlap: bool = false
 
 
@@ -82,15 +83,18 @@ func _physics_process(delta: float) -> void:
 		var pulse := sin(_age * 22.0) * 0.07
 		anim.scale = Vector2(_base_sprite_scale.x * (1.0 + pulse), _base_sprite_scale.y * (1.0 - pulse * 0.8))
 
-	# Rekam jejak listrik untuk ekor plasma
+	# Rekam jejak listrik untuk ekor plasma (dibatasi agar hemat CPU saat proyektil banyak)
 	_trail_timer += delta
-	if _trail_timer >= 0.022:
+	if _trail_timer >= 0.04:
 		_trail_timer = 0.0
 		_trail_points.push_front(global_position)
-		if _trail_points.size() > 7:
+		if _trail_points.size() > 4:
 			_trail_points.pop_back()
 
-	queue_redraw()
+	_redraw_timer += delta
+	if _redraw_timer >= 0.033:
+		_redraw_timer = 0.0
+		queue_redraw()
 
 
 # ============================================================
@@ -165,11 +169,10 @@ func _draw() -> void:
 	var pulse := 0.5 + 0.5 * sin(_age * 24.0)
 	draw_circle(Vector2.ZERO, 30.0 + pulse * 6.0, Color(_tint_color.r, _tint_color.g, _tint_color.b, 0.22))
 
-	# Jejak listrik tipis mengikuti lintasan terbang orb
+	# Jejak listrik tipis mengikuti lintasan terbang orb (tanpa AA overhead)
 	if _trail_points.size() >= 2:
 		for i in range(_trail_points.size() - 1):
 			var p0 := to_local(_trail_points[i])
 			var p1 := to_local(_trail_points[i + 1])
 			var frac := 1.0 - float(i) / float(_trail_points.size())
-			draw_line(p0, p1, Color(_tint_color.r, _tint_color.g, _tint_color.b, 0.55 * frac), 10.0 * frac, true)
-			draw_line(p0, p1, Color(1.0, 1.0, 1.0, 0.72 * frac), 4.0 * frac, true)
+			draw_line(p0, p1, Color(_tint_color.r, _tint_color.g, _tint_color.b, 0.65 * frac), 8.0 * frac, false)

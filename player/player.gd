@@ -5,6 +5,35 @@ signal health_changed(new_health: int)
 signal died
 
 const FACING_HYSTERESIS := 0.15
+const BUBBLE_SHIELD_COOLDOWN := 60.0
+const SHOCKWAVE_FINS_COOLDOWN := 3.5
+const SHOCKWAVE_FINS_RADIUS := 90.0
+const SHOCKWAVE_FINS_DAMAGE := 18
+
+
+class ShockwaveRingVFX extends Node2D:
+	var max_radius: float = 110.0
+	var tint: Color = Color(0.35, 0.92, 1.0, 1.0)
+	var _elapsed: float = 0.0
+	var _duration: float = 0.28
+
+	func _ready() -> void:
+		z_index = 12
+
+	func _process(delta: float) -> void:
+		_elapsed += delta
+		if _elapsed >= _duration:
+			queue_free()
+			return
+		queue_redraw()
+
+	func _draw() -> void:
+		var t := clampf(_elapsed / _duration, 0.0, 1.0)
+		var r := lerpf(20.0, max_radius, 1.0 - pow(1.0 - t, 2.0))
+		var alpha := 1.0 - t
+		draw_circle(Vector2.ZERO, r, Color(tint.r, tint.g, tint.b, 0.16 * alpha))
+		draw_arc(Vector2.ZERO, r, 0.0, TAU, 32, Color(tint.r, tint.g, tint.b, 0.85 * alpha), 3.5 * (1.0 - t * 0.5), true)
+		draw_arc(Vector2.ZERO, r * 0.7, 0.0, TAU, 24, Color(1.0, 1.0, 1.0, 0.55 * alpha), 1.8, true)
 
 
 class WaterBubbleVFX extends Node2D:
@@ -31,6 +60,24 @@ class WaterBubbleVFX extends Node2D:
 		var r: float = radius * (0.75 + 0.45 * t)
 		draw_circle(Vector2.ZERO, r, Color(tint.r, tint.g, tint.b, alpha * 0.42))
 		draw_arc(Vector2.ZERO, r, 0.0, TAU, 14, Color(1.0, 1.0, 1.0, alpha * 0.9), 1.4, false)
+
+class BubbleShieldOverlay extends Node2D:
+	var pulse_time: float = 0.0
+
+	func _ready() -> void:
+		z_index = 3
+
+	func _draw() -> void:
+		var pulse := 0.5 + 0.5 * sin(pulse_time * 3.8)
+		var center := Vector2(0.0, -2.0)
+		var shield_r := 56.0 + pulse * 2.5
+		# Lapisan kubah gelembung transparan di depan karakter
+		draw_circle(center, shield_r, Color(0.38, 0.92, 1.0, 0.11 + pulse * 0.05))
+		draw_arc(center, shield_r, 0.0, TAU, 36, Color(0.55, 0.96, 1.0, 0.52 + pulse * 0.22), 2.4, true)
+		# Kilau pantulan kaca gelembung di bagian atas-kiri & bawah-kanan
+		draw_arc(center, shield_r - 6.0, -2.55, -1.55, 12, Color(1.0, 1.0, 1.0, 0.68), 2.4, true)
+		draw_arc(center, shield_r - 6.0, 0.45, 0.95, 8, Color(0.75, 0.98, 1.0, 0.38), 1.6, true)
+
 
 @export var speed: float = 250.0
 @export var acceleration: float = 1800.0
@@ -100,9 +147,15 @@ var _shake_timer: float = 0.0
 var _shake_duration: float = 0.0
 var _base_anim_scale: Vector2 = Vector2(0.64, 0.64)
 var _dash_afterimage_timer: float = 0.0
+var _post_dash_grace_timer: float = 0.0
 var _step_bubble_timer: float = 0.0
 var _immune_blink_time: float = 0.0
 var _squash_tween: Tween = null
+var _bubble_shield_ready: bool = true
+var _bubble_shield_cd: float = 0.0
+var _bubble_pulse_time: float = 0.0
+var _bubble_shield_overlay: BubbleShieldOverlay = null
+var _shockwave_cd: float = 0.0
 
 # Collision exception selama dash
 var _dash_collision_exceptions: Array[CollisionObject2D] = []
@@ -133,8 +186,13 @@ func _ready() -> void:
 
 	if anim:
 		_base_anim_scale = anim.scale
+	_bubble_shield_overlay = BubbleShieldOverlay.new()
+	_bubble_shield_overlay.name = "BubbleShieldOverlay"
+	_bubble_shield_overlay.visible = false
+	add_child(_bubble_shield_overlay)
 	_configure_animation_loops()
 	_sync_active_weapon_scene()
+	_update_bubble_shield_visual()
 	queue_redraw()
 
 
@@ -154,6 +212,12 @@ func _apply_upgrades(reset_hp: bool = false) -> void:
 		dash_cooldown_timer.wait_time = dash_cooldown
 
 	health_changed.emit(health)
+	queue_redraw()
+
+
+func sync_speed_from_state() -> void:
+	if is_instance_valid(GameState):
+		speed = base_speed + GameState.get_move_speed_bonus()
 
 
 func _on_upgrade_purchased(_upgrade_id: String, _new_level: int) -> void:
@@ -175,7 +239,10 @@ func _on_shop_inventory_changed() -> void:
 	elif health > max_health:
 		health = max_health
 		health_changed.emit(health)
+	sync_speed_from_state()
 	_sync_active_weapon_scene()
+	_update_bubble_shield_visual()
+	queue_redraw()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -215,6 +282,21 @@ func _process(delta: float) -> void:
 			camera.offset = Vector2.ZERO
 			_shake_intensity = 0.0
 
+	# Cooldown item pasif Bubble Shield & Shockwave Fins
+	if _shockwave_cd > 0.0:
+		_shockwave_cd = maxf(0.0, _shockwave_cd - delta)
+	if is_instance_valid(GameState) and GameState.is_gear_equipped("bubble_shield") and not _is_dead:
+		if not _bubble_shield_ready:
+			_bubble_shield_cd = maxf(0.0, _bubble_shield_cd - delta)
+			if _bubble_shield_cd <= 0.0:
+				_bubble_shield_ready = true
+				_update_bubble_shield_visual()
+		else:
+			_bubble_pulse_time += delta
+			_update_bubble_shield_visual()
+	elif _bubble_shield_overlay and _bubble_shield_overlay.visible:
+		_bubble_shield_overlay.visible = false
+
 	# Efek kedip i-frames halus saat kebal setelah terkena hit (tetap bisa jalan & animasi 4 arah!)
 	if anim != null and not _is_dead:
 		if _damage_immune:
@@ -241,6 +323,9 @@ func heal(amount: int) -> int:
 	health = clampi(health + amount, 0, max_health)
 	var gained := health - prev_hp
 	if gained > 0:
+		if is_instance_valid(GameState):
+			GameState.player_current_health = maxi(health, 0)
+			speed = base_speed + GameState.get_move_speed_bonus()
 		health_changed.emit(health)
 	return gained
 
@@ -293,6 +378,7 @@ func set_cutscene_lock(locked: bool) -> void:
 			if dash_timer:
 				dash_timer.stop()
 			_disable_dash_collision_exceptions()
+		_post_dash_grace_timer = 0.0
 		if weapon and is_instance_valid(weapon) and weapon.has_method("cancel_charge"):
 			weapon.cancel_charge()
 		if not _is_dead:
@@ -305,6 +391,9 @@ func _physics_process(delta: float) -> void:
 	if _is_dead or _buried_pose:
 		velocity = Vector2.ZERO
 		return
+
+	if _post_dash_grace_timer > 0.0:
+		_post_dash_grace_timer = maxf(0.0, _post_dash_grace_timer - delta)
 
 	if is_cutscene_locked():
 		velocity = Vector2.ZERO
@@ -445,8 +534,10 @@ func _get_backpedal_factor(input_dir: Vector2) -> float:
 
 	var dot := input_dir.normalized().dot(aim_dir)
 	var backward_amount := clampf(-dot, 0.0, 1.0)
+	var backpedal_bonus := GameState.get_backpedal_speed_bonus() if (is_instance_valid(GameState) and GameState.has_method("get_backpedal_speed_bonus")) else 0.0
+	var eff_backpedal := clampf(backpedal_speed_multiplier + backpedal_bonus, 0.1, 0.90)
 
-	return lerpf(1.0, backpedal_speed_multiplier, backward_amount)
+	return lerpf(1.0, eff_backpedal, backward_amount)
 
 
 func _update_walk_sfx() -> void:
@@ -517,6 +608,7 @@ func _start_dash() -> void:
 	_hit_lock = false
 	_spawn_dash_burst_bubbles()
 	_spawn_dash_afterimage()
+	_trigger_shockwave_fins()
 	_squash_stretch(Vector2(1.22, 0.82), 0.05, 0.14)
 	_play_dash_anim()
 	queue_redraw()
@@ -524,6 +616,8 @@ func _start_dash() -> void:
 
 func _on_dash_finished() -> void:
 	is_dashing = false
+	velocity = velocity.limit_length(speed)
+	_post_dash_grace_timer = 0.10
 	_disable_dash_collision_exceptions()
 	_squash_stretch(Vector2(0.90, 1.12), 0.05, 0.12)
 	queue_redraw()
@@ -663,7 +757,22 @@ func take_damage(amount: int) -> void:
 	if _is_god_mode() or is_cutscene_locked():
 		return
 
-	if amount <= 0 or is_dashing or _damage_immune or health <= 0 or _is_dead:
+	if amount <= 0 or is_dashing or _post_dash_grace_timer > 0.0 or _damage_immune or health <= 0 or _is_dead:
+		return
+
+	# Item pasif Bubble Shield: serap 1 serangan penuh lalu cooldown 40 detik
+	if is_instance_valid(GameState) and GameState.is_gear_equipped("bubble_shield") and _bubble_shield_ready:
+		_bubble_shield_ready = false
+		_bubble_shield_cd = BUBBLE_SHIELD_COOLDOWN
+		_damage_immune = true
+		_immunity_token += 1
+		_start_damage_immunity(_immunity_token, 0.55)
+		DamageNumber.spawn_shield_block(self)
+		_spawn_shockwave_ring(76.0, Color(0.45, 0.96, 1.0, 1.0))
+		if dash_sfx != null:
+			dash_sfx.play()
+		shake_camera(4.0, 0.14)
+		_update_bubble_shield_visual()
 		return
 
 	_damage_immune = true
@@ -671,6 +780,10 @@ func take_damage(amount: int) -> void:
 	_start_damage_immunity(_immunity_token)
 
 	health -= amount
+	if is_instance_valid(GameState):
+		GameState.run_damage_taken += amount
+		GameState.player_current_health = maxi(health, 0)
+		speed = base_speed + GameState.get_move_speed_bonus()
 
 	if hit_sfx != null:
 		hit_sfx.play()
@@ -684,9 +797,10 @@ func take_damage(amount: int) -> void:
 		_play_hit_anim()
 
 
-func _start_damage_immunity(token: int) -> void:
+func _start_damage_immunity(token: int, duration_override: float = -1.0) -> void:
 	_immune_blink_time = 0.0
-	await get_tree().create_timer(hit_immunity_duration).timeout
+	var wait_sec := duration_override if duration_override > 0.0 else hit_immunity_duration
+	await get_tree().create_timer(wait_sec, false).timeout
 
 	if not is_instance_valid(self):
 		return
@@ -710,7 +824,7 @@ func _play_hit_anim() -> void:
 	_squash_stretch(Vector2(1.18, 0.84), 0.05, 0.14)
 	_play_anim(hit_anim, false, 1.0, true)
 
-	await get_tree().create_timer(_anim_length(hit_anim)).timeout
+	await get_tree().create_timer(_anim_length(hit_anim), false).timeout
 
 	if is_instance_valid(self) and not _is_dead and token == _hit_token:
 		_hit_lock = false
@@ -721,6 +835,7 @@ func _die() -> void:
 	_stop_walk_sfx()
 
 	is_dashing = false
+	_post_dash_grace_timer = 0.0
 	_disable_dash_collision_exceptions()
 
 	_hit_lock = false
@@ -741,12 +856,13 @@ func _die() -> void:
 	if anim:
 		anim.modulate = Color.WHITE
 		anim.scale = _base_anim_scale
+	_update_bubble_shield_visual()
 	queue_redraw()
 	if death_anim != "":
 		_play_anim(death_anim, false, 1.0, true)
-		await get_tree().create_timer(_anim_length(death_anim) + death_pause).timeout
+		await get_tree().create_timer(_anim_length(death_anim) + death_pause, false).timeout
 	else:
-		await get_tree().create_timer(death_pause).timeout
+		await get_tree().create_timer(death_pause, false).timeout
 
 	if not is_instance_valid(self):
 		return
@@ -830,6 +946,68 @@ func _update_footstep_bubbles(delta: float) -> void:
 	b.duration = 0.36
 	b.tint = Color(0.62, 0.94, 1.0, 0.58)
 	scene_root.add_child(b)
+
+
+func _spawn_shockwave_ring(radius_px: float, tint: Color) -> void:
+	var scene_root := get_tree().current_scene
+	if scene_root == null:
+		return
+	var ring := ShockwaveRingVFX.new()
+	ring.max_radius = radius_px
+	ring.tint = tint
+	ring.global_position = global_position
+	scene_root.add_child(ring)
+
+
+func _trigger_shockwave_fins() -> void:
+	if not can_shoot or _shockwave_cd > 0.0:
+		return
+	if not (is_instance_valid(GameState) and GameState.is_gear_equipped("shockwave_fins")):
+		return
+	_shockwave_cd = SHOCKWAVE_FINS_COOLDOWN
+	_spawn_shockwave_ring(SHOCKWAVE_FINS_RADIUS, Color(0.32, 0.90, 1.0, 1.0))
+
+	var dmg_mult: float = GameState.get_attack_damage_multiplier() if (is_instance_valid(GameState) and GameState.has_method("get_attack_damage_multiplier")) else 1.0
+	var shockwave_dmg: int = maxi(1, roundi(float(SHOCKWAVE_FINS_DAMAGE) * dmg_mult))
+
+	for enemy in get_tree().get_nodes_in_group("enemy"):
+		if not is_instance_valid(enemy) or not (enemy is Node2D):
+			continue
+		if ("_is_dying" in enemy and bool(enemy.get("_is_dying"))) or ("_is_dead" in enemy and bool(enemy.get("_is_dead"))):
+			continue
+		if "current_health" in enemy and int(enemy.get("current_health")) <= 0:
+			continue
+		var enemy_node := enemy as Node2D
+		if enemy_node.global_position.distance_to(global_position) > SHOCKWAVE_FINS_RADIUS:
+			continue
+		var is_phase_tr := "_is_phase_transitioning" in enemy_node and bool(enemy_node.get("_is_phase_transitioning"))
+		if is_phase_tr:
+			continue
+		var is_imm := "_is_invulnerable" in enemy_node and bool(enemy_node.get("_is_invulnerable"))
+		if is_imm:
+			DamageNumber.spawn_immune(enemy_node)
+			continue
+		if enemy_node.has_method("take_damage"):
+			DamageNumber.spawn_damage(enemy_node, shockwave_dmg, "normal")
+			enemy_node.take_damage(shockwave_dmg)
+		if is_instance_valid(enemy_node) and not enemy_node.is_in_group("boss") and ("knockback" in enemy_node):
+			var push_dir := global_position.direction_to(enemy_node.global_position)
+			enemy_node.knockback = push_dir * 260.0
+
+
+func _update_bubble_shield_visual() -> void:
+	if _bubble_shield_overlay == null or not is_instance_valid(_bubble_shield_overlay):
+		return
+	var show_shield := (
+		not _is_dead
+		and _bubble_shield_ready
+		and is_instance_valid(GameState)
+		and GameState.is_gear_equipped("bubble_shield")
+	)
+	_bubble_shield_overlay.visible = show_shield
+	if show_shield:
+		_bubble_shield_overlay.pulse_time = _bubble_pulse_time
+		_bubble_shield_overlay.queue_redraw()
 
 
 func _draw() -> void:

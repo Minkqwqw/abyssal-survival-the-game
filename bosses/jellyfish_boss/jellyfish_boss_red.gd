@@ -19,8 +19,8 @@ enum State { CHASE, RUSH_WINDUP, RUSH_SKILL, BURST_ATTACK, STUNNED }
 @export var rush_speed: float = 380.0
 @export var rush_duration: float = 1.3
 @export var rush_cooldown: float = 7.0
-@export var trail_spawn_interval: float = 0.16 # Detik antar pembuatan jejak listrik
-@export var trail_hazard_duration: float = 4.0
+@export var trail_spawn_interval: float = 0.28 # Detik antar pembuatan jejak listrik
+@export var trail_hazard_duration: float = 2.6
 @export var trail_hazard_radius: float = 40.0
 @export var trail_color: Color = Color(1.0, 0.28, 0.18, 0.85) # Merah neon membara
 
@@ -54,13 +54,14 @@ var _burst_telegraph_timer: float = 0.0
 var _burst_current_windup: float = 0.55
 var _cast_token: int = 0
 var _vfx_time: float = 0.0
+var _vfx_redraw_timer: float = 0.0
 var _last_rush_trail_pos: Vector2 = Vector2.ZERO
 var _has_rush_trail_pos: bool = false
 
 
 func _ready() -> void:
 	boss_title = "CRIMSON VOLT JELLYFISH"
-	max_health = 1050
+	max_health = 820
 	speed = 195.0 # Gerak dasar cepat
 	contact_damage = 1
 	currency_reward = 40
@@ -157,8 +158,8 @@ func _process_chase(_delta: float) -> void:
 	if not _hit_anim_playing:
 		_play_anim(&"walk")
 
-	# Tinggalkan jejak listrik saat bergerak di fase chase
-	var chase_trail_interval := trail_spawn_interval * (1.25 if phase == 2 else 1.8)
+	# Tinggalkan jejak listrik saat bergerak di fase chase (jarak cukup renggang agar performa stabil)
+	var chase_trail_interval := trail_spawn_interval * (1.5 if phase == 2 else 2.2)
 	if _trail_timer >= chase_trail_interval:
 		_trail_timer = 0.0
 		_spawn_electric_trail()
@@ -206,7 +207,6 @@ func _start_rush_skill() -> void:
 func _process_rush_windup(delta: float) -> void:
 	velocity = Vector2.ZERO
 	_state_timer = maxf(_state_timer - delta, 0.0)
-	queue_redraw()
 	if _state_timer <= 0.0:
 		_rush_telegraph_active = false
 		queue_redraw()
@@ -228,9 +228,9 @@ func _process_rush(delta: float) -> void:
 	velocity = _rush_target_dir * (rush_speed * (1.18 if phase == 2 else 1.0))
 
 	_afterimage_timer += delta
-	if _afterimage_timer >= 0.065:
+	if _afterimage_timer >= 0.11:
 		_afterimage_timer = 0.0
-		BossFx.spawn_afterimage(anim, Color(1.0, 0.32, 0.20, 0.55), 0.22)
+		BossFx.spawn_afterimage(anim, Color(1.0, 0.32, 0.20, 0.50), 0.18)
 
 	# Spawn jejak listrik secara rapat saat melesat cepat + rantai petir antar jejak!
 	var active_interval := trail_spawn_interval * (0.80 if phase == 2 else 1.0)
@@ -276,7 +276,7 @@ func _spawn_electric_trail(chain_lightning: bool = false) -> void:
 	if hazard.has_method("setup"):
 		hazard.setup(
 			trail_hazard_radius * (1.25 if phase == 2 else 1.0),
-			GameState.scale_damage(contact_damage) if is_instance_valid(GameState) else contact_damage,
+			contact_damage,
 			trail_hazard_duration * (1.2 if phase == 2 else 1.0),
 			trail_color,
 			0.0
@@ -356,8 +356,8 @@ func _execute_burst_explosion() -> void:
 			world_rad,
 			Color(1.0, 0.24, 0.28, 1.0),
 			Color(1.0, 0.94, 0.96, 1.0),
-			16 if phase == 2 else 12,
-			0.44
+			8 if phase == 2 else 6,
+			0.38
 		)
 	if is_instance_valid(SfxManager):
 		SfxManager.play("explosion", -7.0, 1.04, 1.16)
@@ -366,14 +366,11 @@ func _execute_burst_explosion() -> void:
 	if anim:
 		BossFx.squash_stretch(anim, _base_anim_scale, Vector2(1.24, 0.80), 0.06, 0.18)
 
-	burst_area.monitoring = true
-	# Berikan damage ke semua player di dalam area jangkauan luas (hargai Dash player)
-	for body in burst_area.get_overlapping_bodies():
-		if body.is_in_group("player") and body.has_method("take_damage"):
-			if body.get("is_dashing") == true:
-				continue
+	# Berikan damage via cek jarak langsung (hargai Dash player)
+	if player != null and is_instance_valid(player) and player.has_method("take_damage"):
+		if player.global_position.distance_to(global_position) <= world_rad and player.get("is_dashing") != true:
 			var dmg := GameState.scale_damage(burst_damage) if is_instance_valid(GameState) else burst_damage
-			body.take_damage(dmg)
+			player.take_damage(dmg)
 
 	# Skill Upgrade Fase 2 (Volt Nova): 4 bola listrik melesat diagonal saat meledak!
 	if phase == 2 and nova_projectile_scene != null and scene_root != null:
@@ -398,7 +395,7 @@ func _spawn_large_burst_hazard() -> void:
 		return
 
 	var active_rad := _get_active_burst_radius()
-	var dmg := GameState.scale_damage(contact_damage) if is_instance_valid(GameState) else contact_damage
+	var dmg := contact_damage
 	var hazard := hazard_scene.instantiate()
 	if hazard is Node2D:
 		get_tree().current_scene.add_child(hazard)
@@ -412,11 +409,11 @@ func _spawn_large_burst_hazard() -> void:
 				0.0
 			)
 
-	# Phase 2: tambahkan 4 medan listrik satelit + sambaran petir penghubung di sekitar ledakan
+	# Phase 2: tambahkan 3 medan listrik satelit + rantai petir penghubung (ringan untuk FPS)
 	if phase == 2:
 		var sat_root := get_tree().current_scene
-		for i in 4:
-			var ang := TAU * float(i) / 4.0
+		for i in 3:
+			var ang := TAU * float(i) / 3.0
 			var offset := Vector2.RIGHT.rotated(ang) * (active_rad * 0.85)
 			var sat := hazard_scene.instantiate()
 			if sat is Node2D and sat_root:
@@ -427,9 +424,8 @@ func _spawn_large_burst_hazard() -> void:
 				sat_root.add_child(sat)
 				sat.global_position = sat_pos
 				if sat.has_method("setup"):
-					sat.setup(trail_hazard_radius * 1.15, dmg, trail_hazard_duration * 0.75, trail_color, 0.0)
-				BossFx.spawn_electric_arc_chain(sat_root, global_position, sat_pos, Color(1.0, 0.28, 0.36, 1.0), 4.5, 0.30)
-				BossFx.spawn_lightning_pillar(sat_root, sat_pos, Color(1.0, 0.28, 0.24, 1.0), 28.0, 0.30)
+					sat.setup(trail_hazard_radius * 1.1, dmg, trail_hazard_duration * 0.72, trail_color, 0.0)
+				BossFx.spawn_electric_arc_chain(sat_root, global_position, sat_pos, Color(1.0, 0.28, 0.36, 1.0), 4.0, 0.26)
 
 
 # ============================================================
@@ -440,9 +436,15 @@ func _process(delta: float) -> void:
 	_vfx_time += delta
 	if _burst_telegraph_active:
 		_burst_telegraph_timer = maxf(_burst_telegraph_timer - delta, 0.0)
-		queue_redraw()
+		_vfx_redraw_timer += delta
+		if _vfx_redraw_timer >= 0.04:
+			_vfx_redraw_timer = 0.0
+			queue_redraw()
 	elif _rush_telegraph_active:
-		queue_redraw()
+		_vfx_redraw_timer += delta
+		if _vfx_redraw_timer >= 0.04:
+			_vfx_redraw_timer = 0.0
+			queue_redraw()
 
 
 func _draw() -> void:
@@ -463,28 +465,26 @@ func _draw() -> void:
 		# 2. Rel pinggir bergerigi listrik di kedua sisi jalur rush
 		for side in [-1.0, 1.0]:
 			var rail := PackedVector2Array()
-			var segs := 8
+			var segs := 5
 			for s in range(segs + 1):
 				var frac := float(s) / float(segs)
-				var wobble := sin(_vfx_time * 32.0 + float(s) * 2.4 + side * 1.7) * (5.0 * (0.4 + 0.6 * prog))
+				var wobble := sin(_vfx_time * 30.0 + float(s) * 2.4 + side * 1.7) * (5.0 * (0.4 + 0.6 * prog))
 				rail.append(fwd * (dist * frac) + perp * (side * half_w + wobble))
-			draw_polyline(rail, Color(1.0, 0.38, 0.22, 0.90), 3.6, true)
-			draw_polyline(rail, Color(1.0, 0.92, 0.88, 0.85), 1.4, true)
+			draw_polyline(rail, Color(1.0, 0.42, 0.26, 0.90), 3.2, false)
 
 		# 3. Panah chevron (>>>) meluncur maju sepanjang jalur dash
 		var scroll := fmod(_vfx_time * 3.8, 1.0)
-		for i in range(4):
-			var f := fmod((float(i) / 4.0) + scroll, 1.0)
+		for i in range(3):
+			var f := fmod((float(i) / 3.0) + scroll, 1.0)
 			var tip := fwd * (dist * (0.14 + f * 0.80))
 			var back := tip - fwd * 22.0
 			var chev_alpha := sin(f * PI) * (0.55 + 0.45 * prog)
 			var chev := PackedVector2Array([back + perp * (half_w * 0.62), tip, back - perp * (half_w * 0.62)])
-			draw_polyline(chev, Color(1.0, 0.46, 0.24, chev_alpha), 5.0, true)
-			draw_polyline(chev, Color(1.0, 0.96, 0.92, chev_alpha), 2.2, true)
+			draw_polyline(chev, Color(1.0, 0.86, 0.78, chev_alpha), 3.8, false)
 
 		# 4. Cincin muatan di sekitar boss sebelum melesat
 		var charge_r := lerpf(92.0, 44.0, prog)
-		draw_arc(Vector2.ZERO, charge_r, 0.0, TAU, 28, Color(1.0, 0.42, 0.24, 0.85), 3.2, true)
+		draw_arc(Vector2.ZERO, charge_r, 0.0, TAU, 18, Color(1.0, 0.42, 0.24, 0.85), 3.0, false)
 
 	if _burst_telegraph_active:
 		var active_rad := _get_active_burst_radius()
@@ -495,18 +495,18 @@ func _draw() -> void:
 		# 1. Zona bahaya berlapis + lingkaran ekspansi menuju batas ledakan
 		draw_circle(Vector2.ZERO, active_rad, Color(0.95, 0.10, 0.18, 0.14 * pulse))
 		draw_circle(Vector2.ZERO, curr_rad, Color(1.0, 0.24, 0.22, 0.20 + 0.18 * progress))
-		draw_arc(Vector2.ZERO, active_rad, 0.0, TAU, 40, Color(1.0, 0.32, 0.24, 0.92), 3.6, true)
-		draw_arc(Vector2.ZERO, curr_rad, 0.0, TAU, 36, Color(1.0, 0.88, 0.82, 0.88), 2.6, true)
+		draw_arc(Vector2.ZERO, active_rad, 0.0, TAU, 24, Color(1.0, 0.32, 0.24, 0.92), 3.4, false)
+		draw_arc(Vector2.ZERO, curr_rad, 0.0, TAU, 20, Color(1.0, 0.88, 0.82, 0.88), 2.4, false)
 
-		# 2. 6 braket bahaya berputar di tepi luar radius ledakan
+		# 2. 4 braket bahaya berputar di tepi luar radius ledakan
 		var spin := _vfx_time * (2.6 + progress * 4.2)
-		for i in range(6):
-			var a0 := spin + (TAU * float(i) / 6.0)
-			draw_arc(Vector2.ZERO, active_rad + 7.0, a0, a0 + 0.55, 10, Color(1.0, 0.52, 0.30, 0.92), 3.2, true)
+		for i in range(4):
+			var a0 := spin + (TAU * float(i) / 4.0)
+			draw_arc(Vector2.ZERO, active_rad + 7.0, a0, a0 + 0.65, 6, Color(1.0, 0.52, 0.30, 0.92), 3.0, false)
 
-		# 3. 8 sulur petir menyedot masuk ke inti boss saat overload
-		for i in range(8):
-			var ang := (TAU * float(i) / 8.0) + _vfx_time * 1.4
+		# 3. 4 sulur petir menyedot masuk ke inti boss saat overload
+		for i in range(4):
+			var ang := (TAU * float(i) / 4.0) + _vfx_time * 1.4
 			var dir := Vector2(cos(ang), sin(ang))
 			var perp := Vector2(-dir.y, dir.x)
 			var outer_d := active_rad * (0.94 - 0.18 * progress)
@@ -517,8 +517,7 @@ func _draw() -> void:
 				dir * mid_d + perp * wobble,
 				dir * (28.0 + 14.0 * (1.0 - progress)) - perp * (wobble * 0.5),
 			])
-			draw_polyline(pts, Color(1.0, 0.32, 0.24, 0.50 + 0.45 * progress), 3.4, true)
-			draw_polyline(pts, Color(1.0, 0.95, 0.92, 0.60 + 0.38 * progress), 1.4, true)
+			draw_polyline(pts, Color(1.0, 0.45, 0.32, 0.65 + 0.32 * progress), 2.8, false)
 
 		# 4. Inti muatan berdenyut di pusat boss
 		draw_circle(Vector2.ZERO, lerpf(18.0, 48.0, progress), Color(1.0, 0.82, 0.78, 0.32 + 0.45 * progress))

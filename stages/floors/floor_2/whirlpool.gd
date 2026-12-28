@@ -30,12 +30,15 @@ var _current_visual_scale: float = 1.0
 var _current_visual_alpha: float = 1.0
 var _affected_bodies: Array[CharacterBody2D] = []
 var _time: float = 0.0
+var _redraw_timer: float = 0.0
+var _hazard_disabled: bool = false
 
 @onready var collision_shape: CollisionShape2D = $CollisionShape2D
 
 
 func _ready() -> void:
 	add_to_group("whirlpool")
+	add_to_group("stage_hazard")
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)
 
@@ -63,13 +66,32 @@ func _ready() -> void:
 		_current_visual_alpha = 1.0
 
 
+func deactivate() -> void:
+	_hazard_disabled = true
+	_state = State.DORMANT
+	_affected_bodies.clear()
+	set_deferred("monitoring", false)
+	set_deferred("monitorable", false)
+	visible = false
+
+
+func set_hazard_enabled(enabled: bool) -> void:
+	if not enabled:
+		deactivate()
+
+
 func _process(delta: float) -> void:
+	if _hazard_disabled:
+		return
 	_time += delta
 	if is_dynamic:
 		_process_lifecycle(delta)
 
 	if visible:
-		queue_redraw()
+		_redraw_timer += delta
+		if _redraw_timer >= 0.042:
+			_redraw_timer = 0.0
+			queue_redraw()
 
 
 func _process_lifecycle(delta: float) -> void:
@@ -128,7 +150,7 @@ func _process_lifecycle(delta: float) -> void:
 
 
 func _physics_process(delta: float) -> void:
-	if _state != State.ACTIVE or _affected_bodies.is_empty():
+	if _hazard_disabled or _state != State.ACTIVE or _affected_bodies.is_empty():
 		return
 
 	# Bersihkan instance yang sudah tidak valid
@@ -163,8 +185,12 @@ func _physics_process(delta: float) -> void:
 		# Sedotan semakin kuat sedikit saat mendekat ke inti
 		var factor: float = clampf(1.0 - (dist / pull_radius) * 0.4, 0.6, 1.2)
 		var move_step: Vector2 = (dir_to_center * pull_strength * factor + tangent * swirl_strength) * delta
+		if body.is_in_group("player") and is_instance_valid(GameState) and GameState.has_method("get_whirlpool_pull_multiplier"):
+			move_step *= GameState.get_whirlpool_pull_multiplier()
 
-		body.global_position += move_step
+		if "is_dashing" in body and bool(body.get("is_dashing")):
+			continue
+		body.move_and_collide(move_step)
 
 
 func _on_body_entered(body: Node2D) -> void:
@@ -248,25 +274,25 @@ func _draw() -> void:
 
 	# 2. Border lingkaran luar berdenyut
 	var outer_pulse: float = (sin(_time * 3.0) * 0.5 + 0.5) * 3.0 * _current_visual_scale
-	draw_arc(center, current_r + outer_pulse, 0.0, TAU, 48, Color(0.3, 0.8, 1.0, 0.65 * a_mult), 2.5)
+	draw_arc(center, current_r + outer_pulse, 0.0, TAU, 24, Color(0.3, 0.8, 1.0, 0.65 * a_mult), 2.5, false)
 
 	# 3. Efek gelombang air menyedot ke dalam (Inward Collapsing Ripples)
-	for i in range(3):
-		var phase: float = fposmod(_time * 0.45 + float(i) * 0.33, 1.0)
+	for i in range(2):
+		var phase: float = fposmod(_time * 0.45 + float(i) * 0.5, 1.0)
 		var r: float = (1.0 - phase) * current_r
 		var alpha: float = sin(phase * PI) * 0.6 * a_mult
 		if r > 16.0 * _current_visual_scale:
-			draw_arc(center, r, 0.0, TAU, 36, Color(0.4, 0.9, 1.0, alpha), 2.0)
+			draw_arc(center, r, 0.0, TAU, 18, Color(0.4, 0.9, 1.0, alpha), 2.0, false)
 
 	# 4. Spiral lengan berputar utama (warna cyan-putih terang berbusa)
-	_draw_spiral(center, 4, current_r * 0.96, _time * rotation_speed, Color(0.3, 0.88, 1.0, 0.85 * a_mult), 3.5)
+	_draw_spiral(center, 3, current_r * 0.96, _time * rotation_speed, Color(0.3, 0.88, 1.0, 0.85 * a_mult), 3.4)
 	# Spiral lengan sekunder (lebih cepat, di bagian dalam)
-	_draw_spiral(center, 4, current_r * 0.68, _time * (rotation_speed * 1.5) + PI * 0.25, Color(0.7, 0.95, 1.0, 0.9 * a_mult), 2.8)
+	_draw_spiral(center, 3, current_r * 0.68, _time * (rotation_speed * 1.5) + PI * 0.25, Color(0.7, 0.95, 1.0, 0.88 * a_mult), 2.6)
 
 	# 5. Mata pusaran air di tengah (Lubang pusaran yang pekat)
 	var core_pulse: float = (sin(_time * 5.0) * 0.5 + 0.5) * 3.0 * _current_visual_scale
 	draw_circle(center, (24.0 + core_pulse) * _current_visual_scale, Color(0.02, 0.1, 0.22, 0.85 * a_mult))
-	draw_arc(center, (24.0 + core_pulse) * _current_visual_scale, 0.0, TAU, 24, Color(0.8, 1.0, 1.0, 0.8 * a_mult), 2.0)
+	draw_arc(center, (24.0 + core_pulse) * _current_visual_scale, 0.0, TAU, 14, Color(0.8, 1.0, 1.0, 0.8 * a_mult), 2.0, false)
 	draw_circle(center, 12.0 * _current_visual_scale, Color(0.01, 0.04, 0.12, 0.98 * a_mult))
 
 
@@ -274,13 +300,11 @@ func _draw_spiral(center: Vector2, arms: int, max_r: float, base_angle: float, c
 	for a in range(arms):
 		var arm_angle: float = base_angle + float(a) * (TAU / float(arms))
 		var points: PackedVector2Array = PackedVector2Array()
-		var steps: int = 24
+		var steps: int = 12
+		points.resize(steps + 1)
 		for s in range(steps + 1):
 			var t: float = float(s) / float(steps)
 			var r: float = t * max_r
-			# Rumus kurva spiral logaritmik/archimedes berputar
 			var theta: float = arm_angle + t * 2.5
-			var p: Vector2 = center + Vector2(cos(theta), sin(theta)) * r
-			points.append(p)
-		if points.size() > 1:
-			draw_polyline(points, color, width, true)
+			points[s] = center + Vector2(cos(theta), sin(theta)) * r
+		draw_polyline(points, color, width, false)

@@ -38,6 +38,7 @@ var _entering_elevator: bool = false
 var _intro_dialogue_active: bool = false
 var _pulse_time: float = 0.0
 var _active_shop_menu: Node = null
+var _active_upgrade_menu: Node = null
 var _active_profile_menu: Node = null
 var _active_pause_menu: Node = null
 var _active_options_menu: Node = null
@@ -177,26 +178,73 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _intro_dialogue_active or _is_finn_lore_dialogue_active():
 		return
 	if event.is_action_pressed("ui_cancel"):
-		if _active_profile_menu and is_instance_valid(_active_profile_menu):
+		if _active_profile_menu and is_instance_valid(_active_profile_menu) and not _active_profile_menu.is_queued_for_deletion():
 			_close_profile_menu()
 			get_viewport().set_input_as_handled()
 			return
-		if _active_shop_menu and is_instance_valid(_active_shop_menu):
+		if _active_shop_menu and is_instance_valid(_active_shop_menu) and not _active_shop_menu.is_queued_for_deletion():
 			_close_shop_menu()
 			get_viewport().set_input_as_handled()
 			return
-		if _active_pause_menu and is_instance_valid(_active_pause_menu):
+		if _active_upgrade_menu and is_instance_valid(_active_upgrade_menu) and not _active_upgrade_menu.is_queued_for_deletion():
+			close_upgrade_menu()
+			get_viewport().set_input_as_handled()
+			return
+		if _active_pause_menu and is_instance_valid(_active_pause_menu) and not _active_pause_menu.is_queued_for_deletion():
 			return
 		_open_lobby_menu()
 		get_viewport().set_input_as_handled()
 		return
 
 	if event.is_action_pressed("interact"):
+		if is_any_modal_open():
+			return
 		if _player_at_lab_door and not _entering_elevator:
 			_entering_elevator = true
+			get_viewport().set_input_as_handled()
 			StageManager.open_elevator_loading()
 		elif _player_at_reactor:
 			_toggle_shop_menu()
+			get_viewport().set_input_as_handled()
+
+
+func is_any_modal_open() -> bool:
+	return (
+		(_active_shop_menu != null and is_instance_valid(_active_shop_menu) and not _active_shop_menu.is_queued_for_deletion())
+		or (_active_upgrade_menu != null and is_instance_valid(_active_upgrade_menu) and not _active_upgrade_menu.is_queued_for_deletion())
+		or (_active_profile_menu != null and is_instance_valid(_active_profile_menu) and not _active_profile_menu.is_queued_for_deletion())
+		or (_active_pause_menu != null and is_instance_valid(_active_pause_menu) and not _active_pause_menu.is_queued_for_deletion())
+	)
+
+
+func _sync_player_modal_lock() -> void:
+	if not is_inside_tree():
+		return
+	var any_open := is_any_modal_open()
+	if player and is_instance_valid(player) and player.has_method("set_cutscene_lock"):
+		player.set_cutscene_lock(any_open)
+
+
+func register_upgrade_menu(menu: Node) -> void:
+	_close_shop_menu()
+	_close_profile_menu()
+	if _active_upgrade_menu and is_instance_valid(_active_upgrade_menu) and _active_upgrade_menu != menu:
+		_active_upgrade_menu.queue_free()
+	_active_upgrade_menu = menu
+	if menu and is_instance_valid(menu):
+		menu.tree_exited.connect(func():
+			if _active_upgrade_menu == menu:
+				_active_upgrade_menu = null
+			call_deferred("_sync_player_modal_lock")
+		)
+	_sync_player_modal_lock()
+
+
+func close_upgrade_menu() -> void:
+	if _active_upgrade_menu and is_instance_valid(_active_upgrade_menu):
+		_active_upgrade_menu.queue_free()
+	_active_upgrade_menu = null
+	_sync_player_modal_lock()
 
 
 func _on_menu_pressed() -> void:
@@ -204,18 +252,26 @@ func _on_menu_pressed() -> void:
 
 
 func _open_lobby_menu() -> void:
-	if _active_pause_menu and is_instance_valid(_active_pause_menu):
+	if _active_pause_menu and is_instance_valid(_active_pause_menu) and not _active_pause_menu.is_queued_for_deletion():
 		return
 	_close_shop_menu()
 	_close_profile_menu()
+	close_upgrade_menu()
 	if _active_options_menu and is_instance_valid(_active_options_menu):
 		_active_options_menu.queue_free()
 		_active_options_menu = null
 	if pause_menu_scene:
-		_active_pause_menu = pause_menu_scene.instantiate()
-		if "in_lobby" in _active_pause_menu:
-			_active_pause_menu.in_lobby = true
-		add_child(_active_pause_menu)
+		var menu := pause_menu_scene.instantiate()
+		_active_pause_menu = menu
+		if "in_lobby" in menu:
+			menu.in_lobby = true
+		menu.tree_exited.connect(func():
+			if _active_pause_menu == menu:
+				_active_pause_menu = null
+			call_deferred("_sync_player_modal_lock")
+		)
+		add_child(menu)
+		_sync_player_modal_lock()
 
 
 func _on_lab_door_body_entered(body: Node2D) -> void:
@@ -355,32 +411,50 @@ func _toggle_shop_menu() -> void:
 			SfxManager.play("empty_click", -10.0, 0.92, 1.0)
 		_update_reactor_prompt()
 		return
-	if _active_shop_menu and is_instance_valid(_active_shop_menu):
+	if _active_shop_menu and is_instance_valid(_active_shop_menu) and not _active_shop_menu.is_queued_for_deletion():
 		_close_shop_menu()
 	elif shop_menu_scene:
-		_active_shop_menu = shop_menu_scene.instantiate()
-		get_tree().current_scene.add_child(_active_shop_menu)
-
+		_close_profile_menu()
+		close_upgrade_menu()
+		var menu := shop_menu_scene.instantiate()
+		_active_shop_menu = menu
+		menu.tree_exited.connect(func():
+			if _active_shop_menu == menu:
+				_active_shop_menu = null
+			call_deferred("_sync_player_modal_lock")
+		)
+		get_tree().current_scene.add_child(menu)
+		_sync_player_modal_lock()
 
 func _close_shop_menu() -> void:
 	if _active_shop_menu and is_instance_valid(_active_shop_menu):
 		_active_shop_menu.queue_free()
 	_active_shop_menu = null
+	_sync_player_modal_lock()
 
 
 func _toggle_profile_menu() -> void:
-	if _active_profile_menu and is_instance_valid(_active_profile_menu):
+	if _active_profile_menu and is_instance_valid(_active_profile_menu) and not _active_profile_menu.is_queued_for_deletion():
 		_close_profile_menu()
 	elif profile_menu_scene:
 		_close_shop_menu()
-		_active_profile_menu = profile_menu_scene.instantiate()
-		add_child(_active_profile_menu)
+		close_upgrade_menu()
+		var menu := profile_menu_scene.instantiate()
+		_active_profile_menu = menu
+		menu.tree_exited.connect(func():
+			if _active_profile_menu == menu:
+				_active_profile_menu = null
+			call_deferred("_sync_player_modal_lock")
+		)
+		add_child(menu)
+		_sync_player_modal_lock()
 
 
 func _close_profile_menu() -> void:
 	if _active_profile_menu and is_instance_valid(_active_profile_menu):
 		_active_profile_menu.queue_free()
 	_active_profile_menu = null
+	_sync_player_modal_lock()
 
 
 func _on_difficulty_changed(_new_difficulty: int) -> void:

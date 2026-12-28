@@ -63,10 +63,10 @@ func _ready() -> void:
 		if SaveManager.has_signal("save_slots_changed") and not SaveManager.save_slots_changed.is_connected(_refresh_status):
 			SaveManager.save_slots_changed.connect(_refresh_status)
 	if is_instance_valid(GameState):
-		if not GameState.currency_changed.is_connected(func(_c): _refresh_status()):
-			GameState.currency_changed.connect(func(_c): _refresh_status())
-		if not GameState.difficulty_changed.is_connected(func(_d): _refresh_status()):
-			GameState.difficulty_changed.connect(func(_d): _refresh_status())
+		if not GameState.currency_changed.is_connected(_on_currency_changed):
+			GameState.currency_changed.connect(_on_currency_changed)
+		if not GameState.difficulty_changed.is_connected(_on_difficulty_changed):
+			GameState.difficulty_changed.connect(_on_difficulty_changed)
 		if not GameState.god_mode_changed.is_connected(_on_god_mode_changed):
 			GameState.god_mode_changed.connect(_on_god_mode_changed)
 
@@ -87,6 +87,29 @@ func _unhandled_input(event: InputEvent) -> void:
 		if credits_modal and credits_modal.visible:
 			credits_modal.visible = false
 			get_viewport().set_input_as_handled()
+
+
+func _on_currency_changed(_c) -> void:
+	_refresh_status()
+
+
+func _on_difficulty_changed(_d) -> void:
+	_refresh_status()
+
+
+func _exit_tree() -> void:
+	if is_instance_valid(GameState):
+		if GameState.currency_changed.is_connected(_on_currency_changed):
+			GameState.currency_changed.disconnect(_on_currency_changed)
+		if GameState.difficulty_changed.is_connected(_on_difficulty_changed):
+			GameState.difficulty_changed.disconnect(_on_difficulty_changed)
+		if GameState.god_mode_changed.is_connected(_on_god_mode_changed):
+			GameState.god_mode_changed.disconnect(_on_god_mode_changed)
+	if is_instance_valid(SaveManager):
+		if SaveManager.settings_changed.is_connected(_on_settings_changed):
+			SaveManager.settings_changed.disconnect(_on_settings_changed)
+		if SaveManager.has_signal("save_slots_changed") and SaveManager.save_slots_changed.is_connected(_refresh_status):
+			SaveManager.save_slots_changed.disconnect(_refresh_status)
 
 
 func _refresh_status() -> void:
@@ -175,7 +198,7 @@ func _on_quit_pressed() -> void:
 	_active_confirm_dialog = CONFIRM_DIALOG.show_dialog(
 		self,
 		"KELUAR GAME",
-		"Apakah anda yakin ingin keluar",
+		"Apakah kamu yakin ingin keluar?",
 		func():
 			if is_instance_valid(SaveManager):
 				SaveManager.save_game()

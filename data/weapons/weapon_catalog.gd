@@ -48,7 +48,6 @@ const CATEGORY_META: Dictionary = {
 }
 
 const WEAPON_MAX_LEVEL: int = 5
-const GEAR_MAX_LEVEL: int = 5
 
 const WEAPONS: Array[Dictionary] = [
 	# ---- 01. PISTOL ----
@@ -64,7 +63,7 @@ const WEAPONS: Array[Dictionary] = [
 		"mag_size": 7,
 		"max_ammo": -1,
 		"reload_time": 1.15,
-		"damage": 20,
+		"damage": 18,
 		"fire_rate": 0.34,
 		"bullet_speed": 880.0,
 		"pellets": 1,
@@ -77,8 +76,8 @@ const WEAPONS: Array[Dictionary] = [
 		"bullet_scale": 0.42,
 		"weapon_color": Color(0.55, 0.94, 1.0, 1.0),
 		"bullet_color": Color(0.35, 0.92, 1.0, 1.0),
-		"upgrade_base_cost": 20,
-		"upgrade_dmg_per_lv": 5,
+		"upgrade_base_cost": 55,
+		"upgrade_dmg_per_lv": 4,
 		"close_range": 0.0,
 		"close_damage_mult": 1.0,
 		"falloff_start": 260.0,
@@ -93,13 +92,18 @@ const WEAPONS: Array[Dictionary] = [
 		"name": "Abyssal Jellyfish Shock SMG",
 		"icon_sheet": "res://player/weapons/sprites/smg_jellyfish_sheet.png",
 		"icon_region": Rect2(0, 0, 256, 128),
-		"desc": "Rapid Bio-Electric • Mag 30 • Maks 240",
-		"cost": 55,
+		"desc": "Rapid Bio-Electric • Mag 30–45 • Maks 240–270",
+		"cost": 160,
 		"starter": false,
 		"mag_size": 30,
+		"mag_levels": [30, 34, 38, 41, 45],
 		"max_ammo": 240,
+		"max_ammo_levels": [240, 248, 255, 262, 270],
+		"ammo_pack_amount": 30,
+		"ammo_pack_cost": 12,
+		"ammo_pack_name": "Amunisi SMG (+30 Peluru)",
 		"reload_time": 1.55,
-		"damage": 10,
+		"damage": 15,
 		"fire_rate": 0.14,
 		"bullet_speed": 980.0,
 		"pellets": 1,
@@ -112,8 +116,8 @@ const WEAPONS: Array[Dictionary] = [
 		"bullet_scale": 0.40,
 		"weapon_color": Color(0.84, 0.48, 1.0, 1.0),
 		"bullet_color": Color(0.88, 0.42, 1.0, 1.0),
-		"upgrade_base_cost": 28,
-		"upgrade_dmg_per_lv": 3,
+		"upgrade_base_cost": 75,
+		"upgrade_dmg_per_lv": 5,
 		"close_range": 0.0,
 		"close_damage_mult": 1.0,
 		"falloff_start": 220.0,
@@ -128,13 +132,18 @@ const WEAPONS: Array[Dictionary] = [
 		"name": "Abyssal Crustacean Flak Shotgun",
 		"icon_sheet": "res://player/weapons/sprites/shotgun_crustacean_sheet.png",
 		"icon_region": Rect2(0, 0, 256, 128),
-		"desc": "6x Sea-Urchin Flak • Mag 8 • Maks 60",
-		"cost": 70,
+		"desc": "6x Sea-Urchin Flak • Mag 8–12 • Maks 32–48",
+		"cost": 220,
 		"starter": false,
 		"mag_size": 8,
-		"max_ammo": 60,
+		"mag_levels": [8, 9, 10, 11, 12],
+		"max_ammo": 32,
+		"max_ammo_levels": [32, 36, 40, 44, 48],
+		"ammo_pack_amount": 8,
+		"ammo_pack_cost": 18,
+		"ammo_pack_name": "Amunisi Shotgun (+8 Peluru)",
 		"reload_time": 1.85,
-		"damage": 11,
+		"damage": 14,
 		"fire_rate": 0.78,
 		"bullet_speed": 720.0,
 		"pellets": 6,
@@ -147,8 +156,8 @@ const WEAPONS: Array[Dictionary] = [
 		"bullet_scale": 0.34,
 		"weapon_color": Color(1.0, 0.68, 0.34, 1.0),
 		"bullet_color": Color(0.45, 0.94, 1.0, 1.0),
-		"upgrade_base_cost": 30,
-		"upgrade_dmg_per_lv": 3,
+		"upgrade_base_cost": 85,
+		"upgrade_dmg_per_lv": 4,
 		"close_range": 140.0,
 		"close_damage_mult": 1.15,
 		"falloff_start": 240.0,
@@ -163,14 +172,19 @@ const WEAPONS: Array[Dictionary] = [
 		"name": "Cyber-Marlin Rail Sniper",
 		"icon_sheet": "res://player/weapons/sprites/sniper_marlin_sheet.png",
 		"icon_region": Rect2(0, 0, 256, 128),
-		"desc": "Piercing Rail Lance • Mag 5 • Maks 30",
-		"cost": 95,
+		"desc": "Piercing Rail Lance • Mag 5–10 • Maks 30–40",
+		"cost": 300,
 		"starter": false,
 		"mag_size": 5,
+		"mag_levels": [5, 6, 7, 8, 10],
 		"max_ammo": 30,
+		"max_ammo_levels": [30, 32, 35, 37, 40],
+		"ammo_pack_amount": 5,
+		"ammo_pack_cost": 16,
+		"ammo_pack_name": "Amunisi Sniper (+5 Peluru)",
 		"reload_time": 2.0,
-		"damage": 75,
-		"fire_rate": 0.90,
+		"damage": 105,
+		"fire_rate": 0.80,
 		"bullet_speed": 1650.0,
 		"pellets": 1,
 		"burst_count": 1,
@@ -182,8 +196,8 @@ const WEAPONS: Array[Dictionary] = [
 		"bullet_scale": 0.52,
 		"weapon_color": Color(0.32, 0.85, 1.0, 1.0),
 		"bullet_color": Color(0.25, 0.92, 1.0, 1.0),
-		"upgrade_base_cost": 34,
-		"upgrade_dmg_per_lv": 20,
+		"upgrade_base_cost": 100,
+		"upgrade_dmg_per_lv": 28,
 		"close_range": 0.0,
 		"close_damage_mult": 1.0,
 		"falloff_start": 0.0,
@@ -198,13 +212,18 @@ const WEAPONS: Array[Dictionary] = [
 		"name": "Abyssal Shark-Jaw Bazooka",
 		"icon_sheet": "res://player/weapons/sprites/bazooka_shark_sheet.png",
 		"icon_region": Rect2(0, 0, 256, 128),
-		"desc": "Shark Torpedo • Ledakan Besar • Mag 1 • Maks 12",
-		"cost": 125,
+		"desc": "Shark Torpedo • Ledakan Besar • Mag 1 • Maks 12–18",
+		"cost": 400,
 		"starter": false,
 		"mag_size": 1,
+		"mag_levels": [1, 1, 1, 1, 1],
 		"max_ammo": 12,
-		"reload_time": 2.2,
-		"damage": 120,
+		"max_ammo_levels": [12, 13, 15, 16, 18],
+		"ammo_pack_amount": 2,
+		"ammo_pack_cost": 14,
+		"ammo_pack_name": "Amunisi Bazooka (+2 Peluru)",
+		"reload_time": 2.0,
+		"damage": 195,
 		"fire_rate": 1.08,
 		"bullet_speed": 740.0,
 		"pellets": 1,
@@ -217,8 +236,8 @@ const WEAPONS: Array[Dictionary] = [
 		"bullet_scale": 0.55,
 		"weapon_color": Color(1.0, 0.52, 0.22, 1.0),
 		"bullet_color": Color(1.0, 0.50, 0.18, 1.0),
-		"upgrade_base_cost": 38,
-		"upgrade_dmg_per_lv": 35,
+		"upgrade_base_cost": 115,
+		"upgrade_dmg_per_lv": 50,
 		"close_range": 0.0,
 		"close_damage_mult": 1.0,
 		"falloff_start": 0.0,
@@ -233,8 +252,8 @@ const WEAPONS: Array[Dictionary] = [
 		"name": "Abyssal Angler Photon Laser",
 		"icon_sheet": "res://player/weapons/sprites/laser_angler_sheet.png",
 		"icon_region": Rect2(0, 0, 256, 128),
-		"desc": "Charge 3s (DMG & Area++) • Overheat 12s",
-		"cost": 150,
+		"desc": "Charge 2s (DMG & Area++) • Overheat 5.5s",
+		"cost": 520,
 		"starter": false,
 		"is_laser": true,
 		"mag_size": 0,
@@ -243,15 +262,16 @@ const WEAPONS: Array[Dictionary] = [
 		"laser_range": 1040.0,
 		"beam_width": 10.0,
 		"laser_max_beam_width": 44.0,
-		"laser_max_charge_time": 3.0,
+		"laser_max_charge_time": 2.0,
 		"laser_min_damage_mult": 1.0,
-		"laser_max_damage_mult": 5.0,
-		"laser_charge_move_speed_mult": 0.28,
-		"laser_heat_per_second": 24.0,
+		"laser_max_damage_mult": 3.6,
+		"laser_charge_move_speed_mult": 0.55,
+		"laser_heat_per_second": 16.0,
 		"laser_shot_heat": 22.0,
-		"laser_cool_rate": 16.0,
-		"laser_overheat_cooldown": 12.0,
-		"damage": 35,
+		"laser_shot_heat_mult": 1.35,
+		"laser_cool_rate": 20.0,
+		"laser_overheat_cooldown": 5.5,
+		"damage": 42,
 		"fire_rate": 0.34,
 		"bullet_speed": 2600.0,
 		"pellets": 1,
@@ -264,8 +284,8 @@ const WEAPONS: Array[Dictionary] = [
 		"bullet_scale": 0.5,
 		"weapon_color": Color(0.45, 1.0, 0.36, 1.0),
 		"bullet_color": Color(0.48, 1.0, 0.32, 1.0),
-		"upgrade_base_cost": 42,
-		"upgrade_dmg_per_lv": 10,
+		"upgrade_base_cost": 135,
+		"upgrade_dmg_per_lv": 12,
 		"close_range": 0.0,
 		"close_damage_mult": 1.0,
 		"falloff_start": 0.0,
@@ -279,85 +299,157 @@ const BATTLE_GEAR: Array[Dictionary] = [
 		"id": "ammo_belt",
 		"name": "Abyssal Ammo Belt",
 		"icon_path": "",
-		"desc": "+20% Kapasitas Mag & Total Peluru / Lv",
-		"cost": 32,
-		"upgrade_base_cost": 28,
-		"max_level": GEAR_MAX_LEVEL,
+		"desc": "Pasif: +12% Kapasitas Mag & Total Peluru",
+		"cost": 120,
 		"accent": Color(1.0, 0.78, 0.30, 1.0),
 	},
 	{
 		"id": "quick_loader",
-		"name": "Hydro Quick-Loader",
+		"name": "Fast Reload",
 		"icon_path": "",
-		"desc": "+14% Kecepatan Reload & -14% Overheat Laser / Lv",
-		"cost": 35,
-		"upgrade_base_cost": 30,
-		"max_level": GEAR_MAX_LEVEL,
+		"desc": "Pasif: +10% Kecepatan Reload & -10% Overheat Laser",
+		"cost": 125,
 		"accent": Color(0.35, 0.96, 0.68, 1.0),
 	},
 	{
 		"id": "abyssal_amp",
 		"name": "Abyssal Damage Core",
 		"icon_path": "",
-		"desc": "+12% Bonus Damage Senjata / Lv",
-		"cost": 42,
-		"upgrade_base_cost": 34,
-		"max_level": GEAR_MAX_LEVEL,
+		"desc": "Pasif: +6% Bonus Damage Senjata",
+		"cost": 150,
 		"accent": Color(1.0, 0.42, 0.36, 1.0),
 	},
 	{
 		"id": "dive_suit",
 		"name": "Reinforced Dive Suit",
 		"icon_path": "res://ui/icons/gear_dive_suit.png",
-		"desc": "+1 Max HP / Lv  •  +0.25s Kebal Hit / Lv",
-		"cost": 40,
-		"upgrade_base_cost": 34,
-		"max_level": GEAR_MAX_LEVEL,
+		"desc": "Pasif: +1 Max HP  •  +0.12s Kebal Hit",
+		"cost": 150,
 		"accent": Color(0.55, 0.82, 1.0, 1.0),
 	},
 	{
 		"id": "deep_lantern",
-		"name": "Abyssal Headlight",
+		"name": "Abyssal Flashlight",
 		"icon_path": "",
-		"desc": "+55px Jarak Pandang (Efektif di Level 3) / Lv",
-		"cost": 34,
-		"upgrade_base_cost": 28,
-		"max_level": GEAR_MAX_LEVEL,
+		"desc": "Pasif: +45px Jarak Pandang (Efektif di Level 3)",
+		"cost": 95,
 		"accent": Color(1.0, 0.94, 0.48, 1.0),
 	},
 	{
 		"id": "abyssal_flippers",
 		"name": "Abyssal Flippers",
 		"icon_path": "res://ui/icons/gear_abyssal_flippers.png",
-		"desc": "+22 Move Speed / Lv",
-		"cost": 30,
-		"upgrade_base_cost": 28,
-		"max_level": GEAR_MAX_LEVEL,
+		"desc": "Pasif: +15 Move Speed",
+		"cost": 115,
 		"accent": Color(0.38, 0.95, 0.85, 1.0),
 	},
 	{
 		"id": "cryo_core",
-		"name": "Cryo-Coolant Module",
+		"name": "Swift Thruster",
 		"icon_path": "",
-		"desc": "-10% Dash CD & +18% Pendinginan Laser / Lv",
-		"cost": 38,
-		"upgrade_base_cost": 32,
-		"max_level": GEAR_MAX_LEVEL,
+		"desc": "Pasif: -8% Dash Cooldown & +12% Pendinginan Laser",
+		"cost": 130,
 		"accent": Color(0.45, 0.88, 1.0, 1.0),
 	},
 	{
 		"id": "sonar_magnet",
 		"name": "Sonar Pearl Collector",
 		"icon_path": "res://ui/icons/gear_sonar_magnet.png",
-		"desc": "+20% Bonus Pearls / Lv",
-		"cost": 45,
-		"upgrade_base_cost": 32,
-		"max_level": GEAR_MAX_LEVEL,
+		"desc": "Pasif: +12% Bonus Abyssal Pearls",
+		"cost": 145,
 		"accent": Color(1.0, 0.90, 0.45, 1.0),
+	},
+	{
+		"id": "bubble_shield",
+		"name": "Bubble Shield",
+		"icon_path": "",
+		"desc": "Pasif: Menyerap 1 serangan penuh (pulih setiap 60 detik)",
+		"cost": 160,
+		"accent": Color(0.42, 0.94, 1.0, 1.0),
+	},
+	{
+		"id": "anchor_boots",
+		"name": "Anchor Boots",
+		"icon_path": "",
+		"desc": "Pasif: -25% Tarikan Pusaran Air (Lv.2) & +8% Gerak Mundur",
+		"cost": 105,
+		"accent": Color(0.58, 0.72, 0.88, 1.0),
+	},
+	{
+		"id": "hazmat_coating",
+		"name": "Hazmat Coating",
+		"icon_path": "",
+		"desc": "Pasif: +25% Jeda Damage Kolam Asam (Lv.4) & Api (Lv.5)",
+		"cost": 120,
+		"accent": Color(0.52, 0.98, 0.44, 1.0),
+	},
+	{
+		"id": "precision_lens",
+		"name": "Precision Lens",
+		"icon_path": "",
+		"desc": "Pasif: 18% Peluang Critical Hit (1.45x Damage)",
+		"cost": 145,
+		"accent": Color(1.0, 0.86, 0.32, 1.0),
+	},
+	{
+		"id": "harpoon_tips",
+		"name": "Harpoon Tips",
+		"icon_path": "",
+		"desc": "Pasif: +1 Tembus Peluru (Pierce) & +40 Kecepatan Peluru",
+		"cost": 135,
+		"accent": Color(0.66, 0.88, 1.0, 1.0),
+	},
+	{
+		"id": "gyro_stabilizer",
+		"name": "Gyro Stabilizer",
+		"icon_path": "",
+		"desc": "Pasif: -15% Sebaran Peluru & +6% Gerak Saat Charge Laser",
+		"cost": 110,
+		"accent": Color(0.76, 0.62, 1.0, 1.0),
+	},
+	{
+		"id": "vampiric_barnacle",
+		"name": "Vampiric Barnacle",
+		"icon_path": "",
+		"desc": "Pasif: Pulihkan +1 HP setiap mengalahkan 25 musuh",
+		"cost": 150,
+		"accent": Color(0.96, 0.36, 0.56, 1.0),
+	},
+	{
+		"id": "shockwave_fins",
+		"name": "Shockwave Fins",
+		"icon_path": "",
+		"desc": "Pasif: Dash memicu riak air (18+ DMG sesuai Attack + dorong kuat, CD 3.5s)",
+		"cost": 125,
+		"accent": Color(0.32, 0.88, 1.0, 1.0),
+	},
+	{
+		"id": "adrenaline_ink",
+		"name": "Adrenaline Ink",
+		"icon_path": "",
+		"desc": "Pasif: Saat HP Kritis (≤30%): +8% Damage & +15 Move Speed",
+		"cost": 130,
+		"accent": Color(1.0, 0.36, 0.32, 1.0),
+	},
+	{
+		"id": "scavenger_pack",
+		"name": "Scavenger Pack",
+		"icon_path": "",
+		"desc": "Pasif: Pemulihan Stage Clear +1 HP ekstra",
+		"cost": 110,
+		"accent": Color(0.45, 0.96, 0.64, 1.0),
 	},
 ]
 
+const AMMO_SHOP_ORDER: Array[String] = [
+	"barnacle_flak",
+	"abyss_vortex_smg",
+	"marlin_railgun",
+	"thermal_torpedo",
+]
+
 static var _proc_gear_icon_cache: Dictionary = {}
+static var _proc_ammo_icon_cache: Dictionary = {}
 
 
 static func has_weapon(weapon_id: String) -> bool:
@@ -399,8 +491,19 @@ static func get_weapon_effective_stats(weapon_id: String, level: int) -> Diction
 	var base := get_weapon(weapon_id)
 	var lvl := clampi(level, 1, WEAPON_MAX_LEVEL)
 	var extra_lvl := lvl - 1
-	# Upgrade senjata HANYA menaikkan damage senjata tersebut (fire rate & stat lain tetap)
+	# Upgrade senjata menaikkan Damage serta Kapasitas Magasin & Total Maks Peluru (sesuai jenis senjata)
 	var dmg: int = int(base["damage"]) + extra_lvl * int(base.get("upgrade_dmg_per_lv", 1))
+	var lvl_mag: int = int(base.get("mag_size", 0))
+	if base.has("mag_levels"):
+		var mag_arr: Array = base["mag_levels"]
+		if not mag_arr.is_empty():
+			lvl_mag = int(mag_arr[clampi(extra_lvl, 0, mag_arr.size() - 1)])
+	var lvl_max_ammo: int = int(base.get("max_ammo", -1))
+	if base.has("max_ammo_levels"):
+		var max_arr: Array = base["max_ammo_levels"]
+		if not max_arr.is_empty():
+			lvl_max_ammo = int(max_arr[clampi(extra_lvl, 0, max_arr.size() - 1)])
+
 	var rate: float = float(base["fire_rate"])
 	var spd: float = float(base["bullet_speed"])
 	var splash: float = float(base["splash_radius"])
@@ -415,21 +518,22 @@ static func get_weapon_effective_stats(weapon_id: String, level: int) -> Diction
 		"category": base["category"],
 		"scene_path": get_weapon_scene_path(String(base["id"])),
 		"level": lvl,
-		"mag_size": int(base.get("mag_size", 0)),
-		"max_ammo": int(base.get("max_ammo", -1)),
+		"mag_size": lvl_mag,
+		"max_ammo": lvl_max_ammo,
 		"reload_time": float(base.get("reload_time", 1.2)),
 		"is_laser": is_laser,
 		"laser_range": laser_range,
 		"beam_width": beam_width,
 		"laser_max_beam_width": max_beam_width,
-		"laser_max_charge_time": float(base.get("laser_max_charge_time", 3.0)),
+		"laser_max_charge_time": float(base.get("laser_max_charge_time", 2.0)),
 		"laser_min_damage_mult": float(base.get("laser_min_damage_mult", 1.0)),
-		"laser_max_damage_mult": float(base.get("laser_max_damage_mult", 4.0)),
-		"laser_charge_move_speed_mult": float(base.get("laser_charge_move_speed_mult", 0.28)),
-		"laser_heat_per_second": float(base.get("laser_heat_per_second", 24.0)),
+		"laser_max_damage_mult": float(base.get("laser_max_damage_mult", 3.6)),
+		"laser_charge_move_speed_mult": float(base.get("laser_charge_move_speed_mult", 0.55)),
+		"laser_heat_per_second": float(base.get("laser_heat_per_second", 16.0)),
 		"laser_shot_heat": float(base.get("laser_shot_heat", 22.0)),
-		"laser_cool_rate": float(base.get("laser_cool_rate", 16.0)),
-		"laser_overheat_cooldown": float(base.get("laser_overheat_cooldown", 12.0)),
+		"laser_shot_heat_mult": float(base.get("laser_shot_heat_mult", 1.35)),
+		"laser_cool_rate": float(base.get("laser_cool_rate", 20.0)),
+		"laser_overheat_cooldown": float(base.get("laser_overheat_cooldown", 5.5)),
 		"damage": dmg,
 		"fire_rate": rate,
 		"bullet_speed": spd,
@@ -471,12 +575,6 @@ static func get_gear(gear_id: String) -> Dictionary:
 	return BATTLE_GEAR[0]
 
 
-static func get_gear_upgrade_cost(gear_id: String, current_level: int) -> int:
-	var g := get_gear(gear_id)
-	var base_cost := int(g.get("upgrade_base_cost", 30))
-	return base_cost * maxi(1, current_level)
-
-
 static func get_weapon_icon(weapon_id: String) -> Texture2D:
 	var w := get_weapon(weapon_id)
 	var sheet_path := String(w.get("icon_sheet", ""))
@@ -489,6 +587,99 @@ static func get_weapon_icon(weapon_id: String) -> Texture2D:
 	atlas.atlas = sheet_tex
 	atlas.region = w.get("icon_region", Rect2(0, 0, 256, 128))
 	return atlas
+
+
+static func get_purchasable_ammo_weapons() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for wid in AMMO_SHOP_ORDER:
+		if has_weapon(wid):
+			var w := get_weapon(wid)
+			if int(w.get("ammo_pack_amount", 0)) > 0:
+				out.append(w)
+	return out
+
+
+static func requires_ammo_purchase(weapon_id: String) -> bool:
+	if not has_weapon(weapon_id):
+		return false
+	var w := get_weapon(weapon_id)
+	return (not bool(w.get("is_laser", false))) and int(w.get("max_ammo", -1)) > 0 and int(w.get("ammo_pack_amount", 0)) > 0
+
+
+static func get_ammo_pack_icon(weapon_id: String) -> Texture2D:
+	if _proc_ammo_icon_cache.has(weapon_id):
+		return _proc_ammo_icon_cache[weapon_id] as Texture2D
+	var w := get_weapon(weapon_id)
+	var cat_meta: Dictionary = CATEGORY_META.get(String(w.get("category", "")), {})
+	var accent: Color = cat_meta.get("accent", Color(0.45, 0.92, 1.0, 1.0))
+	var tex := _build_procedural_ammo_icon(String(w.get("category", "")), accent)
+	_proc_ammo_icon_cache[weapon_id] = tex
+	return tex
+
+
+static func _build_procedural_ammo_icon(category: String, accent: Color) -> ImageTexture:
+	const SZ: int = 32
+	var img := Image.create(SZ, SZ, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+
+	var dark := Color(0.05, 0.09, 0.16, 1.0)
+	var bright := accent.lightened(0.48)
+	var mid := accent
+	var shade := accent.darkened(0.35)
+	var brass := Color(0.92, 0.76, 0.32, 1.0)
+	var metal := Color(0.70, 0.80, 0.90, 1.0)
+
+	var put := func(x: int, y: int, col: Color):
+		if x >= 0 and x < SZ and y >= 0 and y < SZ:
+			img.set_pixel(x, y, col)
+
+	var fill_rect := func(x0: int, y0: int, w: int, h: int, col: Color):
+		for yy in range(y0, y0 + h):
+			for xx in range(x0, x0 + w):
+				put.call(xx, yy, col)
+
+	match category:
+		"shotgun":
+			# 2 selongsong peluru Shotgun tebal berdiri berdampingan
+			for sx in [7, 17]:
+				fill_rect.call(sx, 6, 8, 21, dark)
+				fill_rect.call(sx + 1, 7, 6, 14, mid)
+				fill_rect.call(sx + 1, 7, 2, 14, bright)
+				fill_rect.call(sx + 1, 21, 6, 5, brass)
+				fill_rect.call(sx, 25, 8, 2, brass.lightened(0.25))
+		"smg":
+			# Magasin energi SMG lengkung dengan barisan peluru bio-elektrik
+			fill_rect.call(9, 4, 14, 24, dark)
+			fill_rect.call(10, 5, 12, 22, Color(0.16, 0.22, 0.32, 1.0))
+			for row_y in [7, 12, 17, 22]:
+				fill_rect.call(12, row_y, 8, 3, mid)
+				fill_rect.call(12, row_y, 3, 2, bright)
+			fill_rect.call(8, 25, 16, 3, metal)
+		"sniper":
+			# 3 peluru kaliber panjang runcing Cyber-Railgun
+			for bx in [6, 13, 20]:
+				fill_rect.call(bx + 2, 4, 2, 3, bright)
+				fill_rect.call(bx + 1, 7, 4, 5, mid)
+				fill_rect.call(bx, 12, 6, 15, dark)
+				fill_rect.call(bx + 1, 12, 4, 12, metal)
+				fill_rect.call(bx + 1, 12, 1, 12, bright)
+				fill_rect.call(bx + 1, 24, 4, 3, brass)
+		"bazooka":
+			# Hulu ledak Shark-Fin Torpedo besar dengan sirip belakang
+			fill_rect.call(13, 3, 6, 4, bright)
+			fill_rect.call(11, 7, 10, 6, mid)
+			fill_rect.call(10, 13, 12, 11, dark)
+			fill_rect.call(11, 13, 10, 10, shade)
+			fill_rect.call(12, 14, 3, 9, mid)
+			fill_rect.call(11, 17, 10, 2, brass)
+			# Sirip torpedo kiri & kanan
+			fill_rect.call(6, 20, 5, 7, mid)
+			fill_rect.call(21, 20, 5, 7, mid)
+			fill_rect.call(12, 24, 8, 4, metal)
+		_:
+			fill_rect.call(8, 8, 16, 16, mid)
+
+	return ImageTexture.create_from_image(img)
 
 
 static func get_gear_icon(gear_id: String) -> Texture2D:
@@ -596,6 +787,116 @@ static func _build_procedural_gear_icon(gear_id: String, accent: Color) -> Image
 				put.call(16 + i, 16 - i, bright)
 			fill_circle.call(15.5, 15.5, 4.5, bright)
 			fill_circle.call(15.5, 15.5, 2.2, Color(1.0, 1.0, 1.0, 1.0))
+		"bubble_shield":
+			# Gelembung perisai transparan dengan kilau putih
+			fill_circle.call(15.5, 15.5, 12.0, Color(mid.r, mid.g, mid.b, 0.25))
+			for yy in range(SZ):
+				for xx in range(SZ):
+					var dx := float(xx) - 15.5
+					var dy := float(yy) - 15.5
+					var d := sqrt(dx * dx + dy * dy)
+					if d >= 9.6 and d <= 12.2:
+						put.call(xx, yy, bright if d <= 11.0 else dark)
+			fill_circle.call(11.5, 11.0, 2.6, Color(1.0, 1.0, 1.0, 0.92))
+			fill_rect.call(14, 9, 2, 2, bright)
+		"anchor_boots":
+			# Jangkar baja laut biru keabu-abuan
+			fill_circle.call(15.5, 7.5, 3.2, metal)
+			fill_circle.call(15.5, 7.5, 1.3, dark)
+			fill_rect.call(14, 10, 4, 16, metal)
+			fill_rect.call(9, 12, 14, 3, bright)
+			for yy in range(18, 28):
+				for xx in range(5, 27):
+					var dx := float(xx) - 15.5
+					var dy := float(yy) - 18.0
+					var d := sqrt(dx * dx + dy * dy)
+					if d >= 7.0 and d <= 10.0 and dy >= 1.0:
+						put.call(xx, yy, mid if d <= 8.8 else dark)
+			fill_rect.call(6, 17, 4, 4, bright)
+			fill_rect.call(22, 17, 4, 4, bright)
+		"hazmat_coating":
+			# Perisai pelindung anti-asam & api berwarna hijau neon
+			for yy in range(5, 27):
+				var half_w := 10 if yy < 16 else maxi(1, 10 - (yy - 16))
+				fill_rect.call(16 - half_w, yy, half_w * 2, 1, dark)
+				if half_w > 2:
+					fill_rect.call(16 - half_w + 1, yy, half_w * 2 - 2, 1, shade if yy > 16 else mid)
+			fill_rect.call(14, 9, 4, 12, bright)
+			fill_rect.call(10, 13, 12, 4, bright)
+		"precision_lens":
+			# Lensa bidik crosshair emas terang
+			for yy in range(SZ):
+				for xx in range(SZ):
+					var dx := float(xx) - 15.5
+					var dy := float(yy) - 15.5
+					var d := sqrt(dx * dx + dy * dy)
+					if d >= 8.5 and d <= 11.8:
+						put.call(xx, yy, mid if d <= 10.6 else dark)
+			fill_rect.call(15, 3, 2, 7, bright)
+			fill_rect.call(15, 22, 2, 7, bright)
+			fill_rect.call(3, 15, 7, 2, bright)
+			fill_rect.call(22, 15, 7, 2, bright)
+			fill_circle.call(15.5, 15.5, 2.5, Color(1.0, 0.35, 0.25, 1.0))
+		"harpoon_tips":
+			# Mata tombak harpun diagonal tajam
+			for i in range(6, 25):
+				fill_rect.call(i, 30 - i, 3, 3, metal)
+				put.call(i, 29 - i, bright)
+			# Ujung runcing kanan atas & kait
+			fill_rect.call(19, 5, 8, 3, bright)
+			fill_rect.call(24, 5, 3, 8, bright)
+			fill_rect.call(17, 10, 4, 2, mid)
+			fill_rect.call(20, 12, 2, 4, mid)
+		"gyro_stabilizer":
+			# Cincin giroskop ungu-cyan dengan poros pusat
+			for yy in range(SZ):
+				for xx in range(SZ):
+					var dx := float(xx) - 15.5
+					var dy := float(yy) - 15.5
+					var d := sqrt(dx * dx + dy * dy)
+					if d >= 9.5 and d <= 12.0:
+						put.call(xx, yy, mid)
+					elif absf(dy) <= 2.2 and absf(dx) <= 10.0:
+						put.call(xx, yy, bright)
+			fill_circle.call(15.5, 15.5, 4.2, dark)
+			fill_circle.call(15.5, 15.5, 2.6, Color(1.0, 1.0, 1.0, 1.0))
+		"vampiric_barnacle":
+			# Tetesan energi merah muda / hati laut penyedot nyawa
+			fill_circle.call(11.5, 12.5, 5.2, mid)
+			fill_circle.call(20.5, 12.5, 5.2, mid)
+			for yy in range(13, 26):
+				var w := maxi(1, 10 - (yy - 13))
+				fill_rect.call(16 - w, yy, w * 2, 1, mid if yy < 21 else shade)
+			fill_circle.call(10.5, 11.0, 2.0, bright)
+			fill_rect.call(15, 12, 2, 7, Color(1.0, 0.94, 0.96, 0.95))
+			fill_rect.call(13, 14, 6, 2, Color(1.0, 0.94, 0.96, 0.95))
+		"shockwave_fins":
+			# Riak gelombang kejut konsentris biru cyan
+			for yy in range(SZ):
+				for xx in range(SZ):
+					var dx := float(xx) - 15.5
+					var dy := float(yy) - 15.5
+					var d := sqrt(dx * dx + dy * dy)
+					if (d >= 10.2 and d <= 12.2) or (d >= 6.0 and d <= 7.8):
+						put.call(xx, yy, mid if d > 9.0 else bright)
+			fill_circle.call(15.5, 15.5, 3.0, Color(1.0, 1.0, 1.0, 0.96))
+		"adrenaline_ink":
+			# Botol serum / kilat adrenalin merah menyala
+			fill_rect.call(12, 4, 8, 4, metal)
+			fill_rect.call(9, 8, 14, 19, dark)
+			fill_rect.call(10, 9, 12, 17, shade)
+			fill_rect.call(10, 14, 12, 12, mid)
+			fill_rect.call(15, 11, 3, 6, bright)
+			fill_rect.call(13, 16, 6, 2, bright)
+			fill_rect.call(14, 18, 3, 6, Color(1.0, 0.95, 0.72, 1.0))
+		"scavenger_pack":
+			# Ransel supply hijau medis + tanda tambah
+			fill_rect.call(6, 8, 20, 19, dark)
+			fill_rect.call(7, 9, 18, 17, shade)
+			fill_rect.call(7, 9, 18, 6, mid)
+			fill_rect.call(12, 5, 8, 4, metal)
+			fill_rect.call(14, 15, 4, 9, bright)
+			fill_rect.call(11, 18, 10, 3, bright)
 		_:
 			fill_circle.call(15.5, 15.5, 10.0, mid)
 			fill_circle.call(15.5, 15.5, 6.0, bright)

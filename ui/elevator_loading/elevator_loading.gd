@@ -7,6 +7,8 @@ extends Control
 @onready var shaft_bg_b: TextureRect = $ShaftViewport/ShaftBgB
 @onready var passing_beam_1: ColorRect = $ShaftViewport/PassingBeam1
 @onready var passing_beam_2: ColorRect = $ShaftViewport/PassingBeam2
+@onready var left_cable: ColorRect = $CabinLayer/LeftCable
+@onready var right_cable: ColorRect = $CabinLayer/RightCable
 @onready var cabin_root: Node2D = $CabinLayer/CabinRoot
 @onready var player_sprite: AnimatedSprite2D = $CabinLayer/CabinRoot/PlayerStandSprite
 @onready var depth_label: Label = $OverlayUI/TopBar/DepthLabel
@@ -21,7 +23,9 @@ var _base_cabin_pos: Vector2 = Vector2(960.0, 520.0)
 
 
 func _ready() -> void:
-	_base_cabin_pos = cabin_root.position
+	_sync_layout(true)
+	if get_viewport() and not get_viewport().size_changed.is_connected(_on_viewport_size_changed):
+		get_viewport().size_changed.connect(_on_viewport_size_changed)
 	if player_sprite:
 		player_sprite.play("idle")
 
@@ -29,6 +33,43 @@ func _ready() -> void:
 		fade_rect.color.a = 1.0
 		var tween := create_tween()
 		tween.tween_property(fade_rect, "color:a", 0.0, 0.35)
+
+
+func _on_viewport_size_changed() -> void:
+	_sync_layout(false)
+
+
+func _sync_layout(reset_scroll: bool) -> void:
+	var vp_size := get_viewport_rect().size
+	if vp_size.x <= 0.0 or vp_size.y <= 0.0:
+		return
+
+	_shaft_height = maxf(1080.0, vp_size.y)
+	if shaft_bg_a and shaft_bg_b:
+		shaft_bg_a.size.y = _shaft_height
+		shaft_bg_b.size.y = _shaft_height
+		if reset_scroll:
+			shaft_bg_a.position.y = 0.0
+			shaft_bg_b.position.y = _shaft_height
+		elif shaft_bg_a.position.y <= shaft_bg_b.position.y:
+			shaft_bg_b.position.y = shaft_bg_a.position.y + _shaft_height
+		else:
+			shaft_bg_a.position.y = shaft_bg_b.position.y + _shaft_height
+
+	var center_x := vp_size.x * 0.5
+	_base_cabin_pos = Vector2(center_x, vp_size.y * 0.48)
+	if cabin_root:
+		cabin_root.position = _base_cabin_pos
+
+	var cable_bottom := maxf(320.0, _base_cabin_pos.y - 200.0)
+	if left_cable:
+		left_cable.offset_left = center_x - 320.0
+		left_cable.offset_right = center_x - 308.0
+		left_cable.offset_bottom = cable_bottom
+	if right_cable:
+		right_cable.offset_left = center_x + 308.0
+		right_cable.offset_right = center_x + 320.0
+		right_cable.offset_bottom = cable_bottom
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -57,7 +98,7 @@ func _process(delta: float) -> void:
 		if beam:
 			beam.position.y -= (shaft_scroll_speed * 1.45) * delta
 			if beam.position.y < -80.0:
-				beam.position.y += 1160.0
+				beam.position.y += _shaft_height + 80.0
 
 	if cabin_root:
 		var bob_y := sin(_elapsed * 16.0) * 2.5

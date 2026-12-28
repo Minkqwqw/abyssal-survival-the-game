@@ -1,0 +1,437 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/win_popup/level_win_popup.gd" id="1_win_script"]
+[ext_resource type="Texture2D" path="res://ui/hud/assets/hp_bar_frame.png" id="2_hp_frame"]
+[ext_resource type="Texture2D" path="res://ui/hud/assets/pearl_panel.png" id="3_pearl_panel"]
+[ext_resource type="Texture2D" path="res://ui/hud/assets/depth_timer_panel.png" id="4_depth_panel"]
+[ext_resource type="Texture2D" path="res://ui/hud/assets/pill_default.png" id="5_pill_def"]
+[ext_resource type="Texture2D" path="res://ui/hud/assets/pill_selected.png" id="6_pill_sel"]
+[ext_resource type="Texture2D" path="res://ui/main_menu/assets/btn_normal.png" id="7_btn_norm"]
+[ext_resource type="Texture2D" path="res://ui/main_menu/assets/btn_hover.png" id="8_btn_hov"]
+[ext_resource type="Texture2D" path="res://ui/main_menu/assets/btn_pressed.png" id="9_btn_prs"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_win_panel"]
+bg_color = Color(0.025, 0.07, 0.115, 0.97)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.28, 0.94, 0.84, 0.92)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+shadow_color = Color(0.0, 0.14, 0.18, 0.78)
+shadow_size = 18
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card_box"]
+bg_color = Color(0.02, 0.055, 0.095, 0.92)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.22, 0.68, 0.82, 0.62)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+content_margin_left = 18.0
+content_margin_top = 12.0
+content_margin_right = 18.0
+content_margin_bottom = 12.0
+
+[node name="LevelWinPopup" type="CanvasLayer"]
+process_mode = 3
+layer = 25
+script = ExtResource("1_win_script")
+
+[node name="Root" type="Control" parent="."]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="DimOverlay" type="ColorRect" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.01, 0.035, 0.06, 0.80)
+
+[node name="CenterContainer" type="CenterContainer" parent="Root"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="CenterRoot" type="Control" parent="Root/CenterContainer"]
+custom_minimum_size = Vector2(900, 620)
+layout_mode = 2
+
+[node name="PanelBg" type="Panel" parent="Root/CenterContainer/CenterRoot"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_win_panel")
+
+[node name="HeaderPill" type="Control" parent="Root/CenterContainer/CenterRoot/PanelBg"]
+layout_mode = 0
+offset_left = 170.0
+offset_top = 24.0
+offset_right = 730.0
+offset_bottom = 78.0
+
+[node name="Background" type="NinePatchRect" parent="Root/CenterContainer/CenterRoot/PanelBg/HeaderPill"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("6_pill_sel")
+patch_margin_left = 14
+patch_margin_top = 11
+patch_margin_right = 14
+patch_margin_bottom = 11
+
+[node name="TitleLabel" type="Label" parent="Root/CenterContainer/CenterRoot/PanelBg/HeaderPill"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.55, 1, 0.88, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.12, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 30
+text = "LEVEL SELESAI!"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="SubtitleLabel" type="Label" parent="Root/CenterContainer/CenterRoot/PanelBg"]
+layout_mode = 0
+offset_left = 40.0
+offset_top = 86.0
+offset_right = 860.0
+offset_bottom = 120.0
+theme_override_colors/font_color = Color(1, 0.92, 0.56, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.06, 0.10, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 21
+text = "Level 1: Sunken Bio-Lab  •  NORMAL"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="HudWidgetsRow" type="HBoxContainer" parent="Root/CenterContainer/CenterRoot/PanelBg"]
+layout_mode = 0
+offset_left = 48.0
+offset_top = 136.0
+offset_right = 852.0
+offset_bottom = 204.0
+theme_override_constants/separation = 22
+alignment = 1
+
+[node name="PearlWidget" type="Control" parent="Root/CenterContainer/CenterRoot/PanelBg/HudWidgetsRow"]
+custom_minimum_size = Vector2(205, 56)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="Background" type="NinePatchRect" parent="Root/CenterContainer/CenterRoot/PanelBg/HudWidgetsRow/PearlWidget"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("3_pearl_panel")
+patch_margin_left = 36
+patch_margin_top = 9
+patch_margin_right = 10
+patch_margin_bottom = 9
+
+[node name="PearlEarnedLabel" type="Label" parent="Root/CenterContainer/CenterRoot/PanelBg/HudWidgetsRow/PearlWidget"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 54.0
+offset_right = -12.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 0.94, 0.52, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.06, 0.11, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 24
+text = "+0 P"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="DepthTimerWidget" type="Control" parent="Root/CenterContainer/CenterRoot/PanelBg/HudWidgetsRow"]
+custom_minimum_size = Vector2(240, 56)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="Background" type="NinePatchRect" parent="Root/CenterContainer/CenterRoot/PanelBg/HudWidgetsRow/DepthTimerWidget"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("4_depth_panel")
+patch_margin_left = 44
+patch_margin_top = 10
+patch_margin_right = 10
+patch_margin_bottom = 10
+
+[node name="TimerDepthLabel" type="Label" parent="Root/CenterContainer/CenterRoot/PanelBg/HudWidgetsRow/DepthTimerWidget"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 58.0
+offset_right = -12.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.86, 0.98, 1, 1)
+theme_override_colors/font_outline_color = Color(0.03, 0.06, 0.11, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 21
+text = "00:00  |  200m"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="HealthBarWidget" type="Control" parent="Root/CenterContainer/CenterRoot/PanelBg/HudWidgetsRow"]
+custom_minimum_size = Vector2(230, 44)
+layout_mode = 2
+size_flags_vertical = 4
+
+[node name="Frame" type="NinePatchRect" parent="Root/CenterContainer/CenterRoot/PanelBg/HudWidgetsRow/HealthBarWidget"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2_hp_frame")
+patch_margin_left = 8
+patch_margin_top = 6
+patch_margin_right = 8
+patch_margin_bottom = 6
+
+[node name="Segments" type="HBoxContainer" parent="Root/CenterContainer/CenterRoot/PanelBg/HudWidgetsRow/HealthBarWidget"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 12.0
+offset_top = 9.0
+offset_right = -12.0
+offset_bottom = -9.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_constants/separation = 4
+alignment = 1
+
+[node name="StatsBox" type="PanelContainer" parent="Root/CenterContainer/CenterRoot/PanelBg"]
+layout_mode = 0
+offset_left = 56.0
+offset_top = 216.0
+offset_right = 844.0
+offset_bottom = 414.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_card_box")
+
+[node name="StatsVBox" type="VBoxContainer" parent="Root/CenterContainer/CenterRoot/PanelBg/StatsBox"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
+
+[node name="RowTop" type="HBoxContainer" parent="Root/CenterContainer/CenterRoot/PanelBg/StatsBox/StatsVBox"]
+layout_mode = 2
+theme_override_constants/separation = 14
+alignment = 1
+
+[node name="KillsPill" type="Control" parent="Root/CenterContainer/CenterRoot/PanelBg/StatsBox/StatsVBox/RowTop"]
+custom_minimum_size = Vector2(360, 44)
+layout_mode = 2
+
+[node name="Bg" type="NinePatchRect" parent="Root/CenterContainer/CenterRoot/PanelBg/StatsBox/StatsVBox/RowTop/KillsPill"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("5_pill_def")
+patch_margin_left = 10
+patch_margin_top = 8
+patch_margin_right = 10
+patch_margin_bottom = 8
+
+[node name="KillsLabel" type="Label" parent="Root/CenterContainer/CenterRoot/PanelBg/StatsBox/StatsVBox/RowTop/KillsPill"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.90, 0.97, 1, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.06, 0.11, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 18
+text = "Musuh: 0  •  Boss: 1"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="DamagePill" type="Control" parent="Root/CenterContainer/CenterRoot/PanelBg/StatsBox/StatsVBox/RowTop"]
+custom_minimum_size = Vector2(360, 44)
+layout_mode = 2
+
+[node name="Bg" type="NinePatchRect" parent="Root/CenterContainer/CenterRoot/PanelBg/StatsBox/StatsVBox/RowTop/DamagePill"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("5_pill_def")
+patch_margin_left = 10
+patch_margin_top = 8
+patch_margin_right = 10
+patch_margin_bottom = 8
+
+[node name="DamageLabel" type="Label" parent="Root/CenterContainer/CenterRoot/PanelBg/StatsBox/StatsVBox/RowTop/DamagePill"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.90, 0.97, 1, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.06, 0.11, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 18
+text = "Damage Diterima: 0 HP"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="DetailsLabel" type="Label" parent="Root/CenterContainer/CenterRoot/PanelBg/StatsBox/StatsVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.82, 0.94, 1, 0.96)
+theme_override_font_sizes/font_size = 18
+text = "Total Pearls Tersimpan: 0 P\nSenjata: Abyssal Nautilus Pistol  |  Item Pasif: -"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 3
+
+[node name="UnlockBannerPill" type="Control" parent="Root/CenterContainer/CenterRoot/PanelBg"]
+layout_mode = 0
+offset_left = 80.0
+offset_top = 426.0
+offset_right = 820.0
+offset_bottom = 474.0
+
+[node name="Bg" type="NinePatchRect" parent="Root/CenterContainer/CenterRoot/PanelBg/UnlockBannerPill"]
+texture_filter = 1
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("6_pill_sel")
+patch_margin_left = 14
+patch_margin_top = 11
+patch_margin_right = 14
+patch_margin_bottom = 11
+
+[node name="UnlockLabel" type="Label" parent="Root/CenterContainer/CenterRoot/PanelBg/UnlockBannerPill"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 14.0
+offset_right = -14.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 0.95, 0.56, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.07, 0.12, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 16
+text = "Sektor Berikutnya Terbuka!"
+horizontal_alignment = 1
+vertical_alignment = 1
+autowrap_mode = 2
+
+[node name="ButtonsRow" type="HBoxContainer" parent="Root/CenterContainer/CenterRoot/PanelBg"]
+layout_mode = 0
+offset_left = 60.0
+offset_top = 492.0
+offset_right = 840.0
+offset_bottom = 592.0
+theme_override_constants/separation = 32
+alignment = 1
+
+[node name="NextButton" type="TextureButton" parent="Root/CenterContainer/CenterRoot/PanelBg/ButtonsRow"]
+custom_minimum_size = Vector2(330, 92)
+layout_mode = 2
+texture_normal = ExtResource("7_btn_norm")
+texture_pressed = ExtResource("9_btn_prs")
+texture_hover = ExtResource("8_btn_hov")
+ignore_texture_size = true
+stretch_mode = 0
+
+[node name="BtnLabel" type="Label" parent="Root/CenterContainer/CenterRoot/PanelBg/ButtonsRow/NextButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.75, 1, 0.92, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.12, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 22
+text = "LANJUT LEVEL 2"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="LobbyButton" type="TextureButton" parent="Root/CenterContainer/CenterRoot/PanelBg/ButtonsRow"]
+custom_minimum_size = Vector2(330, 92)
+layout_mode = 2
+texture_normal = ExtResource("7_btn_norm")
+texture_pressed = ExtResource("9_btn_prs")
+texture_hover = ExtResource("8_btn_hov")
+ignore_texture_size = true
+stretch_mode = 0
+
+[node name="BtnLabel" type="Label" parent="Root/CenterContainer/CenterRoot/PanelBg/ButtonsRow/LobbyButton"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(0.95, 0.98, 1, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.06, 0.14, 1)
+theme_override_constants/outline_size = 4
+theme_override_font_sizes/font_size = 22
+text = "KEMBALI KE LOBBY"
+horizontal_alignment = 1
+vertical_alignment = 1

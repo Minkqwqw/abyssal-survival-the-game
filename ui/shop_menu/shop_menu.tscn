@@ -111,7 +111,7 @@ offset_right = 1166.0
 offset_bottom = 102.0
 theme_override_colors/font_color = Color(0.58, 0.92, 0.88, 0.95)
 theme_override_font_sizes/font_size = 16
-text = "Beli Senjata Laut Modern dan Battle Gear permanen di sini. Untuk menaikkan level, kunjungi UPGRADE STATION!"
+text = "Beli Senjata, Amunisi Peluru, dan Item Pasif (Gear) di sini. Peluru tidak reset otomatis—beli dulu sebelum masuk Stage!"
 
 [node name="TabsRow" type="HBoxContainer" parent="CenterRoot/PanelFrame"]
 layout_mode = 0
@@ -128,12 +128,19 @@ size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 19
 text = "SENJATA"
 
+[node name="TabAmmoBtn" type="Button" parent="CenterRoot/PanelFrame/TabsRow"]
+custom_minimum_size = Vector2(0, 48)
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 19
+text = "AMUNISI (PELURU)"
+
 [node name="TabGearBtn" type="Button" parent="CenterRoot/PanelFrame/TabsRow"]
 custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 19
-text = "BATTLE GEAR (ALAT)"
+text = "ITEM PASIF (GEAR)"
 
 [node name="CategoryFilterRow" type="HBoxContainer" parent="CenterRoot/PanelFrame"]
 layout_mode = 0
@@ -166,6 +173,6 @@ theme_override_colors/font_color = Color(0.7, 0.94, 1, 0.96)
 theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.16, 1)
 theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 17
-text = "Pilih senjata atau gear permanen untuk dibeli dengan Abyssal Pearls."
+text = "Pilih senjata, amunisi peluru, atau item pasif untuk dibeli dengan Abyssal Pearls."
 horizontal_alignment = 1
 vertical_alignment = 1

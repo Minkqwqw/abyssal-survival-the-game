@@ -440,10 +440,19 @@ func _on_stage_unlocked(_new_max_stage: int) -> void:
 func _try_activate_portal() -> void:
 	if _triggered or not is_portal_active():
 		return
+	var _p := get_tree().get_first_node_in_group("player")
+	if _p == null or not is_instance_valid(_p):
+		return
+	if "_is_dead" in _p and bool(_p.get("_is_dead")):
+		return
 
 	_triggered = true
 	if portal_mode == PortalMode.STAGE_EXIT:
-		StageManager.complete_stage(target_stage_id)
+		var stage_root := get_tree().current_scene
+		if target_stage_id >= StageManager.TOTAL_STAGES and stage_root and stage_root.has_method("show_level_win_popup"):
+			stage_root.show_level_win_popup()
+		else:
+			StageManager.complete_stage(target_stage_id)
 	else:
 		StageManager.load_stage(target_stage_id)
 
