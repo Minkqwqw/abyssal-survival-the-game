@@ -50,6 +50,7 @@ const LEVEL_INFO: Array[Dictionary] = [
 @onready var cards_container: HBoxContainer = $MainFrame/CardsContainer
 
 var _card_buttons: Dictionary = {}
+var _active_warning_modal: CanvasLayer = null
 
 
 func _ready() -> void:
@@ -93,6 +94,10 @@ func _style_flat_button(btn: Button, bg: Color, border: Color, disabled_bg: Colo
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
+		if _active_warning_modal and is_instance_valid(_active_warning_modal):
+			_close_warning_modal()
+			get_viewport().set_input_as_handled()
+			return
 		_on_back_pressed()
 		get_viewport().set_input_as_handled()
 
@@ -184,8 +189,146 @@ func _update_preview(lvl: int) -> void:
 
 
 func _on_level_selected(lvl: int) -> void:
-	if is_instance_valid(StageManager) and StageManager.is_level_unlocked(lvl):
-		StageManager.start_level(lvl)
+	if not (is_instance_valid(StageManager) and StageManager.is_level_unlocked(lvl)):
+		return
+	if lvl == 3 and is_instance_valid(GameState):
+		var owns_lantern: bool = GameState.owns_gear("deep_lantern")
+		var equipped_lantern: bool = GameState.is_gear_equipped("deep_lantern")
+		if not owns_lantern:
+			_show_floor3_lantern_modal(false)
+			return
+		if not equipped_lantern:
+			_show_floor3_lantern_modal(true)
+			return
+	StageManager.start_level(lvl)
+
+
+func _close_warning_modal() -> void:
+	if _active_warning_modal and is_instance_valid(_active_warning_modal):
+		if is_instance_valid(SfxManager):
+			SfxManager.play("ui_close", -12.0, 0.96, 1.04)
+		_active_warning_modal.queue_free()
+	_active_warning_modal = null
+
+
+func _show_floor3_lantern_modal(already_owned_unequipped: bool) -> void:
+	if _active_warning_modal and is_instance_valid(_active_warning_modal):
+		_active_warning_modal.queue_free()
+
+	if is_instance_valid(SfxManager):
+		SfxManager.play("ui_error", -11.0, 0.96, 1.02)
+
+	var modal := CanvasLayer.new()
+	modal.name = "Floor3LanternWarningModal"
+	modal.layer = 60
+	_active_warning_modal = modal
+
+	var dim := ColorRect.new()
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	dim.color = Color(0.01, 0.02, 0.05, 0.78)
+	modal.add_child(dim)
+
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	modal.add_child(center)
+
+	var panel := PanelContainer.new()
+	panel.custom_minimum_size = Vector2(740, 340)
+	var psb := StyleBoxFlat.new()
+	psb.bg_color = Color(0.04, 0.06, 0.12, 0.97)
+	psb.border_color = Color(0.76, 0.44, 1.0, 0.95)
+	psb.set_border_width_all(3)
+	psb.set_corner_radius_all(14)
+	psb.content_margin_left = 34
+	psb.content_margin_right = 34
+	psb.content_margin_top = 26
+	psb.content_margin_bottom = 26
+	panel.add_theme_stylebox_override("panel", psb)
+	center.add_child(panel)
+
+	var vbox := VBoxContainer.new()
+	vbox.add_theme_constant_override("separation", 18)
+	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	panel.add_child(vbox)
+
+	# Badge: HIGHLY RECOMMENDED
+	var badge_center := CenterContainer.new()
+	vbox.add_child(badge_center)
+	var badge_panel := PanelContainer.new()
+	var bsb := StyleBoxFlat.new()
+	bsb.bg_color = Color(0.34, 0.24, 0.05, 0.96)
+	bsb.border_color = Color(1.0, 0.84, 0.28, 1.0)
+	bsb.set_border_width_all(2)
+	bsb.set_corner_radius_all(8)
+	bsb.content_margin_left = 18
+	bsb.content_margin_right = 18
+	bsb.content_margin_top = 5
+	bsb.content_margin_bottom = 5
+	badge_panel.add_theme_stylebox_override("panel", bsb)
+	badge_center.add_child(badge_panel)
+
+	var badge_lbl := Label.new()
+	badge_lbl.text = "★  HIGHLY RECOMMENDED  ★"
+	badge_lbl.add_theme_font_size_override("font_size", 16)
+	badge_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.42, 1.0))
+	badge_panel.add_child(badge_lbl)
+
+	# Title
+	var title_lbl := Label.new()
+	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	title_lbl.text = "PERINGATAN: AREA SANGAT GELAP"
+	title_lbl.add_theme_font_size_override("font_size", 28)
+	title_lbl.add_theme_color_override("font_color", Color(0.86, 0.66, 1.0, 1.0))
+	title_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.02, 0.06, 1.0))
+	title_lbl.add_theme_constant_override("outline_size", 5)
+	vbox.add_child(title_lbl)
+
+	# Body text
+	var body_lbl := Label.new()
+	body_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	body_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	body_lbl.add_theme_font_size_override("font_size", 20)
+	body_lbl.add_theme_color_override("font_color", Color(0.90, 0.95, 1.0, 0.96))
+	if already_owned_unequipped:
+		body_lbl.text = "Kamu sudah punya Deep Lantern! Jangan lupa pasang lewat Inventory [TAB] sebelum turun ke Lantai 3."
+	else:
+		body_lbl.text = "Lantai 3 (Amethyst Cavern) memiliki visibilitas sangat terbatas. Sangat direkomendasikan membeli Deep Lantern (Senter) di gudang persenjataan Shelly terlebih dahulu."
+	vbox.add_child(body_lbl)
+
+	# Buttons row
+	var btn_row := HBoxContainer.new()
+	btn_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	btn_row.add_theme_constant_override("separation", 24)
+	vbox.add_child(btn_row)
+
+	var back_hub_btn := Button.new()
+	back_hub_btn.custom_minimum_size = Vector2(290, 56)
+	back_hub_btn.text = "Kembali & Equip" if already_owned_unequipped else "Kembali ke Ruang Utama"
+	back_hub_btn.add_theme_font_size_override("font_size", 19)
+	back_hub_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_style_flat_button(back_hub_btn, Color(0.14, 0.28, 0.38, 0.96), Color(0.45, 0.94, 1.0, 0.95))
+	back_hub_btn.pressed.connect(func():
+		_close_warning_modal()
+		_on_back_pressed()
+	)
+	btn_row.add_child(back_hub_btn)
+
+	var proceed_btn := Button.new()
+	proceed_btn.custom_minimum_size = Vector2(240, 56)
+	proceed_btn.text = "Tetap Lanjut"
+	proceed_btn.add_theme_font_size_override("font_size", 19)
+	proceed_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_style_flat_button(proceed_btn, Color(0.24, 0.14, 0.34, 0.95), Color(0.76, 0.44, 1.0, 0.90))
+	proceed_btn.pressed.connect(func():
+		if _active_warning_modal and is_instance_valid(_active_warning_modal):
+			_active_warning_modal.queue_free()
+		_active_warning_modal = null
+		if is_instance_valid(StageManager):
+			StageManager.start_level(3)
+	)
+	btn_row.add_child(proceed_btn)
+
+	add_child(modal)
 
 
 func _on_back_pressed() -> void:
