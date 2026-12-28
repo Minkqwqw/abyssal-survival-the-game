@@ -120,6 +120,8 @@ func _process_lifecycle(delta: float) -> void:
 				monitoring = true
 				monitorable = true
 				_state_timer = randf_range(active_duration_min, active_duration_max)
+				if is_instance_valid(SfxManager):
+					SfxManager.play("hazard_whirlpool", -14.0, 0.92, 1.08, 600)
 				# Daftarkan objek yang sudah berada di dalam area
 				for b in get_overlapping_bodies():
 					_on_body_entered(b)
@@ -198,6 +200,8 @@ func _on_body_entered(body: Node2D) -> void:
 		return
 	if body is CharacterBody2D and not _affected_bodies.has(body):
 		_affected_bodies.append(body)
+		if body.is_in_group("player") and is_instance_valid(SfxManager):
+			SfxManager.play("hazard_whirlpool", -12.0, 0.96, 1.08, 900)
 
 
 func _on_body_exited(body: Node2D) -> void:

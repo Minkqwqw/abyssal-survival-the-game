@@ -305,10 +305,13 @@ func _change_state(new_state: State) -> void:
 	_state_timer = 0.0
 	_update_state_visuals()
 
-	# Jika baru masuk ke ERUPTING, beri damage langsung (atau jeda reaksi singkat bila pakai Hazmat Coating) + SFX & getaran kamera ringan
-	if current_state == State.ERUPTING:
+	if current_state == State.WARNING:
 		if is_instance_valid(SfxManager):
-			SfxManager.play("explosion", -12.0, 0.68, 0.80, 120)
+			SfxManager.play("hazard_vent_warning", -12.5, 0.95, 1.06, 200)
+	# Jika baru masuk ke ERUPTING, beri damage langsung (atau jeda reaksi singkat bila pakai Hazmat Coating) + SFX & getaran kamera ringan
+	elif current_state == State.ERUPTING:
+		if is_instance_valid(SfxManager):
+			SfxManager.play("hazard_vent_eruption", -9.5, 0.92, 1.06, 150)
 		if is_instance_valid(GameState) and GameState.has_method("shake_camera"):
 			GameState.shake_camera(4.2, 0.22)
 		_target_timers.clear()

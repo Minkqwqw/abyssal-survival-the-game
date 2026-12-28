@@ -17,7 +17,11 @@ var _refresh_queued: bool = false
 
 func _ready() -> void:
 	if close_btn:
-		close_btn.pressed.connect(queue_free)
+		close_btn.pressed.connect(func():
+			if is_instance_valid(SfxManager):
+				SfxManager.play("ui_close", -12.0, 0.97, 1.03, 120)
+			queue_free()
+		)
 		close_btn.mouse_entered.connect(func(): close_btn.modulate = Color(0.70, 0.72, 0.78, 1.0))
 		close_btn.mouse_exited.connect(func(): close_btn.modulate = Color.WHITE)
 		close_btn.button_down.connect(func(): close_btn.modulate = Color(0.52, 0.55, 0.62, 1.0))
@@ -42,10 +46,14 @@ func _ready() -> void:
 	if category_row:
 		category_row.visible = true
 	_do_refresh_ui()
+	if is_instance_valid(SfxManager):
+		SfxManager.play("ui_open", -12.0, 0.97, 1.03, 120)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel"):
+		if is_instance_valid(SfxManager):
+			SfxManager.play("ui_close", -12.0, 0.97, 1.03, 120)
 		queue_free()
 		get_viewport().set_input_as_handled()
 
@@ -417,10 +425,16 @@ func _on_buy_ammo(w: Dictionary) -> void:
 		var eff_max := GameState.get_effective_max_ammo(wid)
 		_set_feedback("+%d Peluru ditambahkan untuk %s! (Total: %d / %d)" % [added, String(w["name"]), cur_tot, eff_max], Color(0.45, 1.0, 0.78, 1.0))
 	elif not GameState.owns_weapon(wid):
+		if is_instance_valid(SfxManager):
+			SfxManager.play("ui_error", -10.5, 0.96, 1.04, 150)
 		_set_feedback("Beli senjata %s terlebih dahulu di tab SENJATA!" % String(w["name"]), Color(1.0, 0.82, 0.42, 1.0))
 	elif GameState.get_weapon_total_ammo(wid) >= GameState.get_effective_max_ammo(wid):
+		if is_instance_valid(SfxManager):
+			SfxManager.play("ui_error", -10.5, 0.96, 1.04, 150)
 		_set_feedback("Peluru %s sudah penuh!" % String(w["name"]), Color(1.0, 0.85, 0.42, 1.0))
 	else:
+		if is_instance_valid(SfxManager):
+			SfxManager.play("ui_error", -10.5, 0.96, 1.04, 150)
 		_set_feedback("Pearls tidak cukup untuk membeli amunisi %s!" % String(w["name"]), Color(1.0, 0.45, 0.45, 1.0))
 	_refresh_ui()
 
@@ -460,6 +474,8 @@ func _on_buy_weapon(w: Dictionary) -> void:
 		else:
 			_set_feedback("Berhasil membeli %s! Atur di Profile & Inventory [TAB], atau upgrade di Upgrade Station." % String(w["name"]), Color(0.45, 1.0, 0.75, 1.0))
 	else:
+		if is_instance_valid(SfxManager):
+			SfxManager.play("ui_error", -10.5, 0.96, 1.04, 150)
 		_set_feedback("Pearls tidak cukup untuk membeli %s!" % String(w["name"]), Color(1.0, 0.45, 0.45, 1.0))
 	_refresh_ui()
 
@@ -475,6 +491,8 @@ func _on_buy_gear(gear: Dictionary) -> void:
 		else:
 			_set_feedback("%s dibeli! Slot gear penuh (maks 2), atur di Inventory [TAB]." % String(gear["name"]), Color(1.0, 0.85, 0.42, 1.0))
 	else:
+		if is_instance_valid(SfxManager):
+			SfxManager.play("ui_error", -10.5, 0.96, 1.04, 150)
 		_set_feedback("Pearls tidak cukup untuk membeli %s!" % String(gear["name"]), Color(1.0, 0.45, 0.45, 1.0))
 	_refresh_ui()
 

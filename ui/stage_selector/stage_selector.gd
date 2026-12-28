@@ -171,6 +171,8 @@ func _update_preview(lvl: int) -> void:
 
 func _on_level_selected(lvl: int) -> void:
 	if is_instance_valid(StageManager) and StageManager.is_level_unlocked(lvl):
+		if is_instance_valid(SfxManager):
+			SfxManager.play("ui_confirm", -9.0, 1.0, 1.0)
 		StageManager.start_level(lvl)
 
 

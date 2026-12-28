@@ -485,6 +485,8 @@ func start_combat() -> void:
 	if _is_boss_only_stage():
 		_spawn_boss()
 	else:
+		if is_instance_valid(SfxManager):
+			SfxManager.play("combat_start", -10.0, 0.98, 1.03, 300)
 		var spawner := get_node_or_null("EnemySpawner")
 		if spawner and spawner.has_method("get_remaining_enemies") and spawner.has_method("get_total_enemies"):
 			var rem: int = spawner.get_remaining_enemies()
@@ -603,6 +605,15 @@ func _spawn_boss() -> void:
 
 	boss_spawned = true
 
+	if is_instance_valid(SfxManager):
+		var active_lvl := _get_active_level()
+		if active_lvl >= StageManager.TOTAL_LEVELS:
+			SfxManager.play("boss_spawn_final", -4.5, 0.98, 1.02)
+		elif active_lvl >= 3:
+			SfxManager.play("boss_spawn_predator", -5.5, 0.96, 1.04)
+		else:
+			SfxManager.play("boss_spawn_mini", -5.5, 0.96, 1.04)
+
 	_update_enemy_counter_hud(0, 0, false)
 	_set_objective_text("Kalahkan Boss!", "alert")
 
@@ -649,8 +660,11 @@ func show_level_win_popup() -> void:
 		else:
 			StageManager.save_progress()
 
+	if is_instance_valid(BgmManager):
+		BgmManager.fade_volume(-26.0, 0.35)
 	if is_instance_valid(SfxManager):
-		SfxManager.play("stage_clear", -7.0, 0.98, 1.04)
+		var win_key := "level_win_final" if active_lvl >= total_lvls else "level_win"
+		SfxManager.play(win_key, -6.5, 1.0, 1.0)
 
 	if level_win_popup_scene == null:
 		if is_instance_valid(StageManager):
@@ -742,6 +756,9 @@ func _unlock_exit_portal() -> void:
 				hz.set_hazard_enabled(false)
 	if exit_portal and exit_portal.has_method("set_exit_unlocked"):
 		exit_portal.set_exit_unlocked(true)
+
+	if is_instance_valid(SfxManager):
+		SfxManager.play("stage_clear", -7.5, 0.98, 1.03, 400)
 
 	# Berikan pemulihan HP setelah Stage 1 & 2 (peluru tetap tersisa sesuai pemakaian)
 	if stage_id < StageManager.TOTAL_STAGES:

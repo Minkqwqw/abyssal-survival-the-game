@@ -166,6 +166,16 @@ func _ready() -> void:
 	_apply_upgrades(true)
 	add_to_group("player")
 
+	# Suara langkah Opus (loop 4 langkah) lewat SfxManager; hapus blok ini untuk kembali ke suara langkah bawaan scene
+	if walk_sfx != null and is_instance_valid(SfxManager):
+		var walk_stream: AudioStream = SfxManager.get_stream("opus_walk")
+		if walk_stream != null:
+			if walk_stream is AudioStreamOggVorbis:
+				(walk_stream as AudioStreamOggVorbis).loop = true
+			walk_sfx.stream = walk_stream
+			walk_sfx.bus = &"SFX"
+			walk_sfx.volume_db = -23.5
+
 	if is_instance_valid(GameState):
 		if not GameState.upgrade_purchased.is_connected(_on_upgrade_purchased):
 			GameState.upgrade_purchased.connect(_on_upgrade_purchased)
@@ -797,6 +807,8 @@ func _play_hit_anim() -> void:
 func _die() -> void:
 	_is_dead = true
 	_stop_walk_sfx()
+	if is_instance_valid(SfxManager):
+		SfxManager.play("player_death", -6.0, 0.96, 1.04)
 
 	is_dashing = false
 	_post_dash_grace_timer = 0.0

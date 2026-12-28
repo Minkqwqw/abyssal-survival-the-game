@@ -291,7 +291,11 @@ func _is_final_stage_exit() -> bool:
 
 
 func _animate_door(open_state: bool) -> void:
+	var was_open := _door_anim_open
 	_door_anim_open = open_state
+
+	if open_state and not was_open and is_portal_active() and is_instance_valid(SfxManager):
+		SfxManager.play("portal_open", -10.0, 0.96, 1.04, 300)
 
 	if _door_tween and _door_tween.is_running():
 		_door_tween.kill()
@@ -390,7 +394,11 @@ func _on_stage_unlocked(_new_max_stage: int) -> void:
 
 
 func _try_activate_portal() -> void:
-	if _triggered or not is_portal_active():
+	if _triggered:
+		return
+	if not is_portal_active():
+		if is_instance_valid(SfxManager):
+			SfxManager.play("ui_error", -10.5, 0.95, 1.05, 200)
 		return
 	var _p := get_tree().get_first_node_in_group("player")
 	if _p == null or not is_instance_valid(_p):
@@ -399,6 +407,8 @@ func _try_activate_portal() -> void:
 		return
 
 	_triggered = true
+	if is_instance_valid(SfxManager):
+		SfxManager.play("portal_enter", -8.0, 0.98, 1.03)
 	if portal_mode == PortalMode.STAGE_EXIT:
 		var stage_root := get_tree().current_scene
 		if target_stage_id >= StageManager.TOTAL_STAGES and stage_root and stage_root.has_method("show_level_win_popup"):

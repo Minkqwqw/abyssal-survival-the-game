@@ -43,6 +43,9 @@ func _ready() -> void:
 	detection_range = 420.0
 
 	super._ready()
+	move_sfx_key = "move_walking_shark"
+	move_sfx_interval = 0.62
+	move_sfx_volume_db = -16.5
 
 	if is_instance_valid(GameState):
 		dash_damage = GameState.scale_damage(dash_damage)
@@ -168,6 +171,8 @@ func _start_dash() -> void:
 
 	_face_direction(_dash_dir)
 	_play_anim(&"attack", true)
+	if is_instance_valid(SfxManager):
+		SfxManager.play("enemy_lunge", -12.5, 0.80, 0.94, 120)
 
 	if attack_area:
 		attack_area.position = _dash_dir * 26.0

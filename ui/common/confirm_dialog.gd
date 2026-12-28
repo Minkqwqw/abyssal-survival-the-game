@@ -152,6 +152,8 @@ func _make_action_button(label_text: String, text_color: Color) -> TextureButton
 
 
 func _play_intro() -> void:
+	if is_instance_valid(SfxManager):
+		SfxManager.play("ui_dialog", -11.0, 0.98, 1.02)
 	if _dim_overlay:
 		_dim_overlay.modulate.a = 0.0
 	if _center_root:

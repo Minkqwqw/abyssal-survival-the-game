@@ -214,7 +214,7 @@ func _process_rush_windup(delta: float) -> void:
 		_state_timer = rush_duration * (1.15 if phase == 2 else 1.0)
 		_afterimage_timer = 0.0
 		if is_instance_valid(SfxManager):
-			SfxManager.play("laser", -11.0, 0.85, 0.98)
+			SfxManager.play("jellyfish_red_shock", -9.0, 0.84, 0.94)
 		if anim:
 			BossFx.squash_stretch(anim, _base_anim_scale, Vector2(1.22, 0.82), 0.06, 0.14)
 		var fx_root := get_tree().current_scene
@@ -360,7 +360,8 @@ func _execute_burst_explosion() -> void:
 			0.38
 		)
 	if is_instance_valid(SfxManager):
-		SfxManager.play("explosion", -7.0, 1.04, 1.16)
+		SfxManager.play("jellyfish_red_shock", -8.0, 0.78, 0.88)
+		SfxManager.play("explosion", -8.5, 1.02, 1.12)
 	if is_instance_valid(GameState):
 		GameState.shake_camera(9.0, 0.26)
 	if anim:

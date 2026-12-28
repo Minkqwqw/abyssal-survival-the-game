@@ -461,7 +461,7 @@ func _attack_melee_slash() -> void:
 	queue_redraw()
 	BossFx.squash_stretch(_get_visual_node(), _get_phase_scale(), Vector2(1.18, 0.86), 0.06, 0.15)
 	if is_instance_valid(SfxManager):
-		SfxManager.play("shotgun", -10.0, 0.85, 0.96)
+		SfxManager.play("enemy_claw_slash", -8.5, 0.76, 0.88)
 	var scene_root := get_tree().current_scene
 	if scene_root:
 		BossFx.spawn_slash_arc(scene_root, global_position, slash_dir, melee_slash_reach, Color(1.0, 0.35, 0.45, 1.0), Color(1.0, 0.95, 0.72, 1.0), 0.95, 0.22)
@@ -558,7 +558,7 @@ func _attack_charge() -> void:
 	_charge_hit_done = false
 	state = State.CHARGE
 	if is_instance_valid(SfxManager):
-		SfxManager.play("bazooka", -10.0, 1.05, 1.18)
+		SfxManager.play("enemy_lunge", -8.5, 0.74, 0.86)
 	BossFx.squash_stretch(_get_visual_node(), _get_phase_scale(), Vector2(1.14, 0.90), 0.06, 0.16)
 	var charge_anim := "charge" if _has_anim("charge") else ("charge_left" if face_left else "charge_right")
 	if not _has_anim(charge_anim):
@@ -713,7 +713,7 @@ func _fire_sweeping_bubble(step_idx: int) -> void:
 	if phase == 2 and step_idx % 2 == 0:
 		_spawn_projectile(to_player - sweep_offset * 0.75, spd * 0.94, "bubble")
 	if is_instance_valid(SfxManager):
-		SfxManager.play("smg", -18.0, 0.72, 0.88, 120)
+		SfxManager.play("boss_bubble", -12.5, 0.86, 1.12, 100)
 
 
 # ---------- Serangan 4: Ocean Sovereign Radial Skill (8-Way Crescent Ring) ----------

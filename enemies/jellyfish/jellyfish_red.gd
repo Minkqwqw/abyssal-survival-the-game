@@ -59,6 +59,9 @@ var _damaged_targets: Dictionary = {}
 
 func _ready() -> void:
 	super._ready()
+	move_sfx_key = "move_jellyfish"
+	move_sfx_interval = 0.95
+	move_sfx_volume_db = -21.5
 	if is_instance_valid(GameState):
 		electric_damage = GameState.scale_damage(electric_damage)
 
@@ -218,6 +221,8 @@ func _start_attack() -> void:
 	jelly_sprite.stop()
 	jelly_sprite.play(ANIM_ATTACK)
 	jelly_sprite.frame = 0
+	if is_instance_valid(SfxManager):
+		SfxManager.play("jellyfish_red_shock", -11.5, 0.94, 1.08, 120)
 
 	# Cek langsung jika player sudah berada di dalam jangkauan
 	_check_electric_attack_hit()

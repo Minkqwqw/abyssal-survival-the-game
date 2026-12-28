@@ -562,7 +562,7 @@ func _execute_basic_attack() -> void:
 		scene_root.add_child(slash)
 
 	if is_instance_valid(SfxManager):
-		SfxManager.play("shotgun", -11.0, 0.78, 0.90)
+		SfxManager.play("boss_tentacle_lash", -8.5, 0.92, 1.04)
 
 	if player and is_instance_valid(player):
 		var to_p := player.global_position - global_position
@@ -641,7 +641,7 @@ func _execute_skill1_tentacle_slam() -> void:
 		_is_airborne = true
 		BossFx.spawn_afterimage(anim, Color(0.95, 0.28, 0.68, 0.60), 0.30)
 		if is_instance_valid(SfxManager):
-			SfxManager.play("bazooka", -10.0, 0.92, 1.05)
+			SfxManager.play("enemy_lunge", -8.5, 0.74, 0.86)
 
 		_leap_pos_tween = create_tween()
 		_leap_pos_tween.tween_property(self, "global_position", target_pos, air_time).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
@@ -675,7 +675,7 @@ func _execute_skill1_tentacle_slam() -> void:
 		if is_instance_valid(GameState):
 			GameState.shake_camera(12.0, 0.30)
 		if is_instance_valid(SfxManager):
-			SfxManager.play("explosion", -5.0, 0.76, 0.88)
+			SfxManager.play("boss_leap_slam", -5.5, 0.94, 1.04)
 
 		scene_root = get_tree().current_scene
 		if scene_root:

@@ -41,6 +41,8 @@ func _ready() -> void:
 		lobby_btn.mouse_exited.connect(func(): lobby_btn.modulate = Color.WHITE)
 
 	_refresh_summary()
+	if is_instance_valid(SfxManager):
+		SfxManager.play("death_screen", -11.0, 1.0, 1.0)
 	call_deferred("_play_intro_animation")
 
 

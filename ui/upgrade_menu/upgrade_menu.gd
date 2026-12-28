@@ -92,6 +92,8 @@ func _ready() -> void:
 
 	_current_tab = "weapons"
 	_do_refresh_ui()
+	if is_instance_valid(SfxManager):
+		SfxManager.play("ui_open", -12.0, 0.97, 1.03, 120)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -455,6 +457,8 @@ func _on_upgrade_weapon(w: Dictionary) -> void:
 	if GameState.upgrade_weapon(wid):
 		_set_feedback("%s ditingkatkan ke Lv %d!" % [String(w["name"]), GameState.get_weapon_level(wid)], Color(0.45, 1.0, 0.78, 1.0))
 	else:
+		if is_instance_valid(SfxManager):
+			SfxManager.play("ui_error", -10.5, 0.96, 1.04, 150)
 		_set_feedback("Pearls tidak cukup untuk meng-upgrade %s!" % String(w["name"]), Color(1.0, 0.45, 0.45, 1.0))
 	_refresh_ui()
 
@@ -472,6 +476,8 @@ func _on_purchase_diver_upgrade(entry: Dictionary) -> void:
 	if GameState.purchase_upgrade(id, cost, max_lvl):
 		_set_feedback("%s ditingkatkan ke Lv %d!" % [String(entry["name"]), lvl + 1], Color(0.45, 1.0, 0.72, 1.0))
 	else:
+		if is_instance_valid(SfxManager):
+			SfxManager.play("ui_error", -10.5, 0.96, 1.04, 150)
 		_set_feedback("Pearls tidak cukup untuk %s!" % String(entry["name"]), Color(1.0, 0.45, 0.45, 1.0))
 	_refresh_ui()
 
@@ -483,5 +489,7 @@ func _set_feedback(msg: String, color: Color) -> void:
 
 
 func _close() -> void:
+	if is_instance_valid(SfxManager):
+		SfxManager.play("ui_close", -12.0, 0.97, 1.03, 120)
 	menu_closed.emit()
 	queue_free()

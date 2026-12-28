@@ -34,6 +34,12 @@ var _hazard_slow_sources: Dictionary = {}
 var _hit_stun_cd: float = 0.0
 var _is_flashing: bool = false
 
+# Suara gerak/langkah musuh (diisi tiap jenis musuh di _ready, kosong = tanpa suara)
+var move_sfx_key: String = ""
+var move_sfx_interval: float = 0.6
+var move_sfx_volume_db: float = -16.0
+var _move_sfx_timer: float = 0.0
+
 
 class EnemyDeathVFX extends Node2D:
 	var tint: Color = Color(0.45, 0.95, 1.0, 1.0)
@@ -190,6 +196,29 @@ func aggro() -> void:
 	var stage = get_tree().current_scene
 	if stage and stage.has_method("start_combat"):
 		stage.start_combat()
+
+
+func _process(delta: float) -> void:
+	_update_move_sfx(delta)
+
+
+## Memutar suara gerak berkala selama musuh bergerak. Makin jauh dari player makin pelan.
+func _update_move_sfx(delta: float) -> void:
+	if move_sfx_key.is_empty() or not is_aggro or current_health <= 0:
+		return
+	if velocity.length() < 25.0:
+		_move_sfx_timer = minf(_move_sfx_timer, 0.12)
+		return
+	_move_sfx_timer -= delta
+	if _move_sfx_timer > 0.0:
+		return
+	_move_sfx_timer = move_sfx_interval * randf_range(0.92, 1.12)
+	if player == null or not is_instance_valid(player) or not is_instance_valid(SfxManager):
+		return
+	var dist := global_position.distance_to(player.global_position)
+	if dist > 900.0:
+		return
+	SfxManager.play(move_sfx_key, move_sfx_volume_db - clampf(dist / 900.0, 0.0, 1.0) * 14.0, 0.95, 1.06, 150)
 
 
 func _physics_process(delta: float) -> void:
@@ -352,7 +381,7 @@ func _flash() -> void:
 
 func _spawn_death_fx() -> void:
 	if is_instance_valid(SfxManager):
-		SfxManager.play("enemy_death", -17.5, 0.92, 1.10, 95)
+		SfxManager.play("enemy_death", -13.0, 0.92, 1.10, 85)
 	var scene_root := get_tree().current_scene if get_tree() else null
 	if scene_root:
 		var vfx := EnemyDeathVFX.new()

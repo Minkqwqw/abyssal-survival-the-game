@@ -228,6 +228,8 @@ func _apply_damage_to_body(body: Node2D, base_dmg: int, text_style: String = "no
 	var is_immune := "_is_invulnerable" in body and bool(body.get("_is_invulnerable"))
 	if is_immune:
 		DAMAGE_NUMBER.spawn_immune(body)
+		if is_instance_valid(SfxManager):
+			SfxManager.play("boss_immune", -11.0, 0.94, 1.08, 120)
 		body.take_damage(base_dmg)
 		return
 
@@ -249,7 +251,7 @@ func _apply_damage_to_body(body: Node2D, base_dmg: int, text_style: String = "no
 
 func _trigger_splash_explosion(direct_body: Node2D) -> void:
 	if is_instance_valid(SfxManager):
-		SfxManager.play("explosion", -7.0, 0.92, 1.08, 60)
+		SfxManager.play("bazooka_explosion", -5.0, 0.95, 1.05, 60)
 	if is_instance_valid(GameState) and GameState.has_method("shake_camera"):
 		GameState.shake_camera(11.5, 0.28)
 	var scene_root := get_tree().current_scene

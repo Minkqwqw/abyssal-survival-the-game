@@ -51,6 +51,8 @@ func _ready() -> void:
 			GameState.currency_changed.connect(_on_state_updated)
 
 	_refresh_status()
+	if is_instance_valid(SfxManager):
+		SfxManager.play("ui_open", -12.0, 0.97, 1.03, 120)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -80,6 +82,8 @@ func _refresh_status() -> void:
 
 
 func _on_resume_pressed() -> void:
+	if is_instance_valid(SfxManager):
+		SfxManager.play("ui_close", -12.0, 0.97, 1.03, 120)
 	get_tree().paused = false
 	menu_closed.emit()
 	queue_free()

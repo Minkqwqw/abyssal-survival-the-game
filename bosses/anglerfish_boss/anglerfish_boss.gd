@@ -29,6 +29,7 @@ enum BossPhase {
 }
 
 var is_anglerfish: bool = true
+var hide_immune_text: bool = true
 
 const ARENA_MIN_X: float = -920.0
 const ARENA_MAX_X: float = 920.0
@@ -582,7 +583,7 @@ func _process_phase_mechanics(delta: float) -> void:
 				lure_light.enabled = false
 			BossFx.spawn_callout(self, "LENTERA PADAM!", Color(0.76, 0.48, 1.0, 1.0))
 			if is_instance_valid(SfxManager):
-				SfxManager.play("laser_overheat", -12.0, 0.68, 0.78)
+				SfxManager.play("boss_lamp_off", -9.5, 0.94, 1.04)
 	elif _is_lamp_extinguished:
 		_light_off_timer = maxf(_light_off_timer - delta, 0.0)
 		if _light_off_timer <= 0.0:
@@ -625,7 +626,7 @@ func _execute_abyssal_teleport() -> void:
 	if scene_root:
 		BossFx.spawn_impact_ring(scene_root, global_position, 130.0, Color(0.74, 0.38, 1.0, 1.0), 6.0, 0.30)
 	if is_instance_valid(SfxManager):
-		SfxManager.play("boss_phase2", -12.0, 1.25, 1.40)
+		SfxManager.play("boss_teleport", -8.5, 0.95, 1.06)
 
 	if player and is_instance_valid(player):
 		_update_facing(global_position.direction_to(player.global_position).x)
@@ -837,7 +838,7 @@ func _execute_lunge_attack() -> void:
 	if anim:
 		BossFx.squash_stretch(anim, _base_anim_scale, Vector2(1.22, 0.84), 0.06, 0.16)
 	if is_instance_valid(SfxManager):
-		SfxManager.play("bazooka", -11.0, 0.90, 1.04)
+		SfxManager.play("enemy_lunge", -9.5, 0.82, 0.94)
 	if is_instance_valid(GameState):
 		GameState.shake_camera(5.5, 0.18)
 
@@ -881,7 +882,7 @@ func _execute_bite_attack() -> void:
 	if anim:
 		BossFx.squash_stretch(anim, _base_anim_scale, Vector2(1.20, 0.86), 0.05, 0.15)
 	if is_instance_valid(SfxManager):
-		SfxManager.play("shotgun", -10.0, 0.72, 0.84)
+		SfxManager.play("boss_bite", -8.5, 0.92, 1.04)
 	if is_instance_valid(GameState):
 		GameState.shake_camera(6.0, 0.16)
 
@@ -958,6 +959,8 @@ func _flash() -> void:
 
 
 func _deflect_effect() -> void:
+	if is_instance_valid(SfxManager):
+		SfxManager.play("boss_immune", -11.0, 0.92, 1.08, 120)
 	if lure_light:
 		var orig_col := lure_light.color
 		lure_light.color = Color(0.5, 0.1, 0.8)

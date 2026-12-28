@@ -448,6 +448,8 @@ func add_currency(amount: int) -> void:
 	if is_instance_valid(StageManager) and StageManager.is_in_gameplay():
 		run_pearls_earned += amount
 	currency_changed.emit(currency)
+	if is_instance_valid(SfxManager):
+		SfxManager.play("pearl_collect", -15.0, 0.95, 1.12, 140)
 	if is_instance_valid(SaveManager):
 		SaveManager.save_game()
 
@@ -497,7 +499,7 @@ func buy_weapon(weapon_id: String) -> bool:
 	shop_inventory_changed.emit()
 	loadout_changed.emit()
 	if is_instance_valid(SfxManager):
-		SfxManager.play("ui_buy", -10.0, 0.97, 1.05)
+		SfxManager.play("buy_weapon", -8.0, 0.98, 1.03)
 	if is_instance_valid(SaveManager):
 		SaveManager.save_game()
 	return true
@@ -517,7 +519,7 @@ func upgrade_weapon(weapon_id: String) -> bool:
 	shop_inventory_changed.emit()
 	loadout_changed.emit()
 	if is_instance_valid(SfxManager):
-		SfxManager.play("ui_buy", -10.0, 1.02, 1.10)
+		SfxManager.play("upgrade_max" if lvl + 1 >= WeaponCatalog.WEAPON_MAX_LEVEL else "upgrade_weapon", -8.0, 0.99, 1.02)
 	if is_instance_valid(SaveManager):
 		SaveManager.save_game()
 	return true
@@ -544,6 +546,8 @@ func equip_primary_weapon(weapon_id: String) -> bool:
 		equipped_secondary_weapon = equipped_primary_weapon
 	equipped_primary_weapon = weapon_id
 	active_weapon_slot = 0
+	if is_instance_valid(SfxManager):
+		SfxManager.play("ui_equip", -10.5, 0.97, 1.05, 60)
 	loadout_changed.emit()
 	if is_instance_valid(SaveManager):
 		SaveManager.save_game()
@@ -555,6 +559,8 @@ func equip_secondary_weapon(weapon_id: String) -> bool:
 		equipped_secondary_weapon = ""
 		if active_weapon_slot == 1:
 			active_weapon_slot = 0
+		if is_instance_valid(SfxManager):
+			SfxManager.play("ui_close", -12.0, 0.95, 1.03, 60)
 		loadout_changed.emit()
 		if is_instance_valid(SaveManager):
 			SaveManager.save_game()
@@ -564,6 +570,8 @@ func equip_secondary_weapon(weapon_id: String) -> bool:
 	if equipped_primary_weapon == weapon_id:
 		return false
 	equipped_secondary_weapon = weapon_id
+	if is_instance_valid(SfxManager):
+		SfxManager.play("ui_equip", -10.5, 0.97, 1.05, 60)
 	loadout_changed.emit()
 	if is_instance_valid(SaveManager):
 		SaveManager.save_game()
@@ -598,7 +606,7 @@ func purchase_upgrade(upgrade_id: String, cost: int, max_level: int = 5) -> bool
 	upgrade_levels[upgrade_id] = current_lvl + 1
 	upgrade_purchased.emit(upgrade_id, current_lvl + 1)
 	if is_instance_valid(SfxManager):
-		SfxManager.play("ui_buy", -10.0, 1.0, 1.08)
+		SfxManager.play("upgrade_max" if current_lvl + 1 >= max_level else "upgrade_char", -8.0, 0.99, 1.02)
 	if is_instance_valid(SaveManager):
 		SaveManager.save_game()
 	return true
@@ -633,7 +641,7 @@ func buy_gear(gear_id: String, cost: int, _max_level: int = 1) -> bool:
 	shop_inventory_changed.emit()
 	loadout_changed.emit()
 	if is_instance_valid(SfxManager):
-		SfxManager.play("ui_buy", -10.0, 0.96, 1.04)
+		SfxManager.play("buy_gear", -8.0, 0.98, 1.03)
 	if is_instance_valid(SaveManager):
 		SaveManager.save_game()
 	return true
@@ -644,10 +652,16 @@ func toggle_gear_equipped(gear_id: String) -> bool:
 		return false
 	if equipped_gear.has(gear_id):
 		equipped_gear.erase(gear_id)
+		if is_instance_valid(SfxManager):
+			SfxManager.play("ui_close", -12.0, 0.95, 1.03, 60)
 	else:
 		if equipped_gear.size() >= MAX_EQUIPPED_GEAR:
+			if is_instance_valid(SfxManager):
+				SfxManager.play("ui_error", -11.0, 0.96, 1.04, 120)
 			return false
 		equipped_gear.append(gear_id)
+		if is_instance_valid(SfxManager):
+			SfxManager.play("ui_equip", -10.5, 0.98, 1.06, 60)
 	clamp_all_weapons_ammo_to_capacity()
 	ammo_changed.emit()
 	loadout_changed.emit()
