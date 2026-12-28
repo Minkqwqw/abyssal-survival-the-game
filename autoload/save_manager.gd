@@ -219,6 +219,9 @@ func get_slot_summary(slot_idx: int) -> Dictionary:
 	var unlocked_f := int(config.get_value("progression", "unlocked_floors", 1))
 	var unlocked_l := int(config.get_value("progression", "max_unlocked_level", unlocked_f))
 	var max_floor := clampi(maxi(unlocked_f, unlocked_l), 1, 5)
+	var saved_lobby: Variant = config.get_value("story", "lobby_progress", {})
+	if saved_lobby is Dictionary and (saved_lobby as Dictionary).has("current_unlocked_floor"):
+		max_floor = clampi(int((saved_lobby as Dictionary).get("current_unlocked_floor", max_floor)), 1, 5)
 	var pearls := int(config.get_value("economy", "currency", 0))
 
 	var weapon_count := 1
@@ -267,8 +270,15 @@ func create_new_slot(slot_idx: int, chosen_difficulty: int) -> bool:
 		StageManager.current_stage_id = 0
 		StageManager.run_elapsed_seconds = 0.0
 
+	if is_instance_valid(LobbyProgressState):
+		LobbyProgressState.reset_progress()
+
 	if is_instance_valid(GameState):
 		GameState.reset_state(false)
+		GameState.prologue_completed = false
+		GameState.first_stage_run_done = false
+		GameState.shelly_introduced = false
+		GameState.first_run_outcome = ""
 		GameState.apply_slot_difficulty(target_diff)
 
 	save_slot(active_slot)
@@ -292,6 +302,13 @@ func load_slot(slot_idx: int) -> bool:
 	var saved_floors := int(config.get_value("progression", "unlocked_floors", 1))
 	var saved_levels := int(config.get_value("progression", "max_unlocked_level", saved_floors))
 	var max_floor := clampi(maxi(saved_floors, saved_levels), 1, 5)
+	var saved_lobby: Variant = config.get_value("story", "lobby_progress", {})
+	if is_instance_valid(LobbyProgressState):
+		if saved_lobby is Dictionary and not (saved_lobby as Dictionary).is_empty():
+			LobbyProgressState.from_save_dict(saved_lobby as Dictionary, 1)
+		else:
+			LobbyProgressState.from_save_dict({}, max_floor)
+		max_floor = LobbyProgressState.current_unlocked_floor
 	var cur_level := clampi(
 		int(config.get_value("progression", "current_level_id", config.get_value("progression", "current_floor", 1))),
 		1,
@@ -304,6 +321,10 @@ func load_slot(slot_idx: int) -> bool:
 		GameState.current_floor = cur_level
 		GameState.unlocked_floors = max_floor
 		GameState.currency = int(config.get_value("economy", "currency", 0))
+		GameState.prologue_completed = bool(config.get_value("story", "prologue_completed", true))
+		GameState.first_stage_run_done = bool(config.get_value("story", "first_stage_run_done", true))
+		GameState.shelly_introduced = bool(config.get_value("story", "shelly_introduced", true))
+		GameState.first_run_outcome = String(config.get_value("story", "first_run_outcome", ""))
 
 		var saved_difficulty := int(config.get_value("progression", "difficulty", GameState.Difficulty.NORMAL))
 		GameState.apply_slot_difficulty(saved_difficulty)
@@ -402,6 +423,8 @@ func delete_slot(slot_idx: int) -> bool:
 		if is_instance_valid(GameState):
 			GameState.reset_state(false)
 			GameState.difficulty_locked = false
+		if is_instance_valid(LobbyProgressState):
+			LobbyProgressState.reset_progress()
 		if is_instance_valid(StageManager):
 			StageManager.max_unlocked_level = 1
 			StageManager.max_unlocked_stage = 1
@@ -422,6 +445,10 @@ func save_slot(slot_idx: int) -> void:
 		config.set_value("progression", "current_floor", GameState.current_floor)
 		config.set_value("progression", "unlocked_floors", GameState.unlocked_floors)
 		config.set_value("progression", "difficulty", GameState.difficulty)
+		config.set_value("story", "prologue_completed", GameState.prologue_completed)
+		config.set_value("story", "first_stage_run_done", GameState.first_stage_run_done)
+		config.set_value("story", "shelly_introduced", GameState.shelly_introduced)
+		config.set_value("story", "first_run_outcome", GameState.first_run_outcome)
 		config.set_value("economy", "currency", GameState.currency)
 		config.set_value("upgrades", "levels", GameState.upgrade_levels)
 		config.set_value("shop", "gear", GameState.shop_gear)
@@ -431,6 +458,8 @@ func save_slot(slot_idx: int) -> void:
 		config.set_value("armory", "equipped_gear", GameState.equipped_gear)
 		config.set_value("armory", "weapon_ammo", GameState.weapon_ammo)
 		config.set_value("armory", "weapon_reserve_ammo", GameState.weapon_reserve_ammo)
+	if is_instance_valid(LobbyProgressState):
+		config.set_value("story", "lobby_progress", LobbyProgressState.to_save_dict())
 
 	config.set_value("meta", "last_saved", Time.get_datetime_string_from_system(false, true))
 	config.save(get_slot_path(slot_idx))

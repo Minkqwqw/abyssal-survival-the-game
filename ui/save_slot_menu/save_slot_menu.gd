@@ -500,6 +500,9 @@ func _enter_game() -> void:
 		tween.tween_property(fade_rect, "color:a", 1.0, 0.3)
 		await tween.finished
 	if is_instance_valid(StageManager):
-		StageManager.return_to_lobby()
+		if is_instance_valid(GameState) and not GameState.prologue_completed and StageManager.has_method("open_prologue"):
+			StageManager.open_prologue()
+		else:
+			StageManager.return_to_lobby()
 	else:
 		get_tree().change_scene_to_file("res://hub/hub.tscn")

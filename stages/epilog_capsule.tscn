@@ -1,0 +1,28 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://stages/epilog_capsule.gd" id="1_script"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_capsule"]
+radius = 96.0
+
+[node name="EpilogCapsule" type="Area2D"]
+collision_layer = 0
+collision_mask = 3
+script = ExtResource("1_script")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("CircleShape2D_capsule")
+
+[node name="PromptLabel" type="Label" parent="."]
+visible = false
+offset_left = -220.0
+offset_top = -114.0
+offset_right = 220.0
+offset_bottom = -76.0
+theme_override_colors/font_color = Color(0.58, 1, 0.92, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.06, 0.1, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 24
+text = "[E] Masukkan Obat"
+horizontal_alignment = 1
+vertical_alignment = 1

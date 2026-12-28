@@ -1,0 +1,1418 @@
+{
+  "events": {
+    "prolog_finn_pre": {
+      "id": "prolog_finn_pre",
+      "scene_id": "PROLOG_FINN",
+      "title": "Suara Minta Tolong dari Reruntuhan",
+      "dialogue": [
+        {
+          "line_id": "PRO_FINN_01",
+          "speaker": "Finn",
+          "portrait": "finn_surprised",
+          "text": "Tolong! Ada yang bisa membantuku?"
+        },
+        {
+          "line_id": "PRO_FINN_02",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Tunggu sebentar. Aku akan mengeluarkanmu."
+        }
+      ]
+    },
+    "prolog_finn_rescue": {
+      "id": "prolog_finn_rescue",
+      "scene_id": "PROLOG_FINN",
+      "title": "Dialog Penyelamatan Finn",
+      "dialogue": [
+        {
+          "line_id": "PRO_FINN_03",
+          "speaker": "Finn",
+          "portrait": "finn_relieved",
+          "text": "Terima kasih! Aku kira tidak ada yang akan menemukanku."
+        },
+        {
+          "line_id": "PRO_FINN_04",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Kau terluka?"
+        },
+        {
+          "line_id": "PRO_FINN_05",
+          "speaker": "Finn",
+          "portrait": "finn_normal",
+          "text": "Tidak terlalu. Untung saja kau datang tepat waktu."
+        },
+        {
+          "line_id": "PRO_FINN_06",
+          "speaker": "Finn",
+          "portrait": "finn_cheerful",
+          "text": "Oh iya, namaku Finn. Siapa namamu?"
+        },
+        {
+          "line_id": "PRO_FINN_07",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Aku Opus."
+        },
+        {
+          "line_id": "PRO_FINN_08",
+          "speaker": "Finn",
+          "portrait": "finn_normal",
+          "text": "Senang bertemu denganmu, Opus. Walaupun keadaannya sedang tidak begitu baik."
+        },
+        {
+          "line_id": "PRO_FINN_09",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Apa yang terjadi di tempat ini?"
+        },
+        {
+          "line_id": "PRO_FINN_10",
+          "speaker": "Finn",
+          "portrait": "finn_surprised",
+          "text": "Semuanya berubah setelah ledakan besar itu. Banyak makhluk laut terluka, dan beberapa berubah menjadi monster."
+        },
+        {
+          "line_id": "PRO_FINN_11",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Monster?"
+        },
+        {
+          "line_id": "PRO_FINN_12",
+          "speaker": "Finn",
+          "portrait": "finn_surprised",
+          "text": "Iya. Ada satu monster besar berada di laboratorium itu."
+        },
+        {
+          "line_id": "PRO_FINN_13",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Aku harus masuk."
+        },
+        {
+          "line_id": "PRO_FINN_14",
+          "speaker": "Finn",
+          "portrait": "finn_surprised",
+          "text": "Apa? Kenapa kau ingin pergi ke sana?"
+        },
+        {
+          "line_id": "PRO_FINN_15",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Aku sedang mencari adikku, dia ditangkap."
+        },
+        {
+          "line_id": "PRO_FINN_16",
+          "speaker": "Finn",
+          "portrait": "finn_surprised",
+          "text": "Adikmu ditangkap?"
+        },
+        {
+          "line_id": "PRO_FINN_17",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Iya. Namanya Octa. Kami sempat melarikan diri bersama, tetapi akhirnya terpisah."
+        },
+        {
+          "line_id": "PRO_FINN_18",
+          "speaker": "Finn",
+          "portrait": "finn_normal",
+          "text": "Apa yang terjadi padanya?"
+        },
+        {
+          "line_id": "PRO_FINN_19",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Dia tertangkap lagi."
+        },
+        {
+          "line_id": "PRO_FINN_20",
+          "speaker": "Finn",
+          "portrait": "finn_surprised",
+          "text": "Jadi kau ingin kembali ke sana untuk menyelamatkannya?"
+        },
+        {
+          "line_id": "PRO_FINN_21",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Iya. Aku tidak bisa meninggalkannya."
+        }
+      ]
+    },
+    "lobby_intro": {
+      "id": "lobby_intro",
+      "scene_id": "LOBBY_INTRO",
+      "title": "Transisi ke Ruang Utama",
+      "dialogue": [
+        {
+          "line_id": "LOB_INT_01",
+          "is_draft": true,
+          "speaker": "Finn",
+          "portrait": "finn_normal",
+          "text": "Kalau begitu, ikut aku dulu ke ruang utama di depan. Tempat itu masih cukup aman untuk bersiap."
+        },
+        {
+          "line_id": "LOB_INT_02",
+          "is_draft": true,
+          "speaker": "Finn",
+          "portrait": "finn_normal",
+          "text": "Di sana ada lift yang masih berfungsi. Jalur itu langsung turun ke lantai laboratorium tempat monster itu berkeliaran."
+        },
+        {
+          "line_id": "LOB_INT_03",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Terima kasih, Finn."
+        },
+        {
+          "line_id": "LOB_INT_04",
+          "speaker": "Finn",
+          "portrait": "finn_cheerful",
+          "text": "Kalau begitu, berhati-hatilah, Opus."
+        }
+      ]
+    },
+    "s1_first_win": {
+      "id": "s1_first_win",
+      "scene_id": "S1_FIRST_WIN",
+      "title": "Hasil Run Pertama Stage 1 (Menang)",
+      "dialogue": [
+        {
+          "line_id": "S1_WIN_01",
+          "is_draft": true,
+          "speaker": "Finn",
+          "portrait": "finn_cheerful",
+          "text": "Opus! Kau berhasil selamat dan menembus lantai pertama! Luar biasa!"
+        },
+        {
+          "line_id": "S1_WIN_02",
+          "is_draft": true,
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Itu baru permulaan. Aku masih harus terus turun mencari Octa."
+        }
+      ]
+    },
+    "s1_first_lose": {
+      "id": "s1_first_lose",
+      "scene_id": "S1_FIRST_LOSE",
+      "title": "Hasil Run Pertama Stage 1 (Kalah)",
+      "dialogue": [
+        {
+          "line_id": "S1_LOSE_01",
+          "is_draft": true,
+          "speaker": "Finn",
+          "portrait": "finn_surprised",
+          "text": "Syukurlah kau berhasil ditarik kembali dengan selamat... Di bawah sana memang berbahaya sekali."
+        },
+        {
+          "line_id": "S1_LOSE_02",
+          "is_draft": true,
+          "speaker": "Finn",
+          "portrait": "finn_normal",
+          "text": "Jangan menyerah, Opus! Kita masih bisa bersiap lebih matang dan mencoba lagi."
+        },
+        {
+          "line_id": "S1_LOSE_03",
+          "is_draft": true,
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Aku tidak akan menyerah. Octa masih menungguku di bawah sana."
+        }
+      ]
+    },
+    "lobby_shelly": {
+      "id": "lobby_shelly",
+      "scene_id": "LOBBY_SHELLY",
+      "title": "Pengenalan Shelly — Gudang Persenjataan",
+      "dialogue": [
+        {
+          "line_id": "SHL_INT_01",
+          "is_draft": true,
+          "speaker": "Finn",
+          "portrait": "finn_cheerful",
+          "text": "Oh iya, kalau kau butuh perlengkapan yang lebih kuat, aku punya kenalan di sini. Namanya Shelly!"
+        },
+        {
+          "line_id": "SHL_INT_02",
+          "speaker": "Shelly",
+          "portrait": "shelly_happy",
+          "text": "Finn? Syukurlah kau baik-baik saja. Aku mendengar ada kerusakan besar di dekat tempat tinggalmu."
+        },
+        {
+          "line_id": "SHL_INT_03",
+          "speaker": "Finn",
+          "portrait": "finn_relieved",
+          "text": "Aku sempat terjebak, tapi Opus membantuku. Oh iya, Shelly. Ini Opus."
+        },
+        {
+          "line_id": "SHL_INT_04",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Senang bertemu denganmu. Aku Opus."
+        },
+        {
+          "line_id": "SHL_INT_05",
+          "speaker": "Shelly",
+          "portrait": "shelly_normal",
+          "text": "Aku Shelly. Terima kasih sudah membantu Finn."
+        },
+        {
+          "line_id": "SHL_INT_06",
+          "is_draft": true,
+          "speaker": "Shelly",
+          "portrait": "shelly_determined",
+          "text": "Gudang persenjataan di ruangan ini masih punya beberapa senjata yang bisa kau pakai untuk menyelam lebih dalam."
+        },
+        {
+          "line_id": "SHL_INT_07",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Terima kasih, Finn, Shelly. Aku pasti akan menemukannya."
+        }
+      ]
+    },
+    "floor1_boss_intro": {
+      "id": "floor1_boss_intro",
+      "scene_id": "F1_BOSS_INTRO",
+      "title": "Kemunculan Boss Lantai 1 — Kepiting Mutan",
+      "dialogue": [
+        {
+          "line_id": "F1_BOSS_IN_01",
+          "speaker": "NARASI",
+          "portrait": "narration",
+          "text": "Seekor kepiting raksasa muncul menghadang. Cangkangnya menebal, salah satu capitnya membesar, dan gerakannya tampak liar akibat eksperimen."
+        },
+        {
+          "line_id": "F1_BOSS_IN_02",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Jadi ini monster besar yang dibicarakan Finn... Aku harus mengalahkannya agar bisa terus turun mencari Octa!"
+        }
+      ]
+    },
+    "floor1_boss_defeat": {
+      "id": "floor1_boss_defeat",
+      "scene_id": "F1_BOSS_DEFEAT",
+      "title": "Setelah Mengalahkan Kepiting Mutan",
+      "dialogue": [
+        {
+          "line_id": "F1_BOSS_OUT_01",
+          "speaker": "NARASI",
+          "portrait": "narration",
+          "text": "Kepiting Mutan terjatuh dan tidak lagi mampu bergerak. Di tubuhnya melingkar sebuah benda logam dengan cahaya biru yang berkedip lemah."
+        },
+        {
+          "line_id": "F1_BOSS_OUT_02",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Tunggu... benda logam yang berkedip itu... Aku harus memeriksanya."
+        }
+      ]
+    },
+    "floor2_intro": {
+      "id": "floor2_intro",
+      "scene_id": "F2_INTRO",
+      "title": "Masuk Lantai 2: Crimson Reef",
+      "dialogue": [
+        {
+          "line_id": "F2_INTRO_01",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Tempat ini terlihat berbeda dari sebelumnya..."
+        },
+        {
+          "line_id": "F2_INTRO_02",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Apa itu?!"
+        }
+      ]
+    },
+    "floor2_boss_intro": {
+      "id": "floor2_boss_intro",
+      "scene_id": "F2_BOSS_INTRO",
+      "title": "Kemunculan Boss Lantai 2 — Ubur-Ubur Kembar",
+      "dialogue": [
+        {
+          "line_id": "F2_BOSS_IN_01",
+          "speaker": "NARASI",
+          "portrait": "narration",
+          "text": "Dua ubur-ubur raksasa bercahaya merah dan biru muncul dari kegelapan. Arus laut di sekitar mereka bergolak semakin kuat."
+        },
+        {
+          "line_id": "F2_BOSS_IN_02",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Di tubuh mereka... ada perangkat logam yang sama seperti di lantai sebelumnya!"
+        },
+        {
+          "line_id": "F2_BOSS_IN_03",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Cahayanya semakin terang—aku harus berhati-hati dengan arus mereka!"
+        }
+      ]
+    },
+    "floor2_boss_defeat": {
+      "id": "floor2_boss_defeat",
+      "scene_id": "F2_BOSS_DEFEAT",
+      "title": "Setelah Mengalahkan Ubur-Ubur Kembar",
+      "dialogue": [
+        {
+          "line_id": "F2_BOSS_OUT_01",
+          "speaker": "NARASI",
+          "portrait": "narration",
+          "text": "Cahaya merah dan biru yang menyelimuti tubuh kedua ubur-ubur itu perlahan meredup. Perangkat identifikasi terjatuh dari tubuh mereka."
+        },
+        {
+          "line_id": "F2_BOSS_OUT_02",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Salah satu perangkatnya masih menyala... Sebaiknya aku ambil dan periksa apa yang terekam di dalamnya."
+        }
+      ]
+    },
+    "floor3_camera_1": {
+      "id": "floor3_camera_1",
+      "scene_id": "F3_OPT_COMMS",
+      "is_optional": true,
+      "title": "Interkom Misterius Lantai 3",
+      "dialogue": [
+        {
+          "line_id": "F3_OPT_01",
+          "is_optional": true,
+          "speaker": "SISTEM",
+          "portrait": "system",
+          "sfx": "terminal_beep",
+          "flash": "red",
+          "text": "AKSES TIDAK DIKENAL TERDETEKSI"
+        },
+        {
+          "line_id": "F3_OPT_02",
+          "is_optional": true,
+          "speaker": "???",
+          "portrait": "mystery",
+          "text": "Siapa kau?"
+        },
+        {
+          "line_id": "F3_OPT_03",
+          "is_optional": true,
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Siapa itu?!"
+        },
+        {
+          "line_id": "F3_OPT_04",
+          "is_optional": true,
+          "speaker": "???",
+          "portrait": "mystery",
+          "text": "Jawab pertanyaanku. Apa tujuanmu datang ke sini?"
+        },
+        {
+          "line_id": "F3_OPT_05",
+          "is_optional": true,
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Aku mencari adikku! Dia ditangkap dan dibawa ke fasilitas penelitian!"
+        },
+        {
+          "line_id": "F3_OPT_06",
+          "is_optional": true,
+          "speaker": "???",
+          "portrait": "mystery",
+          "text": "Adikmu...?"
+        },
+        {
+          "line_id": "F3_OPT_07",
+          "is_optional": true,
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Dia seekor gurita kecil! Namanya Octa! Kami ditangkap bersama, tetapi dia dibawa kembali oleh para peneliti!"
+        },
+        {
+          "line_id": "F3_OPT_08",
+          "is_optional": true,
+          "speaker": "???",
+          "portrait": "mystery",
+          "text": "Kau seharusnya tidak berada di sini. Pergilah sebelum semuanya menjadi lebih buruk."
+        },
+        {
+          "line_id": "F3_OPT_09",
+          "is_optional": true,
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Aku tidak akan pergi tanpa adikku!"
+        }
+      ]
+    },
+    "floor3_boss_intro": {
+      "id": "floor3_boss_intro",
+      "scene_id": "F3_BOSS_INTRO",
+      "title": "Kemunculan Boss Lantai 3 — Angler Fish",
+      "dialogue": [
+        {
+          "line_id": "F3_BOSS_IN_01",
+          "speaker": "NARASI",
+          "portrait": "narration",
+          "text": "Terdengar benturan keras dari balik kegelapan. Seekor Angler Fish raksasa hasil mutasi muncul dengan cahaya bioluminesen yang menyilaukan."
+        },
+        {
+          "line_id": "F3_BOSS_IN_02",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Cahaya itu... makhluk ini juga hasil eksperimen mereka!"
+        },
+        {
+          "line_id": "F3_BOSS_IN_03",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Gerakannya cepat sekali—aku harus bersiap menghadapinya!"
+        }
+      ]
+    },
+    "floor3_boss_defeat": {
+      "id": "floor3_boss_defeat",
+      "scene_id": "F3_BOSS_DEFEAT",
+      "title": "Setelah Mengalahkan Angler Fish",
+      "dialogue": [
+        {
+          "line_id": "F3_BOSS_OUT_01",
+          "speaker": "NARASI",
+          "portrait": "narration",
+          "text": "Angler Fish itu akhirnya tumbang. Cahaya di kepalanya perlahan meredup, meninggalkan sebuah Research Collar yang masih menyala."
+        },
+        {
+          "line_id": "F3_BOSS_OUT_02",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Berbeda dengan kalung sebelumnya, perangkat ini masih aktif... Pasti ada petunjuk tentang Octa di dalamnya."
+        }
+      ]
+    },
+    "floor4_intro": {
+      "id": "floor4_intro",
+      "scene_id": "F4_INTRO",
+      "title": "Masuk Lantai 4: Biohazard Dump",
+      "dialogue": [
+        {
+          "line_id": "F4_INTRO_01",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Apa yang terjadi di tempat ini...?"
+        }
+      ]
+    },
+    "floor4_camera_2": {
+      "id": "floor4_camera_2",
+      "scene_id": "F4_OPT_COMMS",
+      "is_optional": true,
+      "title": "Interkom Misterius Lantai 4",
+      "dialogue": [
+        {
+          "line_id": "F4_OPT_01",
+          "is_optional": true,
+          "speaker": "???",
+          "portrait": "mystery",
+          "text": "Kau masih hidup? Aku sudah memperingatkanmu untuk tidak melanjutkan perjalanan."
+        },
+        {
+          "line_id": "F4_OPT_02",
+          "is_optional": true,
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Aku tidak akan berhenti sampai menemukan adikku! Kenapa kalian melakukan semua eksperimen ini?!"
+        },
+        {
+          "line_id": "F4_OPT_03",
+          "is_optional": true,
+          "speaker": "???",
+          "portrait": "mystery",
+          "text": "Ada sesuatu yang harus kuselesaikan. Aku tidak punya pilihan."
+        },
+        {
+          "line_id": "F4_OPT_04",
+          "is_optional": true,
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Selalu ada pilihan! Aku hanya ingin membawa adikku pulang!"
+        }
+      ]
+    },
+    "floor4_boss_intro": {
+      "id": "floor4_boss_intro",
+      "scene_id": "F4_BOSS_INTRO",
+      "title": "Kemunculan Boss Lantai 4 — Hiu Berjalan",
+      "dialogue": [
+        {
+          "line_id": "F4_BOSS_IN_01",
+          "speaker": "NARASI",
+          "portrait": "narration",
+          "text": "Terdengar benturan keras di antara drum limbah kimia. Seekor hiu raksasa muncul—siripnya memanjang menyerupai kaki untuk berjalan di dasar laut."
+        },
+        {
+          "line_id": "F4_BOSS_IN_02",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Hiu yang bisa berjalan...?! Kalung di lehernya berkedip tidak beraturan."
+        },
+        {
+          "line_id": "F4_BOSS_IN_03",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Apa pun yang mereka lakukan di sini, aku tidak akan mundur!"
+        }
+      ]
+    },
+    "floor4_boss_defeat": {
+      "id": "floor4_boss_defeat",
+      "scene_id": "F4_BOSS_DEFEAT",
+      "title": "Setelah Mengalahkan Hiu Berjalan",
+      "dialogue": [
+        {
+          "line_id": "F4_BOSS_OUT_01",
+          "speaker": "NARASI",
+          "portrait": "narration",
+          "text": "Hiu Berjalan terjatuh di antara reruntuhan pipa. Research Collar di lehernya kini mengeluarkan suara peringatan."
+        },
+        {
+          "line_id": "F4_BOSS_OUT_02",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Kalung itu masih memancarkan sinyal... Aku harus segera memeriksanya."
+        }
+      ]
+    },
+    "floor5_intro": {
+      "id": "floor5_intro",
+      "scene_id": "F5_INTRO",
+      "title": "Terminal Utama Lantai 5",
+      "dialogue": [
+        {
+          "line_id": "F5_INTRO_01",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Aku harus menemukan Octa. Dia pasti ada di sekitar sini."
+        },
+        {
+          "line_id": "F5_TERM_01",
+          "speaker": "TERMINAL",
+          "portrait": "system",
+          "sfx": "terminal_beep",
+          "flash": "cyan",
+          "text": "MAIN RESEARCH FACILITY — Research Director: Dr. Nereus / Project: Recovery Formula / Final Experiment: Active / Subject Identity: Restricted"
+        },
+        {
+          "line_id": "F5_INTRO_02",
+          "speaker": "Opus",
+          "portrait": "opus_normal",
+          "text": "Formula pemulihan... jadi ini yang mereka teliti selama ini."
+        },
+        {
+          "line_id": "F5_INTRO_03",
+          "speaker": "Dr. Nereus",
+          "portrait": "nereus_neutral",
+          "sfx": "terminal_beep",
+          "text": "Kau benar-benar berhasil sampai ke sini."
+        },
+        {
+          "line_id": "F5_INTRO_04",
+          "speaker": "Opus",
+          "portrait": "opus_angry",
+          "text": "Di mana Octa?!"
+        },
+        {
+          "line_id": "F5_INTRO_05",
+          "speaker": "Dr. Nereus",
+          "portrait": "nereus_suspicious",
+          "text": "Kau seharusnya tidak datang."
+        },
+        {
+          "line_id": "F5_INTRO_06",
+          "speaker": "Opus",
+          "portrait": "opus_angry",
+          "text": "Aku sudah melewati semua ruangan itu! Aku melihat apa yang kalian lakukan pada makhluk-makhluk yang ditangkap!"
+        },
+        {
+          "line_id": "F5_INTRO_07",
+          "speaker": "Dr. Nereus",
+          "portrait": "nereus_neutral",
+          "text": "Penelitian ini belum selesai."
+        },
+        {
+          "line_id": "F5_INTRO_08",
+          "speaker": "Opus",
+          "portrait": "opus_angry",
+          "text": "Aku tidak peduli dengan penelitianmu! Aku hanya ingin menemukan adikku!"
+        },
+        {
+          "line_id": "F5_INTRO_09",
+          "speaker": "Dr. Nereus",
+          "portrait": "nereus_thinking",
+          "text": "Kau akan mengerti setelah melihatnya sendiri."
+        }
+      ]
+    },
+    "floor5_boss_intro": {
+      "id": "floor5_boss_intro",
+      "scene_id": "F5_BOSS_INTRO",
+      "title": "Kemunculan Final Boss",
+      "dialogue": [
+        {
+          "line_id": "F5_BOSS_01",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Siapa di sana?"
+        },
+        {
+          "line_id": "F5_BOSS_02",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Gurita...?"
+        },
+        {
+          "line_id": "F5_BOSS_03",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Apa yang sudah mereka lakukan padamu...?"
+        },
+        {
+          "line_id": "F5_BOSS_04",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Aku tidak ingin melawanmu. Tapi aku harus menemukan adikku!"
+        }
+      ]
+    },
+    "floor5_flashback": {
+      "id": "floor5_flashback",
+      "scene_id": "F5_FLASHBACK",
+      "title": "Kilas Balik — Masa Lalu Opus & Octa",
+      "dialogue": [
+        {
+          "line_id": "F5_FB_01",
+          "speaker": "Opus",
+          "portrait": "opus_happy",
+          "text": "Di perairan yang hangat itu... kita pernah berjanji tidak akan pernah saling meninggalkan."
+        },
+        {
+          "line_id": "F5_FB_02",
+          "speaker": "Octa",
+          "portrait": "octa_happy",
+          "text": "\"Kak Opus, ayo berenang lebih jauh! Tunggu aku!\""
+        },
+        {
+          "line_id": "F5_FB_03",
+          "speaker": "Opus",
+          "portrait": "opus_hurt",
+          "text": "Sampai hari ketika bayangan besi itu memisahkan kita..."
+        }
+      ]
+    },
+    "floor5_ending": {
+      "id": "floor5_ending",
+      "scene_id": "F5_BAD_ENDING",
+      "title": "Bad Ending — Plot Twist Identitas Octa",
+      "dialogue": [
+        {
+          "line_id": "F5_REV_01",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Sudah berakhir..."
+        },
+        {
+          "line_id": "F5_REV_02",
+          "speaker": "Gurita Raksasa (???)",
+          "portrait": "octa_monster",
+          "text": "Ka... kak..."
+        },
+        {
+          "line_id": "F5_REV_03",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Apa...?"
+        },
+        {
+          "line_id": "F5_REV_04",
+          "speaker": "Gurita Raksasa (???)",
+          "portrait": "octa_monster",
+          "text": "Kak... Opus..."
+        },
+        {
+          "line_id": "F5_REV_05",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Tidak mungkin..."
+        },
+        {
+          "line_id": "F5_REV_06",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Kalung itu..."
+        },
+        {
+          "line_id": "F5_REV_07",
+          "speaker": "Opus",
+          "portrait": "opus_hurt",
+          "text": "Tidak..."
+        },
+        {
+          "line_id": "F5_REV_08",
+          "speaker": "Opus",
+          "portrait": "opus_hurt",
+          "text": "Octa...?"
+        },
+        {
+          "line_id": "F5_REV_09",
+          "speaker": "Octa",
+          "portrait": "octa_monster",
+          "text": "Kakak..."
+        },
+        {
+          "line_id": "F5_REV_10",
+          "speaker": "Opus",
+          "portrait": "opus_hurt",
+          "text": "Apa yang mereka lakukan padamu...?"
+        },
+        {
+          "line_id": "F5_REV_11",
+          "speaker": "Octa",
+          "portrait": "octa_monster",
+          "text": "Aku... tidak bisa... mengendalikan tubuhku..."
+        },
+        {
+          "line_id": "F5_REV_12",
+          "speaker": "Opus",
+          "portrait": "opus_hurt",
+          "text": "Tidak apa-apa. Aku akan membawamu keluar dari sini."
+        },
+        {
+          "line_id": "F5_REV_13",
+          "speaker": "Octa",
+          "portrait": "octa_monster",
+          "text": "Kak... jangan..."
+        },
+        {
+          "line_id": "F5_REV_14",
+          "speaker": "Opus",
+          "portrait": "opus_hurt",
+          "text": "Jangan bicara dulu. Kita harus pergi."
+        },
+        {
+          "line_id": "F5_REV_15",
+          "speaker": "Octa",
+          "portrait": "octa_monster",
+          "text": "Sudah... terlambat..."
+        },
+        {
+          "line_id": "F5_REV_16",
+          "speaker": "Opus",
+          "portrait": "opus_angry",
+          "text": "Tidak! Kita sudah sejauh ini! Aku tidak akan meninggalkanmu lagi!"
+        },
+        {
+          "line_id": "F5_REV_17",
+          "speaker": "Octa",
+          "portrait": "octa_monster",
+          "text": "Aku... senang... Kakak masih hidup..."
+        },
+        {
+          "line_id": "F5_REV_18",
+          "speaker": "Opus",
+          "portrait": "opus_hurt",
+          "text": "Aku... Aku yang melakukan ini padamu..."
+        },
+        {
+          "line_id": "F5_REV_19",
+          "speaker": "Octa",
+          "portrait": "octa_monster",
+          "text": "Kakak... tidak tahu..."
+        },
+        {
+          "line_id": "F5_REV_20",
+          "speaker": "Opus",
+          "portrait": "opus_hurt",
+          "text": "Aku seharusnya mengenalimu..."
+        },
+        {
+          "line_id": "F5_REV_21",
+          "speaker": "Octa",
+          "portrait": "octa_monster",
+          "text": "Bukan... salah Kakak..."
+        },
+        {
+          "line_id": "F5_REV_22",
+          "speaker": "Opus",
+          "portrait": "opus_hurt",
+          "text": "Maafkan aku, Octa..."
+        },
+        {
+          "line_id": "F5_REV_23",
+          "speaker": "Octa",
+          "portrait": "octa_monster",
+          "text": "Jangan... menangis..."
+        },
+        {
+          "line_id": "F5_REV_23_OPUS",
+          "speaker": "Opus",
+          "portrait": "opus_hurt",
+          "text": "Aku datang untuk menyelamatkanmu..."
+        },
+        {
+          "line_id": "F5_NER_01",
+          "speaker": "NARASI",
+          "portrait": "narration",
+          "sfx": "terminal_beep",
+          "text": "Suara pintu otomatis terdengar dari arah belakang. Dr. Nereus muncul mengenakan perlengkapan penelitian yang sebagian telah rusak."
+        },
+        {
+          "line_id": "F5_NER_02",
+          "speaker": "Opus",
+          "portrait": "opus_angry",
+          "text": "Kau...!"
+        },
+        {
+          "line_id": "F5_NER_03",
+          "speaker": "Dr. Nereus",
+          "portrait": "nereus_surprised",
+          "text": "Tidak... subjek terakhir..."
+        },
+        {
+          "line_id": "F5_NER_04",
+          "speaker": "Opus",
+          "portrait": "opus_angry",
+          "text": "Apa yang sudah kau lakukan padanya?!"
+        },
+        {
+          "line_id": "F5_NER_05",
+          "speaker": "Dr. Nereus",
+          "portrait": "nereus_thinking",
+          "text": "Eksperimennya... gagal..."
+        },
+        {
+          "line_id": "F5_NER_06",
+          "speaker": "Opus",
+          "portrait": "opus_angry",
+          "text": "Aku tidak peduli dengan eksperimenmu! Kenapa kau melakukan semua ini?!"
+        },
+        {
+          "line_id": "F5_NER_07",
+          "speaker": "NARASI",
+          "portrait": "narration",
+          "text": "Dr. Nereus berjalan perlahan menuju sebuah kapsul medis di sisi lain ruangan. Di dalamnya, terlihat seekor gurita kecil terbaring tidak sadarkan diri dengan kondisi kehidupan yang semakin melemah."
+        },
+        {
+          "line_id": "F5_NER_08",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Siapa itu?"
+        },
+        {
+          "line_id": "F5_NER_09",
+          "speaker": "Dr. Nereus",
+          "portrait": "nereus_thinking",
+          "text": "Anakku."
+        },
+        {
+          "line_id": "F5_NER_10",
+          "speaker": "Dr. Nereus",
+          "portrait": "nereus_thinking",
+          "text": "Dia menderita penyakit yang tidak bisa disembuhkan dengan pengobatan yang kami miliki."
+        },
+        {
+          "line_id": "F5_NER_11",
+          "speaker": "Dr. Nereus",
+          "portrait": "nereus_thinking",
+          "text": "Aku sudah mencoba berbagai cara. Tetapi tidak ada yang berhasil."
+        },
+        {
+          "line_id": "F5_NER_12",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Jadi kau menangkap semua makhluk itu... untuk menyembuhkan anakmu?"
+        },
+        {
+          "line_id": "F5_NER_13",
+          "speaker": "Dr. Nereus",
+          "portrait": "nereus_neutral",
+          "text": "Aku membutuhkan kemampuan regenerasi dan adaptasi dari berbagai spesies. Aku berharap bisa menemukan formula yang mampu memperbaiki jaringan tubuh yang rusak."
+        },
+        {
+          "line_id": "F5_NER_14",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Dan ketika mereka gagal, kau membuang mereka begitu saja?"
+        },
+        {
+          "line_id": "F5_NER_15",
+          "speaker": "Dr. Nereus",
+          "portrait": "nereus_thinking",
+          "text": "Aku tidak pernah menginginkan semua ini."
+        },
+        {
+          "line_id": "F5_NER_16",
+          "speaker": "Opus",
+          "portrait": "opus",
+          "text": "Tapi kau tetap melakukannya!"
+        },
+        {
+          "line_id": "F5_NER_17",
+          "speaker": "Dr. Nereus",
+          "portrait": "nereus_angry",
+          "shake": 6.0,
+          "text": "Aku hanya ingin menyelamatkan anakku!"
+        },
+        {
+          "line_id": "F5_NER_18",
+          "speaker": "Opus",
+          "portrait": "opus_angry",
+          "shake": 6.0,
+          "text": "Dengan mengorbankan adikku?!"
+        },
+        {
+          "line_id": "F5_NER_19",
+          "speaker": "Opus",
+          "portrait": "opus_angry",
+          "text": "Dia juga punya keluarga! Dia juga punya kehidupan sebelum kalian membawanya ke sini!"
+        },
+        {
+          "line_id": "F5_NER_20",
+          "speaker": "Dr. Nereus",
+          "portrait": "nereus_thinking",
+          "text": "Aku tahu..."
+        },
+        {
+          "line_id": "F5_NER_21",
+          "speaker": "Opus",
+          "portrait": "opus_angry",
+          "text": "Tidak! Kalau kau benar-benar tahu, kau tidak akan melakukan ini padanya!"
+        },
+        {
+          "line_id": "F5_NER_22",
+          "speaker": "Dr. Nereus",
+          "portrait": "nereus_neutral",
+          "text": "Subjek terakhir memiliki kemampuan regenerasi yang paling sesuai dengan kebutuhan penelitian. Aku berharap eksperimen itu akan berhasil..."
+        },
+        {
+          "line_id": "F5_NER_23",
+          "speaker": "Opus",
+          "portrait": "opus_angry",
+          "shake": 7.0,
+          "text": "Jangan sebut dia sebagai subjek!"
+        },
+        {
+          "line_id": "F5_REV_23A",
+          "speaker": "Octa",
+          "portrait": "octa_monster",
+          "text": "Kak..."
+        },
+        {
+          "line_id": "F5_REV_23B",
+          "speaker": "Octa",
+          "portrait": "octa_monster",
+          "text": "Anak itu..."
+        },
+        {
+          "line_id": "F5_REV_23C",
+          "speaker": "Opus",
+          "portrait": "opus_hurt",
+          "text": "Jangan pikirkan dia sekarang. Aku harus membawamu keluar."
+        },
+        {
+          "line_id": "F5_REV_23D",
+          "speaker": "Octa",
+          "portrait": "octa_monster",
+          "text": "Tolong... selamatkan dia..."
+        },
+        {
+          "line_id": "F5_REV_23E",
+          "speaker": "Opus",
+          "portrait": "opus_hurt",
+          "text": "Apa...?"
+        },
+        {
+          "line_id": "F5_REV_23F",
+          "speaker": "Octa",
+          "portrait": "octa_monster",
+          "text": "Dia... tidak bersalah..."
+        },
+        {
+          "line_id": "F5_REV_23F2",
+          "speaker": "Opus",
+          "portrait": "opus_hurt",
+          "text": "Octa, setelah semua yang mereka lakukan padamu..."
+        },
+        {
+          "line_id": "F5_REV_23G",
+          "speaker": "Octa",
+          "portrait": "octa_monster",
+          "text": "Anak itu... tidak memilih... semua ini..."
+        },
+        {
+          "line_id": "F5_REV_24",
+          "speaker": "Octa",
+          "portrait": "octa_monster",
+          "text": "Kakak... masih ingat... rumah kita?"
+        },
+        {
+          "line_id": "F5_REV_25",
+          "speaker": "Opus",
+          "portrait": "opus_hurt",
+          "text": "Tentu saja..."
+        },
+        {
+          "line_id": "F5_REV_26",
+          "speaker": "Octa",
+          "portrait": "octa_monster",
+          "text": "Aku... ingin pulang..."
+        },
+        {
+          "line_id": "F5_REV_27",
+          "speaker": "Opus",
+          "portrait": "opus_hurt",
+          "text": "Kita akan pulang, Octa. Aku janji."
+        },
+        {
+          "line_id": "F5_REV_28",
+          "speaker": "Octa",
+          "portrait": "octa_monster",
+          "text": "Terima kasih... sudah mencariku..."
+        },
+        {
+          "line_id": "F5_REV_29",
+          "speaker": "Opus",
+          "portrait": "opus_hurt",
+          "text": "Octa...?"
+        },
+        {
+          "line_id": "F5_REV_30",
+          "speaker": "Opus",
+          "portrait": "opus_hurt",
+          "text": "Octa, bangun... Kita belum pulang..."
+        },
+        {
+          "line_id": "F5_REV_30B",
+          "speaker": "NARASI",
+          "portrait": "narration",
+          "text": "Namun, Octa tidak lagi bergerak. Opus memeluk tubuh adiknya yang perlahan kehilangan kehangatan."
+        },
+        {
+          "line_id": "F5_REV_31",
+          "speaker": "Opus",
+          "portrait": "opus_hurt",
+          "text": "Maafkan aku..."
+        }
+      ]
+    },
+    "floor5_collapse": {
+      "id": "floor5_collapse",
+      "scene_id": "F5_COLLAPSE",
+      "title": "Keruntuhan Fasilitas Utama",
+      "dialogue": [
+        {
+          "line_id": "F5_COL_01",
+          "speaker": "EMERGENCY WARNING",
+          "portrait": "system",
+          "sfx": "boss_phase2",
+          "flash": "red",
+          "shake": 9.0,
+          "text": "Kerusakan struktur fasilitas utama terdeteksi. Sistem penunjang kehidupan mengalami kegagalan. Evakuasi segera diperlukan."
+        },
+        {
+          "line_id": "F5_COL_02",
+          "speaker": "Dr. Nereus",
+          "portrait": "nereus_surprised",
+          "text": "Tidak... jangan sekarang... Sistemnya tidak akan bertahan lama..."
+        },
+        {
+          "line_id": "F5_COL_03",
+          "speaker": "Dr. Nereus",
+          "portrait": "nereus_surprised",
+          "text": "Kita harus keluar dari sini! Tolong! Anakku tidak bisa bertahan tanpa kapsul itu!"
+        },
+        {
+          "line_id": "F5_COL_04",
+          "speaker": "Opus",
+          "portrait": "opus_angry",
+          "text": "Setelah semua yang kau lakukan... kau masih meminta bantuanku?"
+        },
+        {
+          "line_id": "F5_COL_05",
+          "speaker": "Opus",
+          "portrait": "opus_hurt",
+          "text": "Kau mengambil satu-satunya keluarga yang kumiliki."
+        },
+        {
+          "line_id": "F5_COL_06",
+          "speaker": "Dr. Nereus",
+          "portrait": "nereus_thinking",
+          "text": "Aku tahu aku tidak bisa memperbaiki apa yang sudah terjadi..."
+        },
+        {
+          "line_id": "F5_COL_07",
+          "speaker": "Opus",
+          "portrait": "opus_angry",
+          "text": "Kau bahkan tidak bisa mengembalikan adikku."
+        },
+        {
+          "line_id": "F5_COL_08",
+          "speaker": "Dr. Nereus",
+          "portrait": "nereus_thinking",
+          "text": "Aku tahu."
+        },
+        {
+          "line_id": "F5_COL_09",
+          "speaker": "NARASI",
+          "portrait": "narration",
+          "sfx": "explosion",
+          "flash": "red",
+          "shake": 12.0,
+          "text": "Sebuah reruntuhan besar jatuh dari langit-langit dan menutup sebagian jalur menuju kapsul medis."
+        },
+        {
+          "line_id": "F5_COL_10",
+          "speaker": "Dr. Nereus",
+          "portrait": "nereus_surprised",
+          "text": "Tidak! Sistem penunjang kehidupannya!"
+        },
+        {
+          "line_id": "F5_COL_11",
+          "speaker": "Octa",
+          "portrait": "octa_tearful",
+          "flash": "white",
+          "text": "\"Tolong... selamatkan dia...\""
+        },
+        {
+          "line_id": "F5_COL_12",
+          "speaker": "Opus",
+          "portrait": "opus_hurt",
+          "text": "Aku tidak mengerti kenapa kamu masih memikirkan orang lain... bahkan setelah semua yang terjadi padamu."
+        },
+        {
+          "line_id": "F5_COL_13",
+          "speaker": "Opus",
+          "portrait": "opus_normal",
+          "text": "Tapi kalau itu yang kamu inginkan..."
+        },
+        {
+          "line_id": "F5_COL_14",
+          "speaker": "Dr. Nereus",
+          "portrait": "nereus_surprised",
+          "text": "Apa yang akan kau lakukan?"
+        },
+        {
+          "line_id": "F5_COL_15",
+          "speaker": "Opus",
+          "portrait": "opus_normal",
+          "text": "Menyelamatkan anakmu."
+        },
+        {
+          "line_id": "F5_COL_16",
+          "speaker": "Dr. Nereus",
+          "portrait": "nereus_surprised",
+          "text": "Kenapa...?",
+          "choices": [
+            {
+              "label": "Bukan untukmu. Aku melakukannya untuk Octa.",
+              "response": {
+                "line_id": "F5_COL_17A",
+                "speaker": "Opus",
+                "portrait": "opus_normal",
+                "text": "Bukan untukmu. Aku melakukannya untuk Octa."
+              }
+            },
+            {
+              "label": "Anak itu tidak bersalah... Aku tidak akan menjadi sepertimu.",
+              "response": {
+                "line_id": "F5_COL_17B",
+                "speaker": "Opus",
+                "portrait": "opus_hurt",
+                "text": "Anak itu tidak bersalah... Aku tidak akan membiarkan kehilangan ini membuatku mengorbankan nyawa lain. Ini pesan terakhir Octa."
+              }
+            }
+          ]
+        },
+        {
+          "line_id": "F5_COL_18",
+          "speaker": "Dr. Nereus",
+          "portrait": "nereus_neutral",
+          "text": "Sistem cadangannya masih berfungsi. Kita harus segera membawanya keluar."
+        }
+      ]
+    },
+    "floor5_evacuation": {
+      "id": "floor5_evacuation",
+      "scene_id": "F5_EVACUATION",
+      "title": "Evakuasi & Pengorbanan Dr. Nereus",
+      "dialogue": [
+        {
+          "line_id": "F5_EVA_01",
+          "speaker": "NARASI",
+          "portrait": "narration",
+          "sfx": "explosion",
+          "flash": "red",
+          "shake": 11.0,
+          "text": "Opus membantu melepaskan kapsul medis. Ketika hendak keluar, ledakan kecil meruntuhkan langit-langit dan menutup pintu utama."
+        },
+        {
+          "line_id": "F5_EVA_02",
+          "speaker": "Dr. Nereus",
+          "portrait": "nereus_surprised",
+          "text": "Jalannya tertutup!"
+        },
+        {
+          "line_id": "F5_EVA_03",
+          "speaker": "Opus",
+          "portrait": "opus_normal",
+          "text": "Lewat sana!"
+        },
+        {
+          "line_id": "F5_EVA_04",
+          "speaker": "NARASI",
+          "portrait": "narration",
+          "sfx": "explosion",
+          "shake": 10.0,
+          "text": "Opus mendorong kapsul melewati saluran evakuasi, sementara Dr. Nereus membuka pintu pengaman. Struktur di belakang mereka mulai runtuh dan Dr. Nereus tertinggal di belakang."
+        },
+        {
+          "line_id": "F5_EVA_05",
+          "speaker": "Dr. Nereus",
+          "portrait": "nereus_angry",
+          "text": "Bawa dia pergi!"
+        },
+        {
+          "line_id": "F5_EVA_06",
+          "speaker": "Opus",
+          "portrait": "opus_hurt",
+          "text": "Apa?"
+        },
+        {
+          "line_id": "F5_EVA_07",
+          "speaker": "Dr. Nereus",
+          "portrait": "nereus_angry",
+          "text": "Pintu ini tidak akan bertahan lama! Kau harus pergi sekarang!"
+        },
+        {
+          "line_id": "F5_EVA_08",
+          "speaker": "Opus",
+          "portrait": "opus_hurt",
+          "text": "Kau tidak ikut?"
+        },
+        {
+          "line_id": "F5_EVA_09",
+          "speaker": "Dr. Nereus",
+          "portrait": "nereus_thinking",
+          "text": "Tolong... pastikan dia selamat."
+        },
+        {
+          "line_id": "F5_EVA_10",
+          "speaker": "NARASI",
+          "portrait": "narration",
+          "sfx": "terminal_beep",
+          "text": "Dr. Nereus mengaktifkan mekanisme darurat yang memisahkan saluran evakuasi dari ruang utama. Pintu pengaman perlahan tertutup."
+        },
+        {
+          "line_id": "F5_EVA_11",
+          "speaker": "Dr. Nereus",
+          "portrait": "nereus_thinking",
+          "text": "Maafkan aku..."
+        },
+        {
+          "line_id": "F5_EVA_12",
+          "speaker": "NARASI",
+          "portrait": "narration",
+          "sfx": "explosion",
+          "shake": 8.0,
+          "text": "Pintu tertutup sepenuhnya. Dari kejauhan, Opus melihat fasilitas penelitian utama perlahan runtuh dan menghilang di antara debu dasar laut. Di dalam bangunan itulah ia kehilangan Octa—dan di sanalah perjalanan panjangnya berakhir."
+        }
+      ]
+    },
+    "epilog_monologue": {
+      "id": "epilog_monologue",
+      "scene_id": "EPILOG_TAG",
+      "title": "Monolog Epilog — Terumbu Karang",
+      "dialogue": [
+        {
+          "line_id": "EPI_TAG_00",
+          "speaker": "NARASI",
+          "portrait": "narration",
+          "text": "Setelah meninggalkan fasilitas penelitian, Opus membawa kapsul medis menuju kawasan terumbu karang yang belum tersentuh kerusakan."
+        },
+        {
+          "line_id": "EPI_TAG_01",
+          "speaker": "Opus",
+          "portrait": "opus_hurt",
+          "text": "Octa..."
+        },
+        {
+          "line_id": "EPI_TAG_02",
+          "speaker": "Opus",
+          "portrait": "opus_hurt",
+          "text": "Aku sudah menemukanmu... Tapi aku tidak bisa membawamu pulang."
+        },
+        {
+          "line_id": "EPI_TAG_03",
+          "speaker": "NARASI",
+          "portrait": "narration",
+          "text": "Opus mengeluarkan Lab Tracking Tag 011-B milik Octa—satu-satunya peninggalan yang berhasil dibawanya dari fasilitas penelitian."
+        },
+        {
+          "line_id": "EPI_TAG_04",
+          "speaker": "Opus",
+          "portrait": "opus_hurt",
+          "text": "Maafkan aku karena tidak bisa menepati janjiku."
+        },
+        {
+          "line_id": "EPI_TAG_05",
+          "speaker": "Opus",
+          "portrait": "opus_normal",
+          "text": "Tapi aku sudah melakukan apa yang kamu minta."
+        },
+        {
+          "line_id": "EPI_TAG_06",
+          "speaker": "Opus",
+          "portrait": "opus_hurt",
+          "text": "Aku tidak tahu apakah aku bisa memaafkan semua yang terjadi..."
+        },
+        {
+          "line_id": "EPI_TAG_07",
+          "speaker": "Opus",
+          "portrait": "opus_normal",
+          "text": "Tapi aku tidak akan membiarkan anak itu mengalami hal yang sama."
+        },
+        {
+          "line_id": "EPI_TAG_08",
+          "speaker": "NARASI",
+          "portrait": "narration",
+          "text": "Perjalanannya untuk menemukan sang adik telah berakhir. Namun, kini ia memiliki satu tanggung jawab terakhir: menjaga kehidupan yang telah dipercayakan Octa kepadanya."
+        }
+      ]
+    },
+    "epilog_cutscene": {
+      "id": "epilog_cutscene",
+      "scene_id": "EPILOG_CAPSULE",
+      "title": "Cutscene Epilog — Kapsul Medis",
+      "dialogue": [
+        {
+          "line_id": "EPI_CUTSCENE_01",
+          "speaker": "SISTEM",
+          "portrait": "system",
+          "text": "Opus menyalakan sistem penunjang kehidupan portabel dan memasukkan formula pemulihan ke dalam kapsul medis."
+        },
+        {
+          "line_id": "EPI_CUTSCENE_02",
+          "speaker": "SISTEM",
+          "portrait": "system",
+          "text": "Cahaya kapsul menyala, formula mengalir masuk menstabilkan kondisi anak Dr. Nereus di dalamnya."
+        },
+        {
+          "line_id": "EPI_CUTSCENE_03",
+          "speaker": "SISTEM",
+          "portrait": "system",
+          "text": "Indikator vital kembali stabil; sosok gurita kecil di dalam kapsul medis perlahan membuka mata."
+        }
+      ]
+    }
+  }
+}

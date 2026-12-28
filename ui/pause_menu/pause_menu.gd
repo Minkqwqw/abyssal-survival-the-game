@@ -7,6 +7,7 @@ const CONFIRM_DIALOG := preload("res://ui/common/confirm_dialog.gd")
 @export var options_menu_scene: PackedScene = preload("res://ui/options_menu/options_menu.tscn")
 @export var how_to_play_scene: PackedScene = preload("res://ui/how_to_play/how_to_play.tscn")
 @export var in_lobby: bool = false
+@export var in_tutorial: bool = false
 
 @onready var header_label: Label = $CenterRoot/PanelFrame/HeaderLabel
 @onready var close_btn: TextureButton = $CenterRoot/PanelFrame/CloseButton
@@ -28,7 +29,9 @@ func _ready() -> void:
 
 	if header_label and in_lobby:
 		header_label.text = "MENU LOBBY"
-	if lobby_btn and in_lobby:
+	elif header_label and in_tutorial:
+		header_label.text = "MENU PROLOGUE"
+	if lobby_btn and (in_lobby or in_tutorial):
 		lobby_btn.visible = false
 
 	if close_btn:
@@ -72,6 +75,9 @@ func _refresh_status() -> void:
 	var pearls := GameState.currency if is_instance_valid(GameState) else 0
 	if in_lobby:
 		status_label.text = "LOBBY (ZONA AMAN)  |  %s  |  Pearls: %d" % [diff_name, pearls]
+		return
+	if in_tutorial:
+		status_label.text = "PROLOGUE / TUTORIAL  |  %s" % diff_name
 		return
 	var lvl := StageManager.current_level_id if is_instance_valid(StageManager) else 1
 	var stg := maxi(1, StageManager.current_stage_id) if is_instance_valid(StageManager) else 1

@@ -14,7 +14,7 @@ border_width_left = 2
 border_width_top = 2
 border_width_right = 2
 border_width_bottom = 2
-border_color = Color(1, 0.82, 0.34, 0.78)
+border_color = Color(0.45, 0.58, 0.72, 0.65)
 corner_radius_top_left = 12
 corner_radius_top_right = 12
 corner_radius_bottom_right = 12
@@ -79,7 +79,7 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.01, 0.04, 0.08, 0.72)
+color = Color(0.01, 0.02, 0.04, 0.84)
 
 [node name="MainFrame" type="Control" parent="."]
 layout_mode = 1
@@ -108,7 +108,7 @@ color = Color(0.03, 0.075, 0.14, 0.95)
 points = PackedVector2Array(0, 0, 1280, 0, 1280, 820, 0, 820)
 closed = true
 width = 3.0
-default_color = Color(0.38, 0.96, 0.88, 0.9)
+default_color = Color(0.42, 0.56, 0.72, 0.78)
 
 [node name="PlaceholderBadge" type="Label" parent="MainFrame"]
 layout_mode = 0
@@ -116,9 +116,9 @@ offset_left = 40.0
 offset_top = 24.0
 offset_right = 1240.0
 offset_bottom = 52.0
-theme_override_colors/font_color = Color(1, 0.86, 0.42, 0.95)
+theme_override_colors/font_color = Color(0.66, 0.76, 0.86, 0.9)
 theme_override_font_sizes/font_size = 18
-text = "[ PLACEHOLDER — ENDING / VICTORY SCREEN DALAM PENGERJAAN TIM ]"
+text = "ENDING  •  BREACHED ABYSSAL CORE"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -128,11 +128,11 @@ offset_left = 40.0
 offset_top = 56.0
 offset_right = 1240.0
 offset_bottom = 132.0
-theme_override_colors/font_color = Color(0.55, 1, 0.92, 1)
-theme_override_colors/font_outline_color = Color(0.01, 0.08, 0.14, 1)
+theme_override_colors/font_color = Color(0.76, 0.88, 0.96, 1)
+theme_override_colors/font_outline_color = Color(0.01, 0.04, 0.08, 1)
 theme_override_constants/outline_size = 7
-theme_override_font_sizes/font_size = 58
-text = "EKSPEDISI SELESAI"
+theme_override_font_sizes/font_size = 56
+text = "AKHIR PERJALANAN"
 horizontal_alignment = 1
 vertical_alignment = 1
 
@@ -163,18 +163,18 @@ alignment = 1
 
 [node name="EndingHeading" type="Label" parent="MainFrame/EndingPlaceholderBox/PlaceholderContent"]
 layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.88, 0.48, 1)
-theme_override_font_sizes/font_size = 28
-text = "— AREA CUTSCENE / ILUSTRASI ENDING —"
+theme_override_colors/font_color = Color(0.76, 0.84, 0.92, 0.96)
+theme_override_font_sizes/font_size = 26
+text = "— KEHIDUPAN DI BALIK KAPSUL MEDIS —"
 horizontal_alignment = 1
 
 [node name="EndingBody" type="Label" parent="MainFrame/EndingPlaceholderBox/PlaceholderContent"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.82, 0.93, 0.99, 0.95)
 theme_override_font_sizes/font_size = 20
-text = "Kamu berhasil menembus Breached Abyssal Core di kedalaman -2,000m dan mengamankan anomali terakhir di palung hadal.
+text = "Formula pemulihan terakhir telah dialirkan ke dalam kapsul medis di inti fasilitas.
 
-Slot ini disiapkan sebagai placeholder sementara untuk cutscene, cerita penutup, dan credits ending final yang sedang dikerjakan oleh tim."
+Di kedalaman sunyi palung abisal, indikator vital kembali berdetak—dan sosok misterius di dalam kapsul perlahan membuka mata."
 horizontal_alignment = 1
 autowrap_mode = 3
 
@@ -226,7 +226,7 @@ theme_override_colors/font_color = Color(0.88, 1, 0.94, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.14, 1)
 theme_override_constants/outline_size = 4
 theme_override_font_sizes/font_size = 24
-text = "KEMBALI KE LOBBY"
+text = "RUANG UTAMA"
 horizontal_alignment = 1
 vertical_alignment = 1
 
