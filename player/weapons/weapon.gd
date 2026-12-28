@@ -29,7 +29,7 @@ var reload_time_left: float = 0.0
 # Laser Charge state (laser weapons)
 var is_charging: bool = false
 var charge_time: float = 0.0
-var max_charge_time: float = 3.0
+var max_charge_time: float = 2.0
 var _vfx_pulse: float = 0.0
 
 
@@ -38,6 +38,11 @@ class MuzzleFlashVFX extends Node2D:
 	var radius: float = 16.0
 	var _elapsed: float = 0.0
 	var _duration: float = 0.075
+
+	func _ready() -> void:
+		var mat := CanvasItemMaterial.new()
+		mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+		material = mat
 
 	func _process(delta: float) -> void:
 		_elapsed += delta
@@ -74,6 +79,11 @@ class LaserBeamVFX extends Node2D:
 	var impact_points: Array[Vector2] = []
 	var _elapsed: float = 0.0
 	var _duration: float = 0.22
+
+	func _ready() -> void:
+		var mat := CanvasItemMaterial.new()
+		mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+		material = mat
 
 	func _process(delta: float) -> void:
 		_elapsed += delta
@@ -134,10 +144,24 @@ func _ready() -> void:
 			anim_sprite.animation_finished.connect(_on_weapon_anim_finished)
 		if anim_sprite.sprite_frames.has_animation(&"idle"):
 			anim_sprite.play(&"idle")
-	if is_instance_valid(GameState) and GameState.has_signal("loadout_changed"):
-		if not GameState.loadout_changed.is_connected(_refresh_weapon_visuals):
+	if is_instance_valid(GameState):
+		if GameState.has_signal("loadout_changed") and not GameState.loadout_changed.is_connected(_refresh_weapon_visuals):
 			GameState.loadout_changed.connect(_refresh_weapon_visuals)
+		if GameState.has_signal("ammo_changed") and not GameState.ammo_changed.is_connected(sync_ammo_from_state):
+			GameState.ammo_changed.connect(sync_ammo_from_state)
 	_refresh_weapon_visuals()
+	var wid := _get_resolved_weapon_id()
+	if is_instance_valid(GameState) and GameState.has_method("get_weapon_fire_cooldown"):
+		var rem: float = float(GameState.get_weapon_fire_cooldown(wid))
+		if rem > 0.0:
+			can_shoot = false
+			_resume_fire_cooldown(rem)
+
+
+func _resume_fire_cooldown(rem: float) -> void:
+	await get_tree().create_timer(rem, false).timeout
+	if is_instance_valid(self):
+		can_shoot = true
 
 
 func _exit_tree() -> void:
@@ -224,7 +248,7 @@ func _refresh_weapon_visuals() -> void:
 		max_total_ammo = int(_active_stats.get("max_ammo", -1))
 	var reload_mult := GameState.get_reload_time_multiplier() if (is_instance_valid(GameState) and GameState.has_method("get_reload_time_multiplier")) else 1.0
 	reload_duration = float(_active_stats.get("reload_time", 1.2)) * reload_mult
-	max_charge_time = maxf(0.5, float(_active_stats.get("laser_max_charge_time", 3.0)))
+	max_charge_time = maxf(0.5, float(_active_stats.get("laser_max_charge_time", 2.0)))
 
 	if mag_size > 0:
 		if is_instance_valid(GameState) and GameState.has_method("get_weapon_ammo"):
@@ -233,7 +257,9 @@ func _refresh_weapon_visuals() -> void:
 		else:
 			current_ammo = mag_size
 			reserve_ammo = -1 if max_total_ammo < 0 else maxi(0, max_total_ammo - mag_size)
-		if current_ammo <= 0 and not is_reloading and can_reload():
+		var owner_p := get_tree().get_first_node_in_group("player") if is_inside_tree() else null
+		var in_combat := owner_p == null or (not ("can_shoot" in owner_p)) or bool(owner_p.get("can_shoot"))
+		if in_combat and current_ammo <= 0 and not is_reloading and can_reload():
 			start_reload()
 	else:
 		current_ammo = 0
@@ -287,7 +313,9 @@ func get_charge_ratio() -> float:
 
 func get_move_speed_multiplier() -> float:
 	if is_laser_weapon() and is_charging:
-		return float(_active_stats.get("laser_charge_move_speed_mult", 0.28))
+		var base_mult := float(_active_stats.get("laser_charge_move_speed_mult", 0.55))
+		var gyro_bonus := GameState.get_laser_charge_move_bonus() if (is_instance_valid(GameState) and GameState.has_method("get_laser_charge_move_bonus")) else 0.0
+		return clampf(base_mult + gyro_bonus, 0.15, 0.85)
 	return 1.0
 
 
@@ -371,8 +399,8 @@ func _update_laser_trigger(is_held: bool, delta: float) -> void:
 		position = _base_pos + Vector2(randf_range(-shake, shake), randf_range(-shake, shake))
 
 		# Tambah panas terus menerus selama dipakai/charge
-		var heat_rate := float(_active_stats.get("laser_heat_per_second", 24.0))
-		var overheat_cd := float(_active_stats.get("laser_overheat_cooldown", 12.0))
+		var heat_rate := float(_active_stats.get("laser_heat_per_second", 16.0))
+		var overheat_cd := float(_active_stats.get("laser_overheat_cooldown", 5.5))
 		var triggered_overheat := false
 		if is_instance_valid(GameState):
 			triggered_overheat = GameState.add_laser_heat(heat_rate * delta, overheat_cd)
@@ -400,17 +428,20 @@ func _release_charged_laser(add_shot_heat: bool) -> void:
 	can_shoot = false
 
 	if add_shot_heat and is_instance_valid(GameState):
-		var shot_heat := float(_active_stats.get("laser_shot_heat", 22.0)) * lerpf(0.65, 1.45, ratio)
-		var overheat_cd := float(_active_stats.get("laser_overheat_cooldown", 12.0))
+		var shot_heat := float(_active_stats.get("laser_shot_heat", 22.0)) * lerpf(0.65, 1.35, ratio)
+		var overheat_cd := float(_active_stats.get("laser_overheat_cooldown", 5.5))
 		GameState.add_laser_heat(shot_heat, overheat_cd)
 
 	_fire_laser_beam(ratio)
 
+	var effective_rate: float = maxf(0.12, float(_active_stats.get("fire_rate", fire_rate)))
+	if is_instance_valid(GameState) and GameState.has_method("set_weapon_fire_cooldown"):
+		GameState.set_weapon_fire_cooldown(_get_resolved_weapon_id(), effective_rate)
+
 	if not is_inside_tree():
 		return
-	var effective_rate: float = float(_active_stats.get("fire_rate", fire_rate))
 
-	await get_tree().create_timer(maxf(0.12, effective_rate)).timeout
+	await get_tree().create_timer(effective_rate, false).timeout
 	if is_instance_valid(self):
 		can_shoot = true
 
@@ -437,6 +468,11 @@ func shoot() -> void:
 
 	can_shoot = false
 
+	# Cooldown menembak murni sesuai fire_rate dasar senjata (tidak dipengaruhi item/upgrade)
+	var effective_rate: float = maxf(0.07, float(_active_stats.get("fire_rate", fire_rate)))
+	if is_instance_valid(GameState) and GameState.has_method("set_weapon_fire_cooldown"):
+		GameState.set_weapon_fire_cooldown(_get_resolved_weapon_id(), effective_rate)
+
 	# Kurangi peluru magasin sebelum tembakan agar supply refill saat stage clear tidak tertimpa
 	if mag_size > 0:
 		current_ammo = maxi(0, current_ammo - 1)
@@ -450,7 +486,7 @@ func shoot() -> void:
 			return
 		_fire_volley()
 		if b < burst_count - 1 and burst_delay > 0.0:
-			await get_tree().create_timer(burst_delay).timeout
+			await get_tree().create_timer(burst_delay, false).timeout
 
 	if not is_instance_valid(self) or not is_inside_tree():
 		return
@@ -459,10 +495,10 @@ func shoot() -> void:
 	if mag_size > 0 and current_ammo <= 0 and can_reload():
 		start_reload()
 
-	# Cooldown menembak murni sesuai fire_rate dasar senjata (tidak dipengaruhi item/upgrade)
-	var effective_rate: float = float(_active_stats.get("fire_rate", fire_rate))
+	if burst_count > 1 and is_instance_valid(GameState) and GameState.has_method("set_weapon_fire_cooldown"):
+		GameState.set_weapon_fire_cooldown(_get_resolved_weapon_id(), effective_rate)
 
-	await get_tree().create_timer(maxf(0.07, effective_rate)).timeout
+	await get_tree().create_timer(effective_rate, false).timeout
 	if is_instance_valid(self):
 		can_shoot = true
 
@@ -481,12 +517,13 @@ func _fire_laser_beam(charge_ratio: float = 0.0) -> void:
 	var max_w := maxf(min_w, float(_active_stats.get("laser_max_beam_width", 44.0)))
 	var beam_width := lerpf(min_w, max_w, charge_ratio)
 
-	var base_pierce := int(_active_stats.get("pierce", 2))
+	var bonus_pierce := GameState.get_bonus_pierce() if (is_instance_valid(GameState) and GameState.has_method("get_bonus_pierce")) else 0
+	var base_pierce := int(_active_stats.get("pierce", 2)) + bonus_pierce
 	var pierce_limit := maxi(1, base_pierce + 1 + roundi(charge_ratio * 4.0))
 	var beam_color: Color = _active_stats.get("bullet_color", Color(0.45, 1.0, 0.35, 1.0))
 
 	var min_mult := float(_active_stats.get("laser_min_damage_mult", 1.0))
-	var max_mult := float(_active_stats.get("laser_max_damage_mult", 5.0))
+	var max_mult := float(_active_stats.get("laser_max_damage_mult", 3.6))
 	var dmg_mult := lerpf(min_mult, max_mult, charge_ratio)
 	var base_dmg := maxi(1, roundi(float(_active_stats.get("damage", 35)) * dmg_mult))
 	if is_instance_valid(GameState) and GameState.has_method("apply_damage_upgrade"):
@@ -547,7 +584,14 @@ func _fire_laser_beam(charge_ratio: float = 0.0) -> void:
 		if not is_instance_valid(enemy_node) or not enemy_node.has_method("take_damage"):
 			continue
 		var hit_pt := item["hit_pt"] as Vector2
-		_apply_laser_damage(enemy_node, base_dmg, "heavy" if charge_ratio >= 0.6 else "normal")
+		var hit_dmg := base_dmg
+		var hit_style := "heavy" if charge_ratio >= 0.6 else "normal"
+		if is_instance_valid(GameState) and GameState.has_method("roll_crit_damage"):
+			var crit_res: Dictionary = GameState.roll_crit_damage(base_dmg)
+			hit_dmg = int(crit_res.get("damage", base_dmg))
+			if bool(crit_res.get("is_crit", false)):
+				hit_style = "crit"
+		_apply_laser_damage(enemy_node, hit_dmg, hit_style)
 		impact_pts.append(hit_pt)
 		hits_done += 1
 		if hits_done >= pierce_limit:
@@ -626,7 +670,9 @@ func _apply_laser_damage(body: Node2D, base_dmg: int, text_style: String = "norm
 
 func _fire_volley() -> void:
 	var pellets: int = maxi(1, int(_active_stats.get("pellets", 1)))
-	var spread_deg: float = float(_active_stats.get("spread_deg", spread_degrees))
+	var spread_mult := GameState.get_spread_multiplier() if (is_instance_valid(GameState) and GameState.has_method("get_spread_multiplier")) else 1.0
+	var spread_deg: float = float(_active_stats.get("spread_deg", spread_degrees)) * spread_mult
+	var bonus_pierce := GameState.get_bonus_pierce() if (is_instance_valid(GameState) and GameState.has_method("get_bonus_pierce")) else 0
 	var base_dmg: int = int(_active_stats.get("damage", 1))
 
 	var scene_root := get_tree().current_scene
@@ -640,7 +686,7 @@ func _fire_volley() -> void:
 		"damage": base_dmg,
 		"speed": float(_active_stats.get("bullet_speed", 850.0)),
 		"lifetime": float(_active_stats.get("lifetime", 2.0)),
-		"pierce": int(_active_stats.get("pierce", 0)),
+		"pierce": int(_active_stats.get("pierce", 0)) + bonus_pierce,
 		"splash_radius": float(_active_stats.get("splash_radius", 0.0)),
 		"color": _active_stats.get("bullet_color", Color.WHITE),
 		"scale": float(_active_stats.get("bullet_scale", 0.5)),
@@ -651,6 +697,27 @@ func _fire_volley() -> void:
 		"min_damage_mult": float(_active_stats.get("min_damage_mult", 1.0)),
 		"spawn_origin": origin_pos,
 	}
+
+	var pivot := get_parent() as Node2D
+	var pivot_pos := pivot.global_position if (pivot and is_instance_valid(pivot)) else global_position
+	var spawn_pos := muzzle.global_position
+	var muzzle_vec := spawn_pos - pivot_pos
+	var muzzle_dist := muzzle_vec.length()
+	if muzzle_dist > 1.0:
+		var dir := muzzle_vec / muzzle_dist
+		var space := get_world_2d().direct_space_state
+		if space:
+			var wall_query := PhysicsRayQueryParameters2D.create(pivot_pos, spawn_pos, 1)
+			var wall_hit := space.intersect_ray(wall_query)
+			if not wall_hit.is_empty():
+				var hit_pos := wall_hit["position"] as Vector2
+				spawn_pos = hit_pos - dir * 6.0
+			else:
+				var enemy_query := PhysicsRayQueryParameters2D.create(pivot_pos, spawn_pos, 4)
+				enemy_query.hit_from_inside = true
+				var enemy_hit := space.intersect_ray(enemy_query)
+				if not enemy_hit.is_empty():
+					spawn_pos = pivot_pos + dir * minf(10.0, muzzle_dist)
 
 	for i in range(pellets):
 		var bullet := bullet_scene.instantiate()
@@ -665,7 +732,7 @@ func _fire_volley() -> void:
 			angle_offset_deg = randf_range(-spread_deg, spread_deg)
 
 		scene_root.add_child(bullet)
-		bullet.global_position = muzzle.global_position
+		bullet.global_position = spawn_pos
 		bullet.global_rotation = muzzle.global_rotation + deg_to_rad(angle_offset_deg)
 
 	_play_recoil_and_sfx()
@@ -731,7 +798,7 @@ func get_hud_status() -> Dictionary:
 	if is_laser_weapon():
 		var ratio := get_charge_ratio()
 		var min_mult := float(_active_stats.get("laser_min_damage_mult", 1.0))
-		var max_mult := float(_active_stats.get("laser_max_damage_mult", 5.0))
+		var max_mult := float(_active_stats.get("laser_max_damage_mult", 3.6))
 		return {
 			"mode": "laser",
 			"is_charging": is_charging,
@@ -742,7 +809,7 @@ func get_hud_status() -> Dictionary:
 			"heat": GameState.laser_heat if is_instance_valid(GameState) else 0.0,
 			"overheated": GameState.laser_overheated if is_instance_valid(GameState) else false,
 			"overheat_left": GameState.laser_overheat_timer if is_instance_valid(GameState) else 0.0,
-			"overheat_duration": GameState.laser_overheat_duration if is_instance_valid(GameState) else 12.0,
+			"overheat_duration": GameState.laser_overheat_duration if is_instance_valid(GameState) else 5.5,
 		}
 	return {
 		"mode": "ammo",

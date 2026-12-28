@@ -102,33 +102,42 @@ grow_vertical = 2
 clip_contents = true
 
 [node name="ShaftBgA" type="TextureRect" parent="ShaftViewport"]
-layout_mode = 0
-offset_right = 1920.0
+layout_mode = 1
+anchor_right = 1.0
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 0.0
 offset_bottom = 1080.0
 texture = ExtResource("2_shaft_tex")
 expand_mode = 1
 stretch_mode = 6
 
 [node name="ShaftBgB" type="TextureRect" parent="ShaftViewport"]
-layout_mode = 0
+layout_mode = 1
+anchor_right = 1.0
+offset_left = 0.0
 offset_top = 1080.0
-offset_right = 1920.0
+offset_right = 0.0
 offset_bottom = 2160.0
 texture = ExtResource("2_shaft_tex")
 expand_mode = 1
 stretch_mode = 6
 
 [node name="PassingBeam1" type="ColorRect" parent="ShaftViewport"]
-layout_mode = 0
+layout_mode = 1
+anchor_right = 1.0
+offset_left = 0.0
 offset_top = 240.0
-offset_right = 1920.0
+offset_right = 0.0
 offset_bottom = 276.0
 color = Color(0.03, 0.07, 0.11, 0.55)
 
 [node name="PassingBeam2" type="ColorRect" parent="ShaftViewport"]
-layout_mode = 0
+layout_mode = 1
+anchor_right = 1.0
+offset_left = 0.0
 offset_top = 820.0
-offset_right = 1920.0
+offset_right = 0.0
 offset_bottom = 856.0
 color = Color(0.03, 0.07, 0.11, 0.55)
 
@@ -204,11 +213,15 @@ grow_vertical = 0
 color = Color(0.02, 0.04, 0.07, 0.88)
 
 [node name="StatusLabel" type="Label" parent="OverlayUI/BottomBar"]
-layout_mode = 0
-offset_left = 460.0
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -500.0
 offset_top = 12.0
-offset_right = 1460.0
+offset_right = 500.0
 offset_bottom = 46.0
+grow_horizontal = 2
 theme_override_colors/font_color = Color(0.85, 0.96, 1, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.06, 0.12, 1)
 theme_override_constants/outline_size = 3
@@ -218,11 +231,15 @@ horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="DescentProgressBar" type="ProgressBar" parent="OverlayUI/BottomBar"]
-layout_mode = 0
-offset_left = 560.0
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -400.0
 offset_top = 54.0
-offset_right = 1360.0
+offset_right = 400.0
 offset_bottom = 82.0
+grow_horizontal = 2
 theme_override_styles/background = SubResource("StyleBoxFlat_elev_bar_bg")
 theme_override_styles/fill = SubResource("StyleBoxFlat_elev_bar_fill")
 max_value = 100.0

@@ -13,6 +13,7 @@ class ElectricTelegraph extends Node2D:
 	var total_time: float = 1.5
 	var _elapsed: float = 0.0
 	var _spark_timer: float = 0.0
+	var _redraw_timer: float = 0.0
 	var _sparks: Array[PackedVector2Array] = []
 
 	func _ready() -> void:
@@ -23,13 +24,13 @@ class ElectricTelegraph extends Node2D:
 
 	func _rebuild_pre_sparks() -> void:
 		_sparks.clear()
-		for i in range(4):
+		for i in range(2):
 			var ang := randf_range(0.0, TAU)
-			var base := Vector2(cos(ang), sin(ang)) * randf_range(0.0, warning_radius * 0.72)
+			var base := Vector2(cos(ang), sin(ang)) * randf_range(0.0, warning_radius * 0.70)
 			var pts := PackedVector2Array([
 				base,
 				base + Vector2(randf_range(-8.0, 8.0), randf_range(-16.0, -8.0)),
-				base + Vector2(randf_range(-10.0, 10.0), randf_range(-30.0, -18.0)),
+				base + Vector2(randf_range(-10.0, 10.0), randf_range(-28.0, -16.0)),
 			])
 			_sparks.append(pts)
 
@@ -37,10 +38,13 @@ class ElectricTelegraph extends Node2D:
 		_elapsed += delta
 		remaining_time = maxf(remaining_time - delta, 0.0)
 		_spark_timer += delta
-		if _spark_timer >= 0.075:
+		if _spark_timer >= 0.14:
 			_spark_timer = 0.0
 			_rebuild_pre_sparks()
-		queue_redraw()
+		_redraw_timer += delta
+		if _redraw_timer >= 0.05:
+			_redraw_timer = 0.0
+			queue_redraw()
 
 	func _draw() -> void:
 		var prog: float = 1.0 - (remaining_time / maxf(0.01, total_time))
@@ -48,37 +52,36 @@ class ElectricTelegraph extends Node2D:
 		var urgency: float = clampf((prog - 0.55) / 0.45, 0.0, 1.0)
 		var pulse: float = 0.82 + sin(_elapsed * (10.0 + urgency * 14.0)) * 0.18
 
-		# 1. Latar bahaya berlapis (merah-cyan badai) + lingkaran pengisi waktu dari pusat
+		# 1. Latar bahaya berlapis + lingkaran pengisi waktu dari pusat
 		draw_circle(Vector2.ZERO, warning_radius, Color(0.95, 0.12, 0.24, (0.14 + 0.12 * urgency) * pulse))
 		draw_circle(Vector2.ZERO, warning_radius * prog, Color(0.24, 0.85, 1.0, 0.18 + 0.16 * prog))
 
-		# 2. Lingkaran batas luar + 4 braket sudut berputar semakin cepat menjelang sambaran
-		draw_arc(Vector2.ZERO, warning_radius, 0.0, TAU, 32, Color(1.0, 0.24, 0.30, 0.92), 2.8, true)
+		# 2. Lingkaran batas luar + 2 braket sudut berputar
+		draw_arc(Vector2.ZERO, warning_radius, 0.0, TAU, 18, Color(1.0, 0.24, 0.30, 0.92), 2.6, false)
 		var spin := _elapsed * (2.4 + prog * 4.8)
-		for i in range(4):
-			var a0 := spin + (TAU * float(i) / 4.0)
-			draw_arc(Vector2.ZERO, warning_radius + 4.0, a0, a0 + 0.65, 10, Color(0.45, 0.96, 1.0, 0.88), 2.6, true)
+		for i in range(2):
+			var a0 := spin + (PI * float(i))
+			draw_arc(Vector2.ZERO, warning_radius + 4.0, a0, a0 + 0.8, 6, Color(0.45, 0.96, 1.0, 0.88), 2.4, false)
 
-		# 3. Cincin bidik menyusut ke pusat (indikator timing akurat kapan petir jatuh)
-		var shrink_r := lerpf(warning_radius * 1.18, 6.0, prog)
-		draw_arc(Vector2.ZERO, shrink_r, 0.0, TAU, 28, Color(1.0, 1.0, 1.0, 0.55 + 0.40 * prog), 2.2, true)
+		# 3. Cincin bidik menyusut ke pusat
+		var shrink_r := lerpf(warning_radius * 1.15, 6.0, prog)
+		draw_arc(Vector2.ZERO, shrink_r, 0.0, TAU, 16, Color(1.0, 1.0, 1.0, 0.55 + 0.40 * prog), 2.0, false)
 
 		# 4. Arc hitung mundur cyan-putih di tepi luar
 		if rem_frac > 0.0:
-			draw_arc(Vector2.ZERO, warning_radius + 9.0, -PI / 2.0, -PI / 2.0 + (TAU * rem_frac), 32, Color(0.42, 0.94, 1.0, 0.96), 3.2, true)
+			draw_arc(Vector2.ZERO, warning_radius + 8.5, -PI / 2.0, -PI / 2.0 + (TAU * rem_frac), 18, Color(0.42, 0.94, 1.0, 0.96), 3.0, false)
 
-		# 5. Bidikan silang pusat + inti listrik membesar menjelang sambaran
-		var cross := warning_radius * 0.26
-		draw_line(Vector2(-cross, 0.0), Vector2(cross, 0.0), Color(1.0, 0.88, 0.92, 0.85), 2.0, true)
-		draw_line(Vector2(0.0, -cross), Vector2(0.0, cross), Color(1.0, 0.88, 0.92, 0.85), 2.0, true)
-		draw_circle(Vector2.ZERO, lerpf(3.0, 10.0, prog), Color(0.55, 0.98, 1.0, 0.45 + 0.50 * prog))
+		# 5. Bidikan silang pusat + inti listrik
+		var cross := warning_radius * 0.24
+		draw_line(Vector2(-cross, 0.0), Vector2(cross, 0.0), Color(1.0, 0.88, 0.92, 0.85), 2.0, false)
+		draw_line(Vector2(0.0, -cross), Vector2(0.0, cross), Color(1.0, 0.88, 0.92, 0.85), 2.0, false)
+		draw_circle(Vector2.ZERO, lerpf(3.0, 9.0, prog), Color(0.55, 0.98, 1.0, 0.45 + 0.50 * prog))
 
-		# 6. Percikan statis naik sebelum petir menyambar (35% akhir)
+		# 6. Percikan statis naik sebelum petir menyambar
 		if prog >= 0.55:
 			var sa := clampf((prog - 0.55) / 0.45, 0.0, 1.0)
 			for sp in _sparks:
-				draw_polyline(sp, Color(0.40, 0.95, 1.0, 0.78 * sa), 2.8, true)
-				draw_polyline(sp, Color(1.0, 1.0, 1.0, 0.95 * sa), 1.2, true)
+				draw_polyline(sp, Color(0.55, 0.96, 1.0, 0.85 * sa), 2.2, false)
 
 
 # ============================================================
@@ -119,9 +122,9 @@ enum State {
 @export_group("Random Electric Zones Skill")
 @export var hazard_scene: PackedScene = preload("res://bosses/jellyfish_boss/electric_hazard_area.tscn")
 
-@export var zone_count: int = 6
+@export var zone_count: int = 5
 @export var zone_radius: float = 38.0
-@export var zone_duration: float = 3.5
+@export var zone_duration: float = 2.8
 
 @export var zone_telegraph_time: float = 1.5
 @export var skill_cooldown: float = 8.0
@@ -156,7 +159,7 @@ var _active_telegraphs: Array[Node] = []
 
 func _ready() -> void:
 	boss_title = "ABYSSAL STORM JELLYFISH"
-	max_health = 900
+	max_health = 700
 	speed = 85.0
 	contact_damage = 1
 	currency_reward = 40
@@ -422,7 +425,7 @@ func _spawn_random_electric_zones(token: int) -> void:
 	if hazard_scene == null:
 		return
 
-	var active_zone_count := zone_count + (2 if phase == 2 else 0)
+	var active_zone_count := zone_count + (1 if phase == 2 else 0)
 	var active_zone_radius := zone_radius * (1.22 if phase == 2 else 1.0)
 	var active_telegraph_time := zone_telegraph_time * (0.85 if phase == 2 else 1.0)
 	var active_zone_duration := zone_duration * (1.15 if phase == 2 else 1.0)
@@ -454,11 +457,7 @@ func _spawn_random_electric_zones(token: int) -> void:
 				)
 
 		# Pastikan lokasi berada dalam arena.
-		rand_pos.x = clampf(
-			rand_pos.x,
-			ARENA_MIN_X + 60.0,
-			ARENA_MAX_X - 60.0
-		)
+		rand_pos.x = clampf(rand_pos.x, -800.0, 800.0)
 
 		rand_pos.y = clampf(
 			rand_pos.y,
@@ -524,10 +523,8 @@ func _spawn_random_electric_zones(token: int) -> void:
 	# 5. SPAWN AREA LISTRIK PADA LOKASI YANG SAMA
 	# --------------------------------------------------------
 
+	# contact_damage sudah di-scale di JellyfishBossBase._ready
 	var scaled_dmg: int = contact_damage
-
-	if is_instance_valid(GameState):
-		scaled_dmg = GameState.scale_damage(contact_damage)
 
 	if is_instance_valid(SfxManager):
 		SfxManager.play("explosion", -9.0, 1.24, 1.38)
@@ -535,20 +532,14 @@ func _spawn_random_electric_zones(token: int) -> void:
 		GameState.shake_camera(7.0, 0.22)
 
 	var crown_origin := global_position + Vector2(0.0, -56.0)
-	BossFx.spawn_impact_ring(scene_root, crown_origin, 118.0, Color(0.38, 0.95, 1.0, 1.0), 6.0, 0.28)
+	BossFx.spawn_impact_ring(scene_root, crown_origin, 110.0, Color(0.38, 0.95, 1.0, 1.0), 5.5, 0.24)
 	var arc_links := 0
-	var prev_pos := Vector2.ZERO
-	var has_prev := false
 
 	for pos in positions:
-		BossFx.spawn_lightning_pillar(scene_root, pos, zone_color, active_zone_radius * 0.84, 0.38)
-		if arc_links < (4 if phase == 2 else 3):
-			BossFx.spawn_electric_arc_chain(scene_root, crown_origin, pos, Color(0.38, 0.96, 1.0, 1.0), 4.5, 0.28)
+		BossFx.spawn_lightning_pillar(scene_root, pos, zone_color, active_zone_radius * 0.78, 0.32)
+		if arc_links < 2:
+			BossFx.spawn_electric_arc_chain(scene_root, crown_origin, pos, Color(0.38, 0.96, 1.0, 1.0), 4.0, 0.24)
 			arc_links += 1
-		if phase == 2 and has_prev and prev_pos.distance_to(pos) <= 460.0:
-			BossFx.spawn_electric_arc_chain(scene_root, prev_pos, pos, Color(0.25, 0.86, 1.0, 1.0), 3.2, 0.24)
-		prev_pos = pos
-		has_prev = true
 		var hazard: Node = hazard_scene.instantiate()
 
 		if not hazard is Node2D:
@@ -574,6 +565,6 @@ func _spawn_random_electric_zones(token: int) -> void:
 
 func _get_random_arena_point() -> Vector2:
 	return Vector2(
-		randf_range(ARENA_MIN_X + 80.0, ARENA_MAX_X - 80.0),
+		randf_range(-800.0, 800.0),
 		randf_range(ARENA_MIN_Y + 80.0, ARENA_MAX_Y - 80.0)
 	)

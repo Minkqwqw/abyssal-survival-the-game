@@ -370,8 +370,11 @@ func die() -> void:
 		if child is CollisionShape2D:
 			child.set_deferred("disabled", true)
 
-	if is_instance_valid(GameState) and currency_reward > 0:
-		GameState.add_currency(currency_reward)
+	if is_instance_valid(GameState):
+		if currency_reward > 0:
+			GameState.add_currency(currency_reward)
+		if GameState.has_method("on_enemy_killed"):
+			GameState.on_enemy_killed()
 
 	if anim and anim.sprite_frames and anim.sprite_frames.has_animation(&"death"):
 		anim.position = _base_sprite_pos

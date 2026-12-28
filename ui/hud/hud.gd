@@ -85,6 +85,8 @@ func _ready() -> void:
 			GameState.shop_inventory_changed.connect(_refresh_loadout_bar)
 		if GameState.has_signal("loadout_changed") and not GameState.loadout_changed.is_connected(_refresh_loadout_bar):
 			GameState.loadout_changed.connect(_refresh_loadout_bar)
+		if GameState.has_signal("ammo_changed") and not GameState.ammo_changed.is_connected(_refresh_loadout_bar):
+			GameState.ammo_changed.connect(_refresh_loadout_bar)
 	_refresh_loadout_bar()
 
 
@@ -400,7 +402,14 @@ func _refresh_loadout_bar() -> void:
 		var has_sec := not GameState.equipped_secondary_weapon.is_empty() and GameState.owns_weapon(GameState.equipped_secondary_weapon)
 		var swap_hint := "  •  [Q] Ganti" if has_sec else ""
 		var disp_dmg := GameState.apply_damage_upgrade(int(stats.get("damage", 20)))
-		var dmg_text := "Damage %d–%d" % [disp_dmg, roundi(float(disp_dmg) * float(stats.get("laser_max_damage_mult", 5.0)))] if bool(stats.get("is_laser", false)) else ("Damage %d" % disp_dmg)
+		var pellets := int(stats.get("pellets", 1))
+		var dmg_text: String
+		if bool(stats.get("is_laser", false)):
+			dmg_text = "Damage %d–%d" % [disp_dmg, roundi(float(disp_dmg) * float(stats.get("laser_max_damage_mult", 5.0)))]
+		elif pellets > 1:
+			dmg_text = "Damage %d x%d" % [disp_dmg, pellets]
+		else:
+			dmg_text = "Damage %d" % disp_dmg
 		_weapon_card_lbl.text = "%s • Level %d\n%s%s" % [
 			w_name,
 			w_lvl,
@@ -426,13 +435,11 @@ func _refresh_equipped_gear_hud() -> void:
 		var has_gear := i < valid_gear.size()
 		var accent := Color(0.28, 0.42, 0.56, 0.55)
 		var gear_tex: Texture2D = null
-		var lv_str := ""
 		if has_gear:
 			var gid := valid_gear[i]
 			var g := WeaponCatalog.get_gear(gid)
 			accent = g.get("accent", Color(1.0, 0.85, 0.40, 1.0))
 			gear_tex = WeaponCatalog.get_gear_icon(gid)
-			lv_str = "Level %d" % GameState.get_gear_level(gid)
 
 		var slot_panel := PanelContainer.new()
 		slot_panel.custom_minimum_size = Vector2(70, 70)
@@ -461,18 +468,6 @@ func _refresh_equipped_gear_hud() -> void:
 			icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 			icon.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 			inner.add_child(icon)
-
-			var lv_lbl := Label.new()
-			lv_lbl.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
-			lv_lbl.offset_top = -20.0
-			lv_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			lv_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-			lv_lbl.text = lv_str
-			lv_lbl.add_theme_font_size_override("font_size", 12)
-			lv_lbl.add_theme_color_override("font_color", Color(1.0, 0.96, 0.72, 1.0))
-			lv_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.04, 0.08, 1.0))
-			lv_lbl.add_theme_constant_override("outline_size", 4)
-			inner.add_child(lv_lbl)
 		else:
 			var empty_lbl := Label.new()
 			empty_lbl.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -631,7 +626,8 @@ func _update_weapon_ammo_ui() -> void:
 			_ammo_lbl.text = "0 / 0"
 			_ammo_lbl.add_theme_color_override("font_color", Color(1.0, 0.36, 0.34, 1.0))
 			if _ammo_sub_lbl:
-				_ammo_sub_lbl.text = "Peluru Habis"
+				var in_game := is_instance_valid(StageManager) and StageManager.is_in_gameplay()
+				_ammo_sub_lbl.text = "Peluru Habis" if in_game else "Beli di Shop"
 				_ammo_sub_lbl.add_theme_color_override("font_color", Color(1.0, 0.48, 0.45, 1.0))
 			if _ammo_panel_style:
 				_ammo_panel_style.border_color = Color(1.0, 0.28, 0.26, 0.95)

@@ -57,8 +57,9 @@ func play_bgm(stream: AudioStream, volume_db: float = -15.0, force_restart: bool
 	)
 
 	if same_track:
-		# Lagu yang sama sedang diputar: lanjutkan tanpa mengulang dari awal,
-		# cukup pulihkan volume jika sebelumnya diredupkan (mis. dari Death Screen).
+		# Lagu yang sama sedang diputar: batalkan dulu tween redup (mis. dari Death Screen)
+		# agar tidak terus menimpa volume, lalu pulihkan volume jika berbeda.
+		_kill_volume_tween()
 		if not is_equal_approx(_player.volume_db, volume_db):
 			fade_volume(volume_db, 0.35)
 		return

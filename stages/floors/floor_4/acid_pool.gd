@@ -13,6 +13,7 @@ extends Area2D
 var _targets_inside: Array[Node2D] = []
 var _target_timers: Dictionary = {} # target -> float timer
 var _time: float = 0.0
+var _hazard_disabled: bool = false
 var _base_polygon: PackedVector2Array = PackedVector2Array()
 var _droplets: Array[Dictionary] = []
 var _bubbles: Array[Dictionary] = []
@@ -22,6 +23,7 @@ var _bubbles: Array[Dictionary] = []
 
 
 func _ready() -> void:
+	add_to_group("stage_hazard")
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)
 
@@ -92,13 +94,35 @@ func _build_puddle_polygon(radius_mult: float, ripple_amp: float, offset: Vector
 	return pts
 
 
+func deactivate() -> void:
+	_hazard_disabled = true
+	var pool_id := get_instance_id()
+	for body in _targets_inside:
+		if is_instance_valid(body) and body.has_method("clear_hazard_slow"):
+			body.clear_hazard_slow(pool_id)
+	_targets_inside.clear()
+	_target_timers.clear()
+	set_deferred("monitoring", false)
+	set_deferred("monitorable", false)
+	if toxic_vapor:
+		toxic_vapor.emitting = false
+	visible = false
+
+
+func set_hazard_enabled(enabled: bool) -> void:
+	if not enabled:
+		deactivate()
+
+
 func _process(delta: float) -> void:
+	if _hazard_disabled:
+		return
 	_time += delta
 	queue_redraw()
 
 
 func _physics_process(delta: float) -> void:
-	if _targets_inside.is_empty():
+	if _hazard_disabled or _targets_inside.is_empty():
 		return
 
 	# Bersihkan instance yang sudah tidak valid
@@ -114,10 +138,17 @@ func _physics_process(delta: float) -> void:
 		if not is_instance_valid(body) or _is_immune_to_acid(body):
 			continue
 
+		var eff_interval := tick_interval
+		if body.is_in_group("player") and is_instance_valid(GameState) and GameState.has_method("get_hazard_tick_interval_multiplier"):
+			eff_interval *= GameState.get_hazard_tick_interval_multiplier()
+
 		var timer: float = float(_target_timers.get(body, 0.0)) + delta
-		if timer >= tick_interval:
-			timer = 0.0
-			_apply_acid_damage(body)
+		if timer >= eff_interval:
+			if body.is_in_group("player") and (body.get("_damage_immune") == true or body.get("is_dashing") == true):
+				timer = eff_interval
+			else:
+				timer = 0.0
+				_apply_acid_damage(body)
 
 		_target_timers[body] = timer
 
@@ -162,13 +193,18 @@ func _apply_acid_damage(body: Node2D) -> void:
 
 
 func _on_body_entered(body: Node2D) -> void:
-	if _is_immune_to_acid(body):
+	if _hazard_disabled or _is_immune_to_acid(body):
 		return
 	# Berpengaruh ke player maupun musuh yang punya take_damage
 	if body.has_method("take_damage") and not _targets_inside.has(body):
 		_targets_inside.append(body)
-		# Beri damage pertama setelah jeda singkat (0.35s) agar tidak langsung instan jika hanya menyerempet
-		_target_timers[body] = tick_interval - 0.35
+		# Beri damage pertama setelah jeda singkat (0.35s, atau 0.55s jika memakai Hazmat Coating)
+		var eff_interval := tick_interval
+		var entry_grace := 0.35
+		if body.is_in_group("player") and is_instance_valid(GameState) and GameState.is_gear_equipped("hazmat_coating"):
+			eff_interval *= GameState.get_hazard_tick_interval_multiplier()
+			entry_grace = 0.55
+		_target_timers[body] = maxf(0.0, eff_interval - entry_grace)
 		# Terapkan efek slow ke musuh selama berada di kolam asam (tanpa stun/knockback)
 		if body.is_in_group("enemy") and body.has_method("set_hazard_slow"):
 			body.set_hazard_slow(get_instance_id(), enemy_slow_multiplier)

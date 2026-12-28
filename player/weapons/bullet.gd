@@ -40,6 +40,11 @@ class SplashWaveVFX extends Node2D:
 	var _elapsed: float = 0.0
 	var _duration: float = 0.28
 
+	func _ready() -> void:
+		var mat := CanvasItemMaterial.new()
+		mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+		material = mat
+
 	func _process(delta: float) -> void:
 		_elapsed += delta
 		if _elapsed >= _duration:
@@ -63,6 +68,8 @@ func configure(cfg: Dictionary) -> void:
 	lifetime = float(cfg.get("lifetime", lifetime))
 	pierce_remaining = int(cfg.get("pierce", 0))
 	splash_radius = float(cfg.get("splash_radius", 0.0))
+	if splash_radius > 0.0:
+		pierce_remaining = 0
 	bullet_tint = cfg.get("color", Color.WHITE)
 	_close_range = float(cfg.get("close_range", 0.0))
 	_close_damage_mult = float(cfg.get("close_damage_mult", 1.0))
@@ -84,6 +91,9 @@ func _ready() -> void:
 			damage = GameState.apply_damage_upgrade(damage)
 		if GameState.has_method("get_bullet_speed_bonus"):
 			speed += GameState.get_bullet_speed_bonus()
+
+	if splash_radius > 0.0:
+		pierce_remaining = 0
 
 	if not _has_spawn_origin:
 		_spawn_origin = global_position
@@ -113,15 +123,34 @@ func _ready() -> void:
 	body_entered.connect(_on_body_entered)
 
 	# Hapus peluru jika melewati lifetime.
-	get_tree().create_timer(lifetime).timeout.connect(_on_lifetime_timeout)
+	get_tree().create_timer(lifetime, false).timeout.connect(_on_lifetime_timeout)
 
 
 func _physics_process(delta: float) -> void:
 	if _is_hit or _is_destroyed:
 		return
 
+	var next_pos := global_position + Vector2.RIGHT.rotated(global_rotation) * speed * delta
+
+	if speed > 900.0:
+		var space := get_world_2d().direct_space_state
+		if space:
+			var query := PhysicsRayQueryParameters2D.create(global_position, next_pos, 5)
+			var hit := space.intersect_ray(query)
+			if not hit.is_empty():
+				var collider: Object = hit.get("collider")
+				if collider is Node2D:
+					var col_node := collider as Node2D
+					if not _hit_bodies.has(col_node.get_instance_id()):
+						global_position = hit["position"] as Vector2
+						_on_body_entered(col_node)
+						if _is_hit or _is_destroyed:
+							return
+						global_position = next_pos
+						return
+
 	# Gerakkan peluru berdasarkan arah rotasinya.
-	global_position += Vector2.RIGHT.rotated(global_rotation) * speed * delta
+	global_position = next_pos
 
 
 # =========================================================
@@ -145,6 +174,11 @@ func _on_body_entered(body: Node2D) -> void:
 
 		var final_dmg := _compute_distance_damage(body.global_position)
 		var direct_style := "heavy" if (final_dmg >= 70 or splash_radius > 0.0) else "normal"
+		if is_instance_valid(GameState) and GameState.has_method("roll_crit_damage"):
+			var crit_res: Dictionary = GameState.roll_crit_damage(final_dmg)
+			final_dmg = int(crit_res.get("damage", final_dmg))
+			if bool(crit_res.get("is_crit", false)):
+				direct_style = "crit"
 		_apply_damage_to_body(body, final_dmg, direct_style)
 
 		if splash_radius > 0.0:
@@ -241,8 +275,45 @@ func _trigger_splash_explosion(direct_body: Node2D) -> void:
 			continue
 		if enemy == direct_body:
 			continue
-		if (enemy as Node2D).global_position.distance_to(global_position) <= splash_radius:
-			_apply_damage_to_body(enemy as Node2D, splash_dmg, "splash")
+		if ("_is_dying" in enemy and bool(enemy.get("_is_dying"))) or ("_is_dead" in enemy and bool(enemy.get("_is_dead"))):
+			continue
+		if "current_health" in enemy and int(enemy.get("current_health")) <= 0:
+			continue
+		var enemy_node := enemy as Node2D
+		var hit_info := _get_enemy_hit_circle(enemy_node)
+		var enemy_center: Vector2 = hit_info["center"]
+		var enemy_radius: float = float(hit_info["radius"])
+		if enemy_center.distance_to(global_position) <= splash_radius + enemy_radius:
+			var final_splash_dmg := splash_dmg
+			var splash_style := "splash"
+			if is_instance_valid(GameState) and GameState.has_method("roll_crit_damage"):
+				var crit_res: Dictionary = GameState.roll_crit_damage(splash_dmg)
+				final_splash_dmg = int(crit_res.get("damage", splash_dmg))
+				if bool(crit_res.get("is_crit", false)):
+					splash_style = "crit"
+			_apply_damage_to_body(enemy_node, final_splash_dmg, splash_style)
+
+
+func _get_enemy_hit_circle(enemy: Node2D) -> Dictionary:
+	var center := enemy.global_position
+	var radius := 0.0
+	var col := enemy.get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if col != null and col.shape != null:
+		center = col.global_position
+		var gscale := col.global_scale.abs()
+		var s := maxf(gscale.x, gscale.y)
+		if col.shape is CircleShape2D:
+			radius = (col.shape as CircleShape2D).radius * s
+		elif col.shape is CapsuleShape2D:
+			var cap := col.shape as CapsuleShape2D
+			radius = maxf(cap.radius, cap.height * 0.42) * s
+		elif col.shape is RectangleShape2D:
+			var rect := col.shape as RectangleShape2D
+			radius = maxf(rect.size.x, rect.size.y) * 0.45 * s
+	return {
+		"center": center,
+		"radius": clampf(radius, 0.0, 95.0),
+	}
 
 
 # =========================================================

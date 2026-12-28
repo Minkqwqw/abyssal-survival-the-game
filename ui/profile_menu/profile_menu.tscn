@@ -277,7 +277,7 @@ custom_minimum_size = Vector2(0, 48)
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 19
-text = "GEAR PERMANEN"
+text = "ITEM PASIF"
 
 [node name="CategoryFilterRow" type="HBoxContainer" parent="CenterRoot/PanelBg/BodySplit/RightInventoryCol"]
 layout_mode = 2
@@ -301,6 +301,6 @@ offset_right = 1372.0
 offset_bottom = 930.0
 theme_override_colors/font_color = Color(0.68, 0.92, 1, 0.96)
 theme_override_font_sizes/font_size = 17
-text = "Atur senjata Primary/Secondary dan Gear aktif. Beli di Battle Shop & tingkatkan levelnya di Upgrade Station!"
+text = "Atur senjata Primary/Secondary dan Item Pasif aktif. Beli di Battle Shop & upgrade senjata di Upgrade Station!"
 horizontal_alignment = 1
 vertical_alignment = 1

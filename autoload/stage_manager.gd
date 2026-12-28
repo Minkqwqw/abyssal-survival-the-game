@@ -216,6 +216,8 @@ func open_main_menu() -> void:
 
 	if is_instance_valid(GameState):
 		GameState.player_current_health = -1
+		GameState.reset_combat_transients()
+	save_progress()
 
 	get_tree().paused = false
 	get_tree().call_deferred(
@@ -267,6 +269,8 @@ func open_victory_screen() -> void:
 
 	if is_instance_valid(GameState):
 		GameState.player_current_health = -1
+		GameState.reset_combat_transients()
+	save_progress()
 
 	get_tree().paused = false
 	if ResourceLoader.exists(VICTORY_SCENE_PATH):
@@ -303,7 +307,8 @@ func start_level(level_id: int) -> void:
 	if is_instance_valid(GameState):
 		GameState.current_floor = current_level_id
 		GameState.player_current_health = -1
-		GameState.reset_weapon_combat_state()
+		GameState.reset_combat_transients()
+		GameState.reset_run_stats()
 
 	get_tree().paused = false
 	save_progress()
@@ -360,8 +365,9 @@ func load_stage(stage_id: int) -> void:
 
 	current_stage_id = stage_id
 
-	if is_instance_valid(GameState) and GameState.has_method("auto_reload_all_weapons_mag"):
-		GameState.auto_reload_all_weapons_mag()
+	if is_instance_valid(GameState) and GameState.has_method("reset_laser_state"):
+		GameState.reset_laser_state()
+	save_progress()
 
 	get_tree().call_deferred(
 		"change_scene_to_file",
@@ -382,8 +388,8 @@ func change_stage(stage_path: String) -> void:
 		push_error("Scene tidak ditemukan: %s" % stage_path)
 		return
 
-	if is_instance_valid(GameState) and GameState.has_method("auto_reload_all_weapons_mag"):
-		GameState.auto_reload_all_weapons_mag()
+	if is_instance_valid(GameState) and GameState.has_method("reset_laser_state"):
+		GameState.reset_laser_state()
 
 	get_tree().call_deferred(
 		"change_scene_to_file",
@@ -401,7 +407,8 @@ func return_to_lobby() -> void:
 
 	if is_instance_valid(GameState):
 		GameState.player_current_health = -1
-		GameState.reset_weapon_combat_state()
+		GameState.reset_combat_transients()
+	save_progress()
 
 	get_tree().paused = false
 

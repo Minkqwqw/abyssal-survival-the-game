@@ -111,7 +111,7 @@ offset_right = 1166.0
 offset_bottom = 102.0
 theme_override_colors/font_color = Color(0.76, 0.72, 1, 0.95)
 theme_override_font_sizes/font_size = 16
-text = "Tingkatkan level Senjata dan Battle Gear yang sudah dibeli di Battle Shop, serta upgrade status permanen karaktermu!"
+text = "Tingkatkan Damage & Kapasitas Peluru Senjata (Lv 1 → 5) serta status permanen karaktermu!"
 
 [node name="TabsRow" type="HBoxContainer" parent="CenterRoot/PanelFrame"]
 layout_mode = 0
@@ -127,13 +127,6 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 19
 text = "UPGRADE SENJATA"
-
-[node name="TabGearItemsBtn" type="Button" parent="CenterRoot/PanelFrame/TabsRow"]
-custom_minimum_size = Vector2(0, 48)
-layout_mode = 2
-size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 19
-text = "UPGRADE GEAR"
 
 [node name="TabDiverBtn" type="Button" parent="CenterRoot/PanelFrame/TabsRow"]
 custom_minimum_size = Vector2(0, 48)
@@ -165,6 +158,6 @@ theme_override_colors/font_color = Color(0.76, 0.90, 1, 0.96)
 theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.16, 1)
 theme_override_constants/outline_size = 3
 theme_override_font_sizes/font_size = 17
-text = "Pilih senjata, gear, atau status karakter yang ingin di-upgrade."
+text = "Pilih senjata atau status karakter yang ingin di-upgrade."
 horizontal_alignment = 1
 vertical_alignment = 1

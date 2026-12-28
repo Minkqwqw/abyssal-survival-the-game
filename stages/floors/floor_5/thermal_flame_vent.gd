@@ -18,8 +18,9 @@ const VENT_GROUP := "thermal_flame_vents"
 
 var current_state: State = State.DORMANT
 var _state_timer: float = 0.0
-var _damage_timer: float = 0.0
+var _target_timers: Dictionary = {}
 var _time: float = 0.0
+var _hazard_disabled: bool = false
 var _targets_inside: Array[Node2D] = []
 
 # State khusus koordinator (vent pertama di grup) untuk mengatur giliran 1 per 1 secara acak
@@ -42,6 +43,7 @@ var _ambient_bubbles: Array[Dictionary] = []
 
 func _ready() -> void:
 	add_to_group(VENT_GROUP)
+	add_to_group("stage_hazard")
 	body_entered.connect(_on_body_entered)
 	body_exited.connect(_on_body_exited)
 
@@ -77,6 +79,8 @@ func _configure_stream_geometry() -> void:
 
 
 func _process(delta: float) -> void:
+	if _hazard_disabled:
+		return
 	_time += delta
 	_state_timer += delta
 
@@ -245,9 +249,30 @@ func _pop_next_random_vent(vents: Array[ThermalFlameVent]) -> ThermalFlameVent:
 	return _pick_queue.pop_front()
 
 
+func deactivate() -> void:
+	_hazard_disabled = true
+	current_state = State.DORMANT
+	_targets_inside.clear()
+	_target_timers.clear()
+	set_deferred("monitoring", false)
+	set_deferred("monitorable", false)
+	if flame_particles:
+		flame_particles.emitting = false
+	if smoke_particles:
+		smoke_particles.emitting = false
+	if vent_light:
+		vent_light.visible = false
+	visible = false
+
+
+func set_hazard_enabled(enabled: bool) -> void:
+	if not enabled:
+		deactivate()
+
+
 func _physics_process(delta: float) -> void:
-	if current_state != State.ERUPTING or _targets_inside.is_empty():
-		_damage_timer = 0.0
+	if _hazard_disabled or current_state != State.ERUPTING or _targets_inside.is_empty():
+		_target_timers.clear()
 		return
 
 	# Bersihkan instance yang sudah tidak valid
@@ -255,14 +280,24 @@ func _physics_process(delta: float) -> void:
 	for t in _targets_inside:
 		if is_instance_valid(t):
 			valid_targets.append(t)
+		else:
+			_target_timers.erase(t)
 	_targets_inside = valid_targets
 
-	_damage_timer += delta
-	if _damage_timer >= tick_interval:
-		_damage_timer = 0.0
-		for body: Node2D in _targets_inside:
-			if is_instance_valid(body) and body.has_method("take_damage"):
+	for body: Node2D in _targets_inside:
+		if not is_instance_valid(body) or not body.has_method("take_damage"):
+			continue
+		var eff_interval := tick_interval
+		if body.is_in_group("player") and is_instance_valid(GameState) and GameState.has_method("get_hazard_tick_interval_multiplier"):
+			eff_interval *= GameState.get_hazard_tick_interval_multiplier()
+		var t_val: float = float(_target_timers.get(body, 0.0)) + delta
+		if t_val >= eff_interval:
+			if body.is_in_group("player") and (body.get("_damage_immune") == true or body.get("is_dashing") == true):
+				t_val = eff_interval
+			else:
+				t_val = 0.0
 				body.take_damage(damage_per_tick)
+		_target_timers[body] = t_val
 
 
 func _change_state(new_state: State) -> void:
@@ -270,16 +305,26 @@ func _change_state(new_state: State) -> void:
 	_state_timer = 0.0
 	_update_state_visuals()
 
-	# Jika baru masuk ke ERUPTING, beri damage langsung + SFX & getaran kamera ringan
+	# Jika baru masuk ke ERUPTING, beri damage langsung (atau jeda reaksi singkat bila pakai Hazmat Coating) + SFX & getaran kamera ringan
 	if current_state == State.ERUPTING:
 		if is_instance_valid(SfxManager):
 			SfxManager.play("explosion", -12.0, 0.68, 0.80, 120)
 		if is_instance_valid(GameState) and GameState.has_method("shake_camera"):
 			GameState.shake_camera(4.2, 0.22)
-		_damage_timer = 0.0
+		_target_timers.clear()
 		for body: Node2D in _targets_inside:
-			if is_instance_valid(body) and body.has_method("take_damage"):
-				body.take_damage(damage_per_tick)
+			if is_instance_valid(body) and body.is_in_group("player") and body.has_method("take_damage"):
+				if body.is_in_group("player") and is_instance_valid(GameState) and GameState.is_gear_equipped("hazmat_coating"):
+					var eff_interval := tick_interval * GameState.get_hazard_tick_interval_multiplier()
+					_target_timers[body] = maxf(0.0, eff_interval - 0.30)
+				elif body.get("_damage_immune") == true or body.get("is_dashing") == true:
+					var eff_interval := tick_interval
+					if is_instance_valid(GameState) and GameState.has_method("get_hazard_tick_interval_multiplier"):
+						eff_interval *= GameState.get_hazard_tick_interval_multiplier()
+					_target_timers[body] = eff_interval
+				else:
+					body.take_damage(damage_per_tick)
+					_target_timers[body] = 0.0
 
 
 func _update_state_visuals() -> void:
@@ -319,14 +364,27 @@ func _update_state_visuals() -> void:
 
 
 func _on_body_entered(body: Node2D) -> void:
+	if _hazard_disabled or not body.is_in_group("player"):
+		return
 	if body.has_method("take_damage") and not _targets_inside.has(body):
 		_targets_inside.append(body)
 		if current_state == State.ERUPTING:
-			body.take_damage(damage_per_tick)
+			if body.is_in_group("player") and is_instance_valid(GameState) and GameState.is_gear_equipped("hazmat_coating"):
+				var eff_interval := tick_interval * GameState.get_hazard_tick_interval_multiplier()
+				_target_timers[body] = maxf(0.0, eff_interval - 0.30)
+			elif body.get("_damage_immune") == true or body.get("is_dashing") == true:
+				var eff_interval := tick_interval
+				if is_instance_valid(GameState) and GameState.has_method("get_hazard_tick_interval_multiplier"):
+					eff_interval *= GameState.get_hazard_tick_interval_multiplier()
+				_target_timers[body] = eff_interval
+			else:
+				body.take_damage(damage_per_tick)
+				_target_timers[body] = 0.0
 
 
 func _on_body_exited(body: Node2D) -> void:
 	_targets_inside.erase(body)
+	_target_timers.erase(body)
 
 
 func _draw() -> void:

@@ -8,7 +8,7 @@ const DIVER_UPGRADE_CATALOG: Array[Dictionary] = [
 		"name": "Reinforced Exosuit",
 		"icon_path": "res://ui/icons/upg_max_health.png",
 		"desc": "+1 Max HP / Lv",
-		"base_cost": 15,
+		"base_cost": 45,
 		"max_level": 5,
 		"accent": Color(0.42, 1.0, 0.65, 1.0),
 	},
@@ -17,7 +17,7 @@ const DIVER_UPGRADE_CATALOG: Array[Dictionary] = [
 		"name": "Abyssal Ink Core",
 		"icon_path": "res://ui/icons/upg_attack_damage.png",
 		"desc": "+12% Bonus Damage / Lv",
-		"base_cost": 25,
+		"base_cost": 70,
 		"max_level": 5,
 		"accent": Color(1.0, 0.52, 0.45, 1.0),
 	},
@@ -26,7 +26,7 @@ const DIVER_UPGRADE_CATALOG: Array[Dictionary] = [
 		"name": "Hydro Thrusters",
 		"icon_path": "res://ui/icons/upg_dash_cooldown.png",
 		"desc": "-12% Dash Cooldown / Lv",
-		"base_cost": 20,
+		"base_cost": 55,
 		"max_level": 5,
 		"accent": Color(0.35, 0.92, 1.0, 1.0),
 	},
@@ -35,7 +35,7 @@ const DIVER_UPGRADE_CATALOG: Array[Dictionary] = [
 		"name": "Streamlined Tentacles",
 		"icon_path": "res://ui/icons/upg_move_speed.png",
 		"desc": "+20 Move Speed / Lv",
-		"base_cost": 18,
+		"base_cost": 50,
 		"max_level": 5,
 		"accent": Color(0.48, 0.96, 0.85, 1.0),
 	},
@@ -44,7 +44,7 @@ const DIVER_UPGRADE_CATALOG: Array[Dictionary] = [
 		"name": "High-Pressure Nozzle",
 		"icon_path": "res://ui/icons/upg_bullet_speed.png",
 		"desc": "+120 Bullet Speed / Lv",
-		"base_cost": 18,
+		"base_cost": 50,
 		"max_level": 5,
 		"accent": Color(0.65, 0.82, 1.0, 1.0),
 	},
@@ -53,7 +53,7 @@ const DIVER_UPGRADE_CATALOG: Array[Dictionary] = [
 		"name": "Treasure Sonar",
 		"icon_path": "res://ui/icons/upg_pearl_greed.png",
 		"desc": "+20% Bonus Pearls / Lv",
-		"base_cost": 22,
+		"base_cost": 65,
 		"max_level": 5,
 		"accent": Color(1.0, 0.88, 0.40, 1.0),
 	},
@@ -62,12 +62,12 @@ const DIVER_UPGRADE_CATALOG: Array[Dictionary] = [
 @onready var close_btn: TextureButton = $CenterRoot/PanelFrame/CloseButton
 @onready var currency_label: Label = $CenterRoot/PanelFrame/PearlBar/CurrencyLabel
 @onready var tab_weapons_btn: Button = $CenterRoot/PanelFrame/TabsRow/TabWeaponsBtn
-@onready var tab_gear_items_btn: Button = $CenterRoot/PanelFrame/TabsRow/TabGearItemsBtn
 @onready var tab_diver_btn: Button = $CenterRoot/PanelFrame/TabsRow/TabDiverBtn
 @onready var upgrade_list: VBoxContainer = $CenterRoot/PanelFrame/ScrollContainer/UpgradeList
 @onready var feedback_label: Label = $CenterRoot/PanelFrame/FeedbackLabel
 
 var _current_tab: String = "weapons"
+var _refresh_queued: bool = false
 
 
 func _ready() -> void:
@@ -79,8 +79,6 @@ func _ready() -> void:
 		close_btn.button_up.connect(func(): close_btn.modulate = Color(0.70, 0.72, 0.78, 1.0))
 	if tab_weapons_btn:
 		tab_weapons_btn.pressed.connect(func(): _select_tab("weapons"))
-	if tab_gear_items_btn:
-		tab_gear_items_btn.pressed.connect(func(): _select_tab("gear_items"))
 	if tab_diver_btn:
 		tab_diver_btn.pressed.connect(func(): _select_tab("diver"))
 
@@ -92,7 +90,8 @@ func _ready() -> void:
 		if GameState.has_signal("shop_inventory_changed") and not GameState.shop_inventory_changed.is_connected(_refresh_ui):
 			GameState.shop_inventory_changed.connect(_refresh_ui)
 
-	_select_tab("weapons")
+	_current_tab = "weapons"
+	_do_refresh_ui()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -179,7 +178,15 @@ func _on_upgrade_updated(_id: String, _lvl: int) -> void:
 
 
 func _refresh_ui() -> void:
-	if not is_instance_valid(GameState):
+	if _refresh_queued:
+		return
+	_refresh_queued = true
+	call_deferred("_do_refresh_ui")
+
+
+func _do_refresh_ui() -> void:
+	_refresh_queued = false
+	if not is_inside_tree() or not is_instance_valid(GameState):
 		return
 
 	var pearls := GameState.currency
@@ -187,19 +194,17 @@ func _refresh_ui() -> void:
 		currency_label.text = "Abyssal Pearls: %d" % pearls
 
 	_style_tab(tab_weapons_btn, _current_tab == "weapons", Color(0.45, 0.92, 1.0, 1.0))
-	_style_tab(tab_gear_items_btn, _current_tab == "gear_items", Color(1.0, 0.84, 0.42, 1.0))
 	_style_tab(tab_diver_btn, _current_tab == "diver", Color(0.68, 0.56, 1.0, 1.0))
 
 	if upgrade_list == null:
 		return
 	for child in upgrade_list.get_children():
+		upgrade_list.remove_child(child)
 		child.queue_free()
 
 	match _current_tab:
 		"weapons":
 			_populate_weapon_upgrades(pearls)
-		"gear_items":
-			_populate_gear_upgrades(pearls)
 		"diver":
 			_populate_diver_upgrades(pearls)
 
@@ -337,34 +342,50 @@ func _populate_weapon_upgrades(pearls: int) -> void:
 
 		var detail := ""
 		var is_laser := bool(eff.get("is_laser", false))
+		var pellets := int(eff.get("pellets", 1))
+		var pellets_suffix := "x%d" % pellets if pellets > 1 else ""
 		if maxed:
 			if is_laser:
-				var max_l_dmg := roundi(float(eff["damage"]) * float(eff.get("laser_max_damage_mult", 5.0)))
+				var max_l_dmg := roundi(float(eff["damage"]) * float(eff.get("laser_max_damage_mult", 4.8)))
 				detail = "MAX  •  DMG %d–%d  •  Charge %.0fs  •  Overheat %.0fs" % [
 					int(eff["damage"]), max_l_dmg,
 					float(eff.get("laser_max_charge_time", 3.0)),
 					float(eff.get("laser_overheat_cooldown", 12.0)),
 				]
 			else:
-				var eff_mag := GameState.get_effective_mag_size(wid)
-				var eff_max := GameState.get_effective_max_ammo(wid)
-				var ammo_txt := "Mag %d (∞)" % eff_mag if eff_max < 0 else "Mag %d / Maks %d" % [eff_mag, eff_max]
-				detail = "MAX  •  DMG %d  •  %s" % [int(eff["damage"]), ammo_txt]
+				var eff_mag := GameState.get_effective_mag_size(wid, lvl)
+				var eff_max := GameState.get_effective_max_ammo(wid, lvl)
+				var ammo_txt := "Mag %d (∞)" % eff_mag if eff_max < 0 else "Mag %d  •  Maks Peluru %d" % [eff_mag, eff_max]
+				detail = "MAX  •  DMG %d%s  •  %s" % [int(eff["damage"]), pellets_suffix, ammo_txt]
 		else:
 			var next_eff := WeaponCatalog.get_weapon_effective_stats(wid, lvl + 1)
-			var dmg_gain := int(next_eff["damage"]) - int(eff["damage"])
 			if is_laser:
-				var cur_max := roundi(float(eff["damage"]) * float(eff.get("laser_max_damage_mult", 5.0)))
-				var nxt_max := roundi(float(next_eff["damage"]) * float(next_eff.get("laser_max_damage_mult", 5.0)))
+				var cur_max := roundi(float(eff["damage"]) * float(eff.get("laser_max_damage_mult", 4.8)))
+				var nxt_max := roundi(float(next_eff["damage"]) * float(next_eff.get("laser_max_damage_mult", 4.8)))
 				detail = "DMG %d → %d  (Charge %d → %d)" % [
 					int(eff["damage"]), int(next_eff["damage"]),
 					cur_max, nxt_max,
 				]
 			else:
-				detail = "DMG %d → %d  (+%d Damage)" % [
-					int(eff["damage"]), int(next_eff["damage"]),
-					dmg_gain,
+				var cur_mag := GameState.get_effective_mag_size(wid, lvl)
+				var nxt_mag := GameState.get_effective_mag_size(wid, lvl + 1)
+				var cur_max_a := GameState.get_effective_max_ammo(wid, lvl)
+				var nxt_max_a := GameState.get_effective_max_ammo(wid, lvl + 1)
+				var parts: Array[String] = [
+					"DMG %d%s → %d%s" % [int(eff["damage"]), pellets_suffix, int(next_eff["damage"]), pellets_suffix]
 				]
+				if cur_max_a < 0:
+					parts.append("Mag %d (∞)" % cur_mag)
+				else:
+					if nxt_mag > cur_mag:
+						parts.append("Mag %d → %d" % [cur_mag, nxt_mag])
+					else:
+						parts.append("Mag %d" % cur_mag)
+					if nxt_max_a > cur_max_a:
+						parts.append("Maks Peluru %d → %d" % [cur_max_a, nxt_max_a])
+					else:
+						parts.append("Maks Peluru %d" % cur_max_a)
+				detail = "  •  ".join(parts)
 
 		var card := _create_upgrade_card(
 			WeaponCatalog.get_weapon_icon(wid),
@@ -397,33 +418,6 @@ func _populate_weapon_upgrades(pearls: int) -> void:
 				Callable()
 			)
 			upgrade_list.add_child(card)
-
-
-func _populate_gear_upgrades(pearls: int) -> void:
-	upgrade_list.add_child(_make_section_header("UPGRADE BATTLE GEAR", Color(1.0, 0.86, 0.42, 1.0)))
-
-	for gear in WeaponCatalog.BATTLE_GEAR:
-		var gid: String = gear["id"]
-		var owned := GameState.owns_gear(gid)
-		var lvl := GameState.get_gear_level(gid)
-		var max_l := int(gear["max_level"])
-		var maxed := lvl >= max_l
-		var cost := WeaponCatalog.get_gear_upgrade_cost(gid, lvl)
-		var accent: Color = gear.get("accent", Color(1.0, 0.84, 0.40, 1.0))
-
-		var card := _create_upgrade_card(
-			WeaponCatalog.get_gear_icon(gid),
-			accent,
-			owned,
-			String(gear["name"]),
-			"",
-			String(gear["desc"]) if owned else ("Beli di Battle Shop (%d P)" % int(gear["cost"])),
-			("%s\nLv %d / %d" % [_make_pips(lvl, max_l), lvl, max_l]) if owned else "TERKUNCI",
-			("MAKSIMAL" if maxed else ("NAIK %d P" % cost)) if owned else "BELI DI SHOP",
-			(not owned) or maxed or (pearls < cost),
-			func(): _on_upgrade_gear(gear)
-		)
-		upgrade_list.add_child(card)
 
 
 func _populate_diver_upgrades(pearls: int) -> void:
@@ -462,17 +456,6 @@ func _on_upgrade_weapon(w: Dictionary) -> void:
 		_set_feedback("%s ditingkatkan ke Lv %d!" % [String(w["name"]), GameState.get_weapon_level(wid)], Color(0.45, 1.0, 0.78, 1.0))
 	else:
 		_set_feedback("Pearls tidak cukup untuk meng-upgrade %s!" % String(w["name"]), Color(1.0, 0.45, 0.45, 1.0))
-	_refresh_ui()
-
-
-func _on_upgrade_gear(gear: Dictionary) -> void:
-	if not is_instance_valid(GameState):
-		return
-	var gid: String = gear["id"]
-	if GameState.upgrade_gear(gid):
-		_set_feedback("%s ditingkatkan ke Lv %d!" % [String(gear["name"]), GameState.get_gear_level(gid)], Color(0.45, 1.0, 0.78, 1.0))
-	else:
-		_set_feedback("Pearls tidak cukup untuk meng-upgrade %s!" % String(gear["name"]), Color(1.0, 0.45, 0.45, 1.0))
 	_refresh_ui()
 
 
