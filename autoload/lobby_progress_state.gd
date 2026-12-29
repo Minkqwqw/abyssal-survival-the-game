@@ -82,6 +82,12 @@ func mark_lore_delivered(item_id: String) -> bool:
 			next_floor = db_next
 
 	lore_item_delivered.emit(clean_id, next_floor)
+	if is_instance_valid(AchievementManager):
+		var del_cnt := 0
+		for iid in delivered_lore_items:
+			if _is_finn_deliverable_item(iid):
+				del_cnt += 1
+		AchievementManager.on_lore_delivered(del_cnt)
 	if is_instance_valid(SaveManager):
 		SaveManager.save_game()
 	return true
@@ -124,6 +130,8 @@ func mark_ending_completed() -> void:
 		return
 	ending_completed = true
 	ending_completed_changed.emit(true)
+	if is_instance_valid(AchievementManager):
+		AchievementManager.on_ending_completed()
 	if is_instance_valid(SaveManager):
 		SaveManager.save_game()
 

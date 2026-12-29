@@ -12,7 +12,6 @@
 [ext_resource type="Texture2D" uid="uid://b0h73r5qf8dc4" path="res://ui/main_menu/assets/main_panel.png" id="10_panel_tex"]
 [ext_resource type="Texture2D" uid="uid://3whbqlf3ptfq" path="res://ui/main_menu/assets/btn_close.png" id="11_close_tex"]
 [ext_resource type="AudioStream" path="res://ui/main_menu/bgm_main_menu.ogg" id="12_xio0d"]
-[ext_resource type="Texture2D" uid="uid://o333557b2hyv" path="res://ui/main_menu/assets/checkbox_unchecked.png" id="13_chk_off"]
 
 [node name="MainMenu" type="Control" unique_id=354826525]
 layout_mode = 3
@@ -81,7 +80,7 @@ theme_override_font_sizes/font_size = 21
 text = "Pearls: 0   |   Level: 1 / 5   |   NORMAL"
 vertical_alignment = 1
 
-[node name="ThemeSwitcherBar" type="ColorRect" parent="." unique_id=164267902]
+[node name="BgmSwitcherBar" type="ColorRect" parent="." unique_id=1904412810]
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
@@ -90,60 +89,6 @@ offset_left = -396.0
 offset_top = 28.0
 offset_right = -36.0
 offset_bottom = 86.0
-grow_horizontal = 0
-color = Color(0.02, 0.06, 0.11, 0.84)
-
-[node name="SwitcherBorder" type="Line2D" parent="ThemeSwitcherBar" unique_id=175755872]
-points = PackedVector2Array(0, 0, 360, 0, 360, 58, 0, 58)
-closed = true
-width = 2.0
-default_color = Color(0.32, 0.85, 0.96, 0.72)
-
-[node name="ThemePrevBtn" type="TextureButton" parent="ThemeSwitcherBar" unique_id=616549433]
-layout_mode = 0
-offset_left = 10.0
-offset_top = 6.0
-offset_right = 44.0
-offset_bottom = 52.0
-texture_normal = ExtResource("8_arr_l")
-texture_pressed = ExtResource("8_arr_l")
-texture_hover = ExtResource("8_arr_l")
-ignore_texture_size = true
-stretch_mode = 5
-
-[node name="ThemeNameLabel" type="Label" parent="ThemeSwitcherBar" unique_id=1061200382]
-layout_mode = 0
-offset_left = 48.0
-offset_top = 8.0
-offset_right = 312.0
-offset_bottom = 50.0
-theme_override_colors/font_color = Color(0.72, 0.96, 1, 1)
-theme_override_font_sizes/font_size = 19
-text = "Tema 1: Kraken Abyss"
-horizontal_alignment = 1
-vertical_alignment = 1
-
-[node name="ThemeNextBtn" type="TextureButton" parent="ThemeSwitcherBar" unique_id=183077089]
-layout_mode = 0
-offset_left = 316.0
-offset_top = 6.0
-offset_right = 350.0
-offset_bottom = 52.0
-texture_normal = ExtResource("9_arr_r")
-texture_pressed = ExtResource("9_arr_r")
-texture_hover = ExtResource("9_arr_r")
-ignore_texture_size = true
-stretch_mode = 5
-
-[node name="BgmSwitcherBar" type="ColorRect" parent="." unique_id=1904412810]
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -396.0
-offset_top = 98.0
-offset_right = -36.0
-offset_bottom = 156.0
 grow_horizontal = 0
 color = Color(0.02, 0.06, 0.11, 0.84)
 
@@ -189,71 +134,21 @@ texture_hover = ExtResource("9_arr_r")
 ignore_texture_size = true
 stretch_mode = 5
 
-[node name="GodModeBar" type="ColorRect" parent="." unique_id=1904412801]
-layout_mode = 1
-anchors_preset = 1
-anchor_left = 1.0
-anchor_right = 1.0
-offset_left = -396.0
-offset_top = 168.0
-offset_right = -36.0
-offset_bottom = 226.0
-grow_horizontal = 0
-color = Color(0.02, 0.06, 0.11, 0.84)
-
-[node name="GodModeBorder" type="Line2D" parent="GodModeBar" unique_id=1904412802]
-points = PackedVector2Array(0, 0, 360, 0, 360, 58, 0, 58)
-closed = true
-width = 2.0
-default_color = Color(0.32, 0.85, 0.96, 0.72)
-
-[node name="GodModeCheckIcon" type="TextureRect" parent="GodModeBar" unique_id=1904412803]
-layout_mode = 0
-offset_left = 14.0
-offset_top = 9.0
-offset_right = 54.0
-offset_bottom = 49.0
-mouse_filter = 2
-texture = ExtResource("13_chk_off")
-expand_mode = 1
-stretch_mode = 5
-
-[node name="GodModeLabel" type="Label" parent="GodModeBar" unique_id=1904412804]
-layout_mode = 0
-offset_left = 64.0
-offset_top = 8.0
-offset_right = 348.0
-offset_bottom = 50.0
-theme_override_colors/font_color = Color(0.72, 0.96, 1, 1)
-theme_override_font_sizes/font_size = 19
-text = "God Mode: OFF  [F1]"
-vertical_alignment = 1
-
-[node name="GodModeToggleBtn" type="Button" parent="GodModeBar" unique_id=1904412805]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-mouse_default_cursor_shape = 2
-flat = true
-
 [node name="LeftMenuColumn" type="VBoxContainer" parent="." unique_id=1847598899]
 layout_mode = 1
 anchors_preset = 4
 anchor_top = 0.5
 anchor_bottom = 0.5
 offset_left = 78.0
-offset_top = -335.0
+offset_top = -345.0
 offset_right = 398.0
-offset_bottom = 345.0
+offset_bottom = 355.0
 grow_vertical = 2
-theme_override_constants/separation = 14
+theme_override_constants/separation = 12
 alignment = 1
 
 [node name="StartButton" type="TextureButton" parent="LeftMenuColumn" unique_id=617051419]
-custom_minimum_size = Vector2(320, 114)
+custom_minimum_size = Vector2(320, 96)
 layout_mode = 2
 texture_normal = ExtResource("5_btn_norm")
 texture_pressed = ExtResource("7_btn_prs")
@@ -271,13 +166,37 @@ grow_vertical = 2
 theme_override_colors/font_color = Color(0.92, 0.99, 1, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.16, 1)
 theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 26
 text = "MULAI GAME"
 horizontal_alignment = 1
 vertical_alignment = 1
 
+[node name="AchievementsButton" type="TextureButton" parent="LeftMenuColumn" unique_id=1904412890]
+custom_minimum_size = Vector2(320, 96)
+layout_mode = 2
+texture_normal = ExtResource("5_btn_norm")
+texture_pressed = ExtResource("7_btn_prs")
+texture_hover = ExtResource("6_btn_hov")
+ignore_texture_size = true
+stretch_mode = 0
+
+[node name="BtnLabel" type="Label" parent="LeftMenuColumn/AchievementsButton" unique_id=1904412891]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_colors/font_color = Color(1, 0.93, 0.62, 1)
+theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.16, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 25
+text = "ACHIEVEMENTS"
+horizontal_alignment = 1
+vertical_alignment = 1
+
 [node name="HowToPlayButton" type="TextureButton" parent="LeftMenuColumn" unique_id=1661697448]
-custom_minimum_size = Vector2(320, 114)
+custom_minimum_size = Vector2(320, 96)
 layout_mode = 2
 texture_normal = ExtResource("5_btn_norm")
 texture_pressed = ExtResource("7_btn_prs")
@@ -295,13 +214,13 @@ grow_vertical = 2
 theme_override_colors/font_color = Color(0.92, 0.99, 1, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.16, 1)
 theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 26
 text = "PANDUAN"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="OptionsButton" type="TextureButton" parent="LeftMenuColumn" unique_id=1202352237]
-custom_minimum_size = Vector2(320, 114)
+custom_minimum_size = Vector2(320, 96)
 layout_mode = 2
 texture_normal = ExtResource("5_btn_norm")
 texture_pressed = ExtResource("7_btn_prs")
@@ -319,13 +238,13 @@ grow_vertical = 2
 theme_override_colors/font_color = Color(0.92, 0.99, 1, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.16, 1)
 theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 26
 text = "PENGATURAN"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="CreditsButton" type="TextureButton" parent="LeftMenuColumn" unique_id=1080453027]
-custom_minimum_size = Vector2(320, 114)
+custom_minimum_size = Vector2(320, 96)
 layout_mode = 2
 texture_normal = ExtResource("5_btn_norm")
 texture_pressed = ExtResource("7_btn_prs")
@@ -343,13 +262,13 @@ grow_vertical = 2
 theme_override_colors/font_color = Color(0.92, 0.99, 1, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.16, 1)
 theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 26
 text = "KREDIT"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="QuitButton" type="TextureButton" parent="LeftMenuColumn" unique_id=84669838]
-custom_minimum_size = Vector2(320, 114)
+custom_minimum_size = Vector2(320, 96)
 layout_mode = 2
 texture_normal = ExtResource("5_btn_norm")
 texture_pressed = ExtResource("7_btn_prs")
@@ -367,7 +286,7 @@ grow_vertical = 2
 theme_override_colors/font_color = Color(0.92, 0.99, 1, 1)
 theme_override_colors/font_outline_color = Color(0.02, 0.08, 0.16, 1)
 theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 26
 text = "KELUAR"
 horizontal_alignment = 1
 vertical_alignment = 1
@@ -446,34 +365,14 @@ texture_hover = ExtResource("11_close_tex")
 ignore_texture_size = true
 stretch_mode = 5
 
-[node name="CreditsBodyLabel" type="Label" parent="CreditsModal/CenterPanel" unique_id=1480464019]
+[node name="CreditsContent" type="VBoxContainer" parent="CreditsModal/CenterPanel" unique_id=1480464019]
 layout_mode = 0
-offset_left = 68.0
-offset_top = 132.0
-offset_right = 652.0
-offset_bottom = 636.0
-theme_override_colors/font_color = Color(0.82, 0.96, 1, 1)
-theme_override_font_sizes/font_size = 21
-text = "ABYSSAL SURVIVAL
-Mata Kuliah Pemrograman Game
-Tim \"Sesuai Deskripsi\"
-
-• Nizar Kurnia Alfaizi (0110223107)
-  Project Manager / Game Designer
-
-• Muhammad Amir Al-Aqwa (0110223032)
-  Programmer (Gameplay & Systems)
-
-• Muhammad Faisal Rosyid (0110223311)
-  Artist 2D (Pixel Art & Environment)
-
-• Muhammad Syahril Rizky Fauzan (0110223110)
-  Sound Designer (BGM & SFX)
-
-• Indri Rachma (0110223101)
-  Game Writer / QA-Tester"
-horizontal_alignment = 1
-vertical_alignment = 1
+offset_left = 54.0
+offset_top = 104.0
+offset_right = 646.0
+offset_bottom = 674.0
+theme_override_constants/separation = 12
+alignment = 1
 
 [node name="FadeRect" type="ColorRect" parent="." unique_id=57536316]
 layout_mode = 1

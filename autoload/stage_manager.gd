@@ -351,6 +351,8 @@ func start_level(level_id: int) -> void:
 		GameState.player_current_health = -1
 		GameState.reset_combat_transients()
 		GameState.reset_run_stats()
+	if is_instance_valid(AchievementManager):
+		AchievementManager.on_floor_run_started(current_level_id)
 
 	get_tree().paused = false
 	save_progress()

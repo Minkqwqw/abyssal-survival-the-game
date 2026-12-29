@@ -371,7 +371,10 @@ func _physics_process(delta: float) -> void:
 				t_val = eff_interval
 			else:
 				t_val = 0.0
+				var hp_before: int = int(body.get("health")) if (body.is_in_group("player") and "health" in body) else -1
 				body.take_damage(damage_per_tick)
+				if hp_before >= 0 and is_instance_valid(body) and int(body.get("health")) < hp_before and is_instance_valid(AchievementManager):
+					AchievementManager.on_flame_damaged()
 		_target_timers[body] = t_val
 
 
@@ -405,7 +408,10 @@ func _change_state(new_state: State) -> void:
 						eff_interval *= GameState.get_hazard_tick_interval_multiplier()
 					_target_timers[body] = eff_interval
 				else:
+					var hp_before_e: int = int(body.get("health")) if ("health" in body) else -1
 					body.take_damage(damage_per_tick)
+					if hp_before_e >= 0 and is_instance_valid(body) and int(body.get("health")) < hp_before_e and is_instance_valid(AchievementManager):
+						AchievementManager.on_flame_damaged()
 					_target_timers[body] = 0.0
 
 

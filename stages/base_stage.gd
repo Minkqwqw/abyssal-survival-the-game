@@ -290,8 +290,6 @@ func _ready() -> void:
 			GameState.difficulty_changed.connect(_on_difficulty_changed)
 		if not GameState.currency_changed.is_connected(_on_currency_changed):
 			GameState.currency_changed.connect(_on_currency_changed)
-		if not GameState.god_mode_changed.is_connected(_on_god_mode_changed):
-			GameState.god_mode_changed.connect(_on_god_mode_changed)
 
 	# Sinkronisasi HP, Pearls, Depth & Timer
 	_on_player_health_changed(player.health)
@@ -493,8 +491,7 @@ func _get_active_level() -> int:
 
 func _update_stage_header(active_level: int = -1) -> void:
 	var lvl := active_level if active_level > 0 else _get_active_level()
-	var god_tag := "  •  God Mode" if (is_instance_valid(GameState) and GameState.god_mode) else ""
-	var header_text := "Level %d • Stage %d/%d%s" % [lvl, stage_id, StageManager.TOTAL_STAGES, god_tag]
+	var header_text := "Level %d • Stage %d/%d" % [lvl, stage_id, StageManager.TOTAL_STAGES]
 	if stage_hud and stage_hud.has_method("set_stage_info"):
 		stage_hud.set_stage_info(header_text)
 	elif stage_label:
@@ -530,10 +527,6 @@ func _set_objective_text(text: String, state: String = "default") -> void:
 
 
 func _on_difficulty_changed(_new_diff: int) -> void:
-	_update_stage_header()
-
-
-func _on_god_mode_changed(_enabled: bool) -> void:
 	_update_stage_header()
 
 
@@ -786,6 +779,10 @@ func _on_boss5_executed(boss_node: Node2D) -> void:
 		GameState.run_bosses_killed += 1
 		var lvl_mult: int = maxi(1, _get_active_level())
 		GameState.add_currency(GameState.scale_currency(20 * stage_id * lvl_mult))
+		if is_instance_valid(AchievementManager):
+			var p_hp := int(player.health) if (player and is_instance_valid(player)) else GameState.player_current_health
+			var elapsed: float = StageManager.run_elapsed_seconds if is_instance_valid(StageManager) else _local_elapsed_seconds
+			AchievementManager.on_boss_defeated(lvl_mult, p_hp, GameState.run_damage_taken, elapsed, GameState.difficulty)
 
 	if is_instance_valid(BgmManager):
 		BgmManager.fade_volume(-26.0, 1.2)
@@ -1135,6 +1132,10 @@ func _on_boss_died() -> void:
 		GameState.shake_camera(14.0, 0.55)
 		var lvl_mult: int = maxi(1, StageManager.current_level_id if is_instance_valid(StageManager) else 1)
 		GameState.add_currency(GameState.scale_currency(20 * stage_id * lvl_mult))
+		if is_instance_valid(AchievementManager):
+			var p_hp := int(player.health) if (player and is_instance_valid(player)) else GameState.player_current_health
+			var elapsed: float = StageManager.run_elapsed_seconds if is_instance_valid(StageManager) else _local_elapsed_seconds
+			AchievementManager.on_boss_defeated(lvl_mult, p_hp, GameState.run_damage_taken, elapsed, GameState.difficulty)
 
 	_active_boss = null
 	var active_level := _get_active_level()

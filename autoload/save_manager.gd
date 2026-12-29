@@ -450,6 +450,9 @@ func load_slot(slot_idx: int) -> bool:
 		StageManager.level_unlocked.emit(StageManager.max_unlocked_level)
 		StageManager.stage_unlocked.emit(StageManager.max_unlocked_stage)
 
+	if is_instance_valid(AchievementManager):
+		AchievementManager.sync_from_current_slot()
+
 	return true
 
 

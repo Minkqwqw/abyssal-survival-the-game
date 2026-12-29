@@ -83,7 +83,6 @@ class BubbleShieldOverlay extends Node2D:
 @export var acceleration: float = 1800.0
 @export var friction: float = 1400.0
 @export var max_health: int = 5
-@export var god_mode_speed_multiplier: float = 2.0
 @export var lobby_speed_multiplier: float = 1.0
 @export var can_move: bool = true
 @export var can_dash: bool = true
@@ -518,14 +517,9 @@ func _equip_weapon(scene: PackedScene) -> void:
 
 # ---------- Gerakan ----------
 
-func _is_god_mode() -> bool:
-	return is_instance_valid(GameState) and GameState.god_mode
-
-
 func _handle_movement(delta: float) -> void:
 	var input_dir := Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	var speed_mult := god_mode_speed_multiplier if _is_god_mode() else 1.0
-	speed_mult *= lobby_speed_multiplier
+	var speed_mult := lobby_speed_multiplier
 	if enable_combat_slow and weapon and weapon.has_method("get_move_speed_multiplier"):
 		speed_mult *= weapon.get_move_speed_multiplier()
 
@@ -665,7 +659,7 @@ func _update_animation() -> void:
 	var walk_anim := _walk_anim_name(_dir_name(facing_dir))
 
 	if walk_anim != "":
-		var walk_speed_scale := 1.35 if _is_god_mode() else 1.0
+		var walk_speed_scale := 1.0
 		if backwards:
 			walk_speed_scale *= 0.85
 		_play_anim(walk_anim, backwards, walk_speed_scale)
@@ -764,10 +758,18 @@ func _play_anim(anim_name: String, backwards: bool = false, speed_factor: float 
 # ---------- Damage ----------
 
 func take_damage(amount: int) -> void:
-	if _is_god_mode() or is_cutscene_locked():
+	if is_cutscene_locked():
 		return
 
-	if amount <= 0 or is_dashing or _post_dash_grace_timer > 0.0 or _damage_immune or health <= 0 or _is_dead:
+	if amount <= 0 or health <= 0 or _is_dead:
+		return
+
+	if is_dashing or _post_dash_grace_timer > 0.0:
+		if is_instance_valid(AchievementManager):
+			AchievementManager.on_dash_dodge()
+		return
+
+	if _damage_immune:
 		return
 
 	# Item pasif Bubble Shield: serap 1 serangan penuh lalu cooldown 40 detik
@@ -995,9 +997,8 @@ func _trigger_shockwave_fins() -> void:
 		var is_phase_tr := "_is_phase_transitioning" in enemy_node and bool(enemy_node.get("_is_phase_transitioning"))
 		if is_phase_tr:
 			continue
-		var god_mode_active := is_instance_valid(GameState) and GameState.god_mode
 		var is_imm := "_is_invulnerable" in enemy_node and bool(enemy_node.get("_is_invulnerable"))
-		if not is_imm and not god_mode_active and enemy_node.has_method("is_in_player_vision") and not bool(enemy_node.call("is_in_player_vision")):
+		if not is_imm and enemy_node.has_method("is_in_player_vision") and not bool(enemy_node.call("is_in_player_vision")):
 			is_imm = true
 		if is_imm:
 			DamageNumber.spawn_immune(enemy_node)

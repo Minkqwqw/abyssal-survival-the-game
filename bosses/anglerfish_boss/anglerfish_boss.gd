@@ -293,9 +293,8 @@ func is_in_player_vision() -> bool:
 
 
 func _sync_darkness_state(snap_alpha: bool = false) -> void:
-	var god_mode_active: bool = is_instance_valid(GameState) and GameState.god_mode
 	var in_vision: bool = is_in_player_vision()
-	_is_invulnerable = _is_phase_transitioning or (not god_mode_active and not in_vision)
+	_is_invulnerable = _is_phase_transitioning or (not in_vision)
 	if snap_alpha:
 		_body_alpha = 1.0 if (in_vision or _is_phase_transitioning) else 0.0
 		var visual := _get_visual_node()
@@ -927,8 +926,7 @@ func _clamp_to_arena() -> void:
 func take_hazard_damage(amount: int) -> void:
 	if _is_dying or health <= 0 or _is_phase_transitioning:
 		return
-	var god_mode_active := is_instance_valid(GameState) and GameState.god_mode
-	if not god_mode_active and not is_in_player_vision():
+	if not is_in_player_vision():
 		return
 	take_damage(amount)
 
@@ -939,10 +937,9 @@ func take_damage(amount: int) -> void:
 	if _is_phase_transitioning:
 		return
 
-	# Rule 1: Serangan normal pemain tidak dapat mengenai boss di luar sorotan cahaya (kecuali God Mode aktif)
-	var god_mode_active := is_instance_valid(GameState) and GameState.god_mode
+	# Rule 1: Serangan normal pemain tidak dapat mengenai boss di luar sorotan cahaya
 	var in_vision := is_in_player_vision()
-	_is_invulnerable = (not god_mode_active) and (not in_vision)
+	_is_invulnerable = not in_vision
 	if _is_invulnerable:
 		_deflect_effect()
 		return

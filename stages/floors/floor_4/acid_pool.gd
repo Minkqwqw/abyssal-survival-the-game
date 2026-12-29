@@ -191,9 +191,12 @@ func _apply_acid_damage(body: Node2D) -> void:
 		return
 
 	if body.has_method("take_damage"):
+		var hp_before: int = int(body.get("health")) if (body.is_in_group("player") and "health" in body) else -1
 		if is_instance_valid(SfxManager):
 			SfxManager.play("hazard_acid_sizzle", -11.5, 0.94, 1.08, 220)
 		body.take_damage(damage_per_tick)
+		if hp_before >= 0 and is_instance_valid(body) and int(body.get("health")) < hp_before and is_instance_valid(AchievementManager):
+			AchievementManager.on_acid_damaged()
 
 
 func _on_body_entered(body: Node2D) -> void:

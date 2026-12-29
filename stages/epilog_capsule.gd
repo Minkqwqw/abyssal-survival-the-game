@@ -500,22 +500,26 @@ func _play_developer_credits(overlay: CanvasLayer) -> void:
 
 	var entries: Array[Array] = [
 		["ABYSSAL SURVIVAL", 42, Color(0.45, 0.96, 1.0, 1.0)],
-		["CREDITS", 24, Color(0.78, 0.90, 0.98, 0.90)],
+		["CREDITS  —  TIM \"SESUAI DESKRIPSI\"", 22, Color(0.78, 0.90, 0.98, 0.90)],
 		["", 16, Color.WHITE],
-		["GAME DESIGN & STORY", 18, Color(0.45, 0.94, 0.88, 1.0)],
-		["Tim Pengembang Abyssal Survival", 24, Color(0.95, 0.98, 1.0, 1.0)],
+		["PROJECT MANAGER & GAME DESIGNER", 18, Color(0.45, 0.94, 0.88, 1.0)],
+		["Nizar Kurnia Alfaizi", 24, Color(0.95, 0.98, 1.0, 1.0)],
 		["", 10, Color.WHITE],
-		["PROGRAMMING & GAMEPLAY", 18, Color(0.45, 0.94, 0.88, 1.0)],
-		["Tim Pengembang Abyssal Survival", 24, Color(0.95, 0.98, 1.0, 1.0)],
+		["PROGRAMMER (GAMEPLAY & SYSTEMS)", 18, Color(0.45, 0.94, 0.88, 1.0)],
+		["Muhammad Amir Al-Aqwa", 24, Color(0.95, 0.98, 1.0, 1.0)],
 		["", 10, Color.WHITE],
-		["CHARACTER & ENVIRONMENT ART", 18, Color(0.45, 0.94, 0.88, 1.0)],
-		["Tim Pengembang Abyssal Survival", 24, Color(0.95, 0.98, 1.0, 1.0)],
+		["ARTIST 2D (PIXEL ART & ENVIRONMENT)", 18, Color(0.45, 0.94, 0.88, 1.0)],
+		["Muhammad Faisal Rosyid", 24, Color(0.95, 0.98, 1.0, 1.0)],
 		["", 10, Color.WHITE],
 		["AUDIO, BGM & SFX", 18, Color(0.45, 0.94, 0.88, 1.0)],
-		["Tim Pengembang Abyssal Survival", 24, Color(0.95, 0.98, 1.0, 1.0)],
+		["Muhammad Syahril Rizky Fauzan", 24, Color(0.95, 0.98, 1.0, 1.0)],
+		["SFX Assets: Freesound & Pixabay", 20, Color(0.84, 0.94, 1.0, 0.92)],
+		["", 10, Color.WHITE],
+		["GAME WRITER & QA-TESTER", 18, Color(0.45, 0.94, 0.88, 1.0)],
+		["Indri Rachma", 24, Color(0.95, 0.98, 1.0, 1.0)],
 		["", 10, Color.WHITE],
 		["ENGINE & TOOLS", 18, Color(0.45, 0.94, 0.88, 1.0)],
-		["Godot Engine 4", 24, Color(0.95, 0.98, 1.0, 1.0)],
+		["Godot Engine 4.7", 24, Color(0.95, 0.98, 1.0, 1.0)],
 		["", 24, Color.WHITE],
 		["TERIMA KASIH TELAH BERMAIN!", 30, Color(1.0, 0.88, 0.56, 1.0)],
 		["\"Menjaga kehidupan yang telah dipercayakan Octa.\"", 20, Color(0.84, 0.74, 1.0, 0.92)],
@@ -546,7 +550,8 @@ func _play_developer_credits(overlay: CanvasLayer) -> void:
 	var scroll_speed := 72.0
 	var min_lock := 0.8
 	var elapsed := 0.0
-	var end_y := -880.0
+	var total_h := maxf(1100.0, scroll_box.get_combined_minimum_size().y)
+	var end_y := -(total_h + 60.0)
 	while is_inside_tree() and is_instance_valid(credit_root) and scroll_box.position.y > end_y:
 		await get_tree().process_frame
 		if not is_inside_tree() or not is_instance_valid(credit_root):

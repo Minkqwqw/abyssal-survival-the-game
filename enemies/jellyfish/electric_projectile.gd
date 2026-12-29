@@ -116,6 +116,8 @@ func _handle_body_hit(body: Node2D) -> void:
 	# Player terkena proyektil (hargai i-frames saat Dash agar bisa menembus proyektil dengan bersih).
 	if body.is_in_group("player"):
 		if "is_dashing" in body and bool(body.get("is_dashing")):
+			if is_instance_valid(AchievementManager):
+				AchievementManager.on_dash_dodge()
 			return
 		if body.has_method("take_damage"):
 			body.take_damage(damage)
