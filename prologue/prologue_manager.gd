@@ -79,6 +79,8 @@ func _on_tutorial_completed() -> void:
 		GameState.prologue_completed = true
 		GameState.player_current_health = -1
 		GameState.reset_weapon_combat_state()
+	if is_instance_valid(AchievementManager):
+		AchievementManager.on_tutorial_completed()
 	if is_instance_valid(SaveManager):
 		SaveManager.save_game()
 

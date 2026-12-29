@@ -1,0 +1,7 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/achievements_menu/achievements_menu.gd" id="1_ach_script"]
+
+[node name="AchievementsMenu" type="CanvasLayer"]
+layer = 90
+script = ExtResource("1_ach_script")

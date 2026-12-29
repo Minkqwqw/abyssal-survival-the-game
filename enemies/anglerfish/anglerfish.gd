@@ -205,8 +205,7 @@ func is_in_player_vision() -> bool:
 
 func _update_vision_visibility() -> void:
 	var in_vision := is_in_player_vision()
-	var god_mode_active := is_instance_valid(GameState) and GameState.god_mode
-	_is_invulnerable = (not god_mode_active) and (not in_vision)
+	_is_invulnerable = not in_vision
 
 	if anim_sprite == null:
 		return
@@ -463,8 +462,7 @@ func _on_animation_finished() -> void:
 func take_hazard_damage(amount: int) -> void:
 	if _is_dead:
 		return
-	var god_mode_active := is_instance_valid(GameState) and GameState.god_mode
-	if not god_mode_active and not is_in_player_vision():
+	if not is_in_player_vision():
 		return
 	super.take_hazard_damage(amount)
 
@@ -473,10 +471,9 @@ func take_damage(amount: int) -> void:
 	if _is_dead:
 		return
 
-	# Anglerfish hanya bisa diserang ketika berada dalam sorotan cahaya player (kecuali God Mode aktif).
-	var god_mode_active := is_instance_valid(GameState) and GameState.god_mode
+	# Anglerfish hanya bisa diserang ketika berada dalam sorotan cahaya player.
 	var in_vision := is_in_player_vision()
-	_is_invulnerable = (not god_mode_active) and (not in_vision)
+	_is_invulnerable = not in_vision
 	if _is_invulnerable:
 		return
 
@@ -539,6 +536,8 @@ func die() -> void:
 		return
 
 	_is_dead = true
+	if is_instance_valid(AchievementManager):
+		AchievementManager.on_anglerfish_killed()
 
 	_is_hit = false
 	_is_lunging = false

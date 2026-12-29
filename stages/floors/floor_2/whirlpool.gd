@@ -176,6 +176,9 @@ func _physics_process(delta: float) -> void:
 		if dist > pull_radius:
 			continue
 
+		if dist < 38.0 and body.is_in_group("player") and is_instance_valid(AchievementManager):
+			AchievementManager.on_whirlpool_pulled()
+
 		if dist < 12.0:
 			# Berada tepat di tengah, kurangi sedotan agar tidak jitter
 			continue

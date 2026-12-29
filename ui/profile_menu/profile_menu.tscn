@@ -133,16 +133,21 @@ ignore_texture_size = true
 stretch_mode = 5
 
 [node name="BodySplit" type="HBoxContainer" parent="CenterRoot/PanelBg"]
-layout_mode = 0
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
 offset_left = 28.0
 offset_top = 82.0
-offset_right = 1372.0
-offset_bottom = 884.0
+offset_right = -28.0
+offset_bottom = -56.0
+grow_horizontal = 2
+grow_vertical = 2
 theme_override_constants/separation = 18
 
 [node name="LeftProfileCol" type="VBoxContainer" parent="CenterRoot/PanelBg/BodySplit"]
 clip_contents = true
-custom_minimum_size = Vector2(470, 0)
+custom_minimum_size = Vector2(490, 0)
 layout_mode = 2
 theme_override_constants/separation = 8
 
@@ -155,7 +160,7 @@ layout_mode = 2
 theme_override_constants/separation = 12
 
 [node name="PortraitFrame" type="PanelContainer" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol/ProfileCard/ProfileHBox"]
-custom_minimum_size = Vector2(86, 86)
+custom_minimum_size = Vector2(74, 74)
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_portrait")
 
@@ -175,7 +180,8 @@ layout_mode = 2
 theme_override_colors/font_color = Color(0.45, 0.98, 0.95, 1)
 theme_override_font_sizes/font_size = 20
 text = "OPUS — Recruit Diver"
-autowrap_mode = 3
+text_overrun_behavior = 3
+clip_text = true
 
 [node name="ProgressLabel" type="Label" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol/ProfileCard/ProfileHBox/DiverInfo"]
 layout_mode = 2
@@ -198,9 +204,10 @@ theme_override_font_sizes/font_size = 18
 text = "STATISTIK PENYELAM"
 
 [node name="StatsLabel" type="Label" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol/StatsCard/StatsVBox"]
+custom_minimum_size = Vector2(440, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.86, 0.96, 1, 0.96)
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 14
 text = "Max HP: 5"
 autowrap_mode = 3
 
@@ -217,30 +224,40 @@ theme_override_constants/separation = 5
 [node name="LoadoutTitle" type="Label" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol/LoadoutCard/LoadoutVBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.45, 0.98, 0.78, 1)
-theme_override_font_sizes/font_size = 17
+theme_override_font_sizes/font_size = 16
 text = "PILIH SENJATA & LOADOUT"
+text_overrun_behavior = 3
+clip_text = true
 
 [node name="PrimaryLabel" type="Label" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol/LoadoutCard/LoadoutVBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.68, 0.92, 1, 0.95)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
 text = "Senjata Primary:"
 
 [node name="PrimaryOption" type="OptionButton" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol/LoadoutCard/LoadoutVBox"]
-custom_minimum_size = Vector2(0, 36)
+custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 14
+text_overrun_behavior = 3
+clip_text = true
+fit_to_longest_item = false
 
 [node name="SecondaryLabel" type="Label" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol/LoadoutCard/LoadoutVBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.68, 0.92, 1, 0.95)
-theme_override_font_sizes/font_size = 14
+theme_override_font_sizes/font_size = 13
 text = "Senjata Secondary (Ganti pakai [Q]):"
 
 [node name="SecondaryOption" type="OptionButton" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol/LoadoutCard/LoadoutVBox"]
-custom_minimum_size = Vector2(0, 36)
+custom_minimum_size = Vector2(0, 34)
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 14
+text_overrun_behavior = 3
+clip_text = true
+fit_to_longest_item = false
 
 [node name="LoadoutLabel" type="Label" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol/LoadoutCard/LoadoutVBox"]
 visible = false
@@ -251,9 +268,9 @@ text = "Gear Aktif: Belum ada gear terpasang"
 autowrap_mode = 3
 
 [node name="SwapWeaponBtn" type="Button" parent="CenterRoot/PanelBg/BodySplit/LeftProfileCol/LoadoutCard/LoadoutVBox"]
-custom_minimum_size = Vector2(0, 38)
+custom_minimum_size = Vector2(0, 36)
 layout_mode = 2
-theme_override_font_sizes/font_size = 15
+theme_override_font_sizes/font_size = 14
 text = "Tukar Senjata Aktif [Q]"
 
 [node name="RightInventoryCol" type="VBoxContainer" parent="CenterRoot/PanelBg/BodySplit"]
@@ -287,6 +304,7 @@ theme_override_constants/separation = 6
 layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
+vertical_scroll_mode = 1
 
 [node name="InventoryList" type="VBoxContainer" parent="CenterRoot/PanelBg/BodySplit/RightInventoryCol/ScrollContainer"]
 layout_mode = 2

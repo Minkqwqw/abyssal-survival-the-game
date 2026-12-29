@@ -225,9 +225,8 @@ func _apply_damage_to_body(body: Node2D, base_dmg: int, text_style: String = "no
 	var is_phase_transitioning := "_is_phase_transitioning" in body and bool(body.get("_is_phase_transitioning"))
 	if is_phase_transitioning:
 		return
-	var god_mode_active := is_instance_valid(GameState) and GameState.god_mode
 	var is_immune := "_is_invulnerable" in body and bool(body.get("_is_invulnerable"))
-	if not is_immune and not god_mode_active and body.has_method("is_in_player_vision") and not bool(body.call("is_in_player_vision")):
+	if not is_immune and body.has_method("is_in_player_vision") and not bool(body.call("is_in_player_vision")):
 		is_immune = true
 	if is_immune:
 		DAMAGE_NUMBER.spawn_immune(body)
@@ -236,20 +235,10 @@ func _apply_damage_to_body(body: Node2D, base_dmg: int, text_style: String = "no
 		body.take_damage(base_dmg)
 		return
 
-	var hit_damage := base_dmg
-	var display_dmg := base_dmg
-	if is_instance_valid(GameState) and GameState.god_mode:
-		var enemy_hp := 0
-		if "health" in body:
-			enemy_hp = int(body.get("health"))
-		elif "current_health" in body:
-			enemy_hp = int(body.get("current_health"))
-		hit_damage = maxi(base_dmg, maxi(enemy_hp, 999999))
-		display_dmg = maxi(base_dmg, enemy_hp)
-	DAMAGE_NUMBER.spawn_damage(body, display_dmg, text_style)
+	DAMAGE_NUMBER.spawn_damage(body, base_dmg, text_style)
 	if is_instance_valid(SfxManager):
 		SfxManager.play("enemy_hit", -14.0, 0.90, 1.12, 55)
-	body.take_damage(hit_damage)
+	body.take_damage(base_dmg)
 
 
 func _trigger_splash_explosion(direct_body: Node2D) -> void:

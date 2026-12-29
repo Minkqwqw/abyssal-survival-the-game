@@ -8,7 +8,6 @@ signal loadout_changed
 signal ammo_changed
 signal floor_unlocked(new_max_floor: int)
 signal difficulty_changed(new_difficulty: int)
-signal god_mode_changed(enabled: bool)
 
 enum Difficulty { NORMAL, HARD, NIGHTMARE }
 
@@ -55,7 +54,6 @@ var currency: int = 0
 var difficulty: int = Difficulty.NORMAL
 var default_difficulty: int = Difficulty.NORMAL
 var difficulty_locked: bool = false
-var god_mode: bool = false
 var prologue_completed: bool = false
 var first_stage_run_done: bool = false
 var shelly_introduced: bool = false
@@ -417,25 +415,6 @@ func _build_crosshair_texture(size_px: int = 36) -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("toggle_god_mode"):
-		toggle_god_mode()
-		var vp := get_viewport()
-		if vp:
-			vp.set_input_as_handled()
-
-
-func set_god_mode(enabled: bool) -> void:
-	if god_mode == enabled:
-		return
-	god_mode = enabled
-	god_mode_changed.emit(god_mode)
-
-
-func toggle_god_mode() -> void:
-	set_god_mode(not god_mode)
-
-
 # ============================================================
 # ECONOMY
 # ============================================================
@@ -456,6 +435,8 @@ func add_currency(amount: int) -> void:
 	currency_changed.emit(currency)
 	if is_instance_valid(SfxManager):
 		SfxManager.play("pearl_collect", -15.0, 0.95, 1.12, 140)
+	if is_instance_valid(AchievementManager):
+		AchievementManager.on_pearls_earned(amount)
 	if is_instance_valid(SaveManager):
 		SaveManager.save_game()
 
@@ -506,6 +487,8 @@ func buy_weapon(weapon_id: String) -> bool:
 	loadout_changed.emit()
 	if is_instance_valid(SfxManager):
 		SfxManager.play("buy_weapon", -8.0, 0.98, 1.03)
+	if is_instance_valid(AchievementManager):
+		AchievementManager.on_weapon_purchased(owned_weapons.size())
 	if is_instance_valid(SaveManager):
 		SaveManager.save_game()
 	return true
@@ -526,6 +509,8 @@ func upgrade_weapon(weapon_id: String) -> bool:
 	loadout_changed.emit()
 	if is_instance_valid(SfxManager):
 		SfxManager.play("upgrade_max" if lvl + 1 >= WeaponCatalog.WEAPON_MAX_LEVEL else "upgrade_weapon", -8.0, 0.99, 1.02)
+	if is_instance_valid(AchievementManager):
+		AchievementManager.on_weapon_upgraded(lvl + 1)
 	if is_instance_valid(SaveManager):
 		SaveManager.save_game()
 	return true
@@ -613,6 +598,8 @@ func purchase_upgrade(upgrade_id: String, cost: int, max_level: int = 5) -> bool
 	upgrade_purchased.emit(upgrade_id, current_lvl + 1)
 	if is_instance_valid(SfxManager):
 		SfxManager.play("upgrade_max" if current_lvl + 1 >= max_level else "upgrade_char", -8.0, 0.99, 1.02)
+	if is_instance_valid(AchievementManager):
+		AchievementManager.on_diver_upgrade_purchased(current_lvl + 1, max_level)
 	if is_instance_valid(SaveManager):
 		SaveManager.save_game()
 	return true
@@ -648,6 +635,12 @@ func buy_gear(gear_id: String, cost: int, _max_level: int = 1) -> bool:
 	loadout_changed.emit()
 	if is_instance_valid(SfxManager):
 		SfxManager.play("buy_gear", -8.0, 0.98, 1.03)
+	if is_instance_valid(AchievementManager):
+		var owned_g := 0
+		for gv in shop_gear.values():
+			if int(gv) >= 1:
+				owned_g += 1
+		AchievementManager.on_gear_purchased(owned_g)
 	if is_instance_valid(SaveManager):
 		SaveManager.save_game()
 	return true
@@ -775,6 +768,8 @@ func get_hazard_tick_interval_multiplier() -> float:
 
 func roll_crit_damage(base_damage: int) -> Dictionary:
 	if is_gear_equipped("precision_lens") and randf() < 0.18:
+		if is_instance_valid(AchievementManager):
+			AchievementManager.on_crit_hit()
 		return {
 			"damage": maxi(base_damage + 1, roundi(float(base_damage) * 1.45)),
 			"is_crit": true,

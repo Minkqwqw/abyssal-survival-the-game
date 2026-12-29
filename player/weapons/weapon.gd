@@ -608,8 +608,12 @@ func _fire_laser_beam(charge_ratio: float = 0.0) -> void:
 		return float(a["dist"]) < float(b["dist"])
 	)
 
+	if is_instance_valid(AchievementManager):
+		AchievementManager.on_weapon_fired(_get_resolved_weapon_id())
+
 	var impact_pts: Array[Vector2] = []
 	var hits_done := 0
+	var kills_done := 0
 	for item in candidates:
 		if hits_done >= pierce_limit:
 			break
@@ -624,12 +628,20 @@ func _fire_laser_beam(charge_ratio: float = 0.0) -> void:
 			hit_dmg = int(crit_res.get("damage", base_dmg))
 			if bool(crit_res.get("is_crit", false)):
 				hit_style = "crit"
+		var was_alive := not (("_is_dying" in enemy_node and bool(enemy_node.get("_is_dying"))) or ("_is_dead" in enemy_node and bool(enemy_node.get("_is_dead"))))
 		_apply_laser_damage(enemy_node, hit_dmg, hit_style)
+		if was_alive:
+			var now_dead := (not is_instance_valid(enemy_node)) or ("_is_dying" in enemy_node and bool(enemy_node.get("_is_dying"))) or ("_is_dead" in enemy_node and bool(enemy_node.get("_is_dead"))) or ("current_health" in enemy_node and int(enemy_node.get("current_health")) <= 0)
+			if now_dead:
+				kills_done += 1
 		impact_pts.append(hit_pt)
 		hits_done += 1
 		if hits_done >= pierce_limit:
 			end_pos = hit_pt
 			break
+
+	if charge_ratio >= 0.92 and kills_done >= 3 and is_instance_valid(AchievementManager):
+		AchievementManager.on_full_charge_laser_kills(kills_done)
 
 	# Jika tembakan berakhir sangat dekat (point-blank / menempel dinding), mulai sinar dari pivot agar visual tetap menghadap depan
 	var vfx_start := visual_start
@@ -695,9 +707,8 @@ func _apply_laser_damage(body: Node2D, base_dmg: int, text_style: String = "norm
 	var is_phase_transitioning := "_is_phase_transitioning" in body and bool(body.get("_is_phase_transitioning"))
 	if is_phase_transitioning:
 		return
-	var god_mode_active := is_instance_valid(GameState) and GameState.god_mode
 	var is_immune := "_is_invulnerable" in body and bool(body.get("_is_invulnerable"))
-	if not is_immune and not god_mode_active and body.has_method("is_in_player_vision") and not bool(body.call("is_in_player_vision")):
+	if not is_immune and body.has_method("is_in_player_vision") and not bool(body.call("is_in_player_vision")):
 		is_immune = true
 	if is_immune:
 		DAMAGE_NUMBER.spawn_immune(body)
@@ -706,20 +717,10 @@ func _apply_laser_damage(body: Node2D, base_dmg: int, text_style: String = "norm
 		body.take_damage(base_dmg)
 		return
 
-	var hit_damage := base_dmg
-	var display_dmg := base_dmg
-	if is_instance_valid(GameState) and GameState.god_mode:
-		var enemy_hp := 0
-		if "health" in body:
-			enemy_hp = int(body.get("health"))
-		elif "current_health" in body:
-			enemy_hp = int(body.get("current_health"))
-		hit_damage = maxi(base_dmg, maxi(enemy_hp, 999999))
-		display_dmg = maxi(base_dmg, enemy_hp)
-	DAMAGE_NUMBER.spawn_damage(body, display_dmg, text_style)
+	DAMAGE_NUMBER.spawn_damage(body, base_dmg, text_style)
 	if is_instance_valid(SfxManager):
 		SfxManager.play("enemy_hit", -14.0, 0.92, 1.10, 55)
-	body.take_damage(hit_damage)
+	body.take_damage(base_dmg)
 
 
 func _fire_volley() -> void:
@@ -788,6 +789,9 @@ func _fire_volley() -> void:
 		scene_root.add_child(bullet)
 		bullet.global_position = spawn_pos
 		bullet.global_rotation = muzzle.global_rotation + deg_to_rad(angle_offset_deg)
+
+	if is_instance_valid(AchievementManager):
+		AchievementManager.on_weapon_fired(_get_resolved_weapon_id())
 
 	_play_recoil_and_sfx()
 
