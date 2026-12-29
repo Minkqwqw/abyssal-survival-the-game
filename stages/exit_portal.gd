@@ -327,6 +327,14 @@ func _is_final_stage_exit() -> bool:
 	)
 
 
+func _should_go_to_epilog_room() -> bool:
+	if not _is_final_stage_exit():
+		return false
+	if is_instance_valid(LobbyProgressState) and LobbyProgressState.ending_completed:
+		return false
+	return true
+
+
 func set_cutscene_door_open(open_state: bool) -> void:
 	_cutscene_door_override = open_state
 	_door_anim_open = open_state
@@ -369,7 +377,7 @@ func _update_visuals() -> void:
 				if _door_anim_open:
 					if target_stage_id < StageManager.TOTAL_STAGES:
 						status_label.text = "TERBUKA"
-					elif _is_final_stage_exit():
+					elif _should_go_to_epilog_room():
 						status_label.text = "RUANG EPILOG"
 					else:
 						status_label.text = "KE LOBBY"
@@ -402,7 +410,7 @@ func _update_prompt() -> void:
 	if is_portal_active():
 		if target_stage_id < StageManager.TOTAL_STAGES:
 			prompt_label.text = "[E] Lanjut ke Stage Berikutnya"
-		elif _is_final_stage_exit():
+		elif _should_go_to_epilog_room():
 			prompt_label.text = "[E] Masuk ke Ruang Epilog"
 		else:
 			prompt_label.text = "[E] Kembali ke Lobby"
@@ -459,7 +467,7 @@ func _try_activate_portal() -> void:
 		SfxManager.play("portal_enter", -8.0, 0.98, 1.03)
 	if portal_mode == PortalMode.STAGE_EXIT:
 		var stage_root := get_tree().current_scene
-		if target_stage_id >= StageManager.TOTAL_STAGES and stage_root and stage_root.has_method("show_level_win_popup"):
+		if target_stage_id >= StageManager.TOTAL_STAGES and not _should_go_to_epilog_room() and stage_root and stage_root.has_method("show_level_win_popup"):
 			stage_root.show_level_win_popup()
 		else:
 			StageManager.complete_stage(target_stage_id)

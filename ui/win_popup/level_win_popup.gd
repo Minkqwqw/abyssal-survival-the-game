@@ -16,8 +16,6 @@ const HP_SEG_EMPTY_TEX: Texture2D = preload("res://ui/hud/assets/hp_segment_empt
 @onready var details_label: Label = $Root/CenterContainer/CenterRoot/PanelBg/StatsBox/StatsVBox/DetailsLabel
 @onready var unlock_banner: Control = $Root/CenterContainer/CenterRoot/PanelBg/UnlockBannerPill
 @onready var unlock_label: Label = $Root/CenterContainer/CenterRoot/PanelBg/UnlockBannerPill/UnlockLabel
-@onready var next_btn: TextureButton = $Root/CenterContainer/CenterRoot/PanelBg/ButtonsRow/NextButton
-@onready var next_btn_label: Label = $Root/CenterContainer/CenterRoot/PanelBg/ButtonsRow/NextButton/BtnLabel
 @onready var lobby_btn: TextureButton = $Root/CenterContainer/CenterRoot/PanelBg/ButtonsRow/LobbyButton
 
 var _level_id: int = 1
@@ -28,7 +26,7 @@ var _bosses_killed: int = 1
 var _damage_taken: int = 0
 var _cur_hp: int = 5
 var _max_hp: int = 5
-var _newly_unlocked_level: int = 0
+var _needs_finn_delivery: bool = false
 var _transitioning: bool = false
 
 
@@ -41,7 +39,7 @@ func setup(data: Dictionary) -> void:
 	_damage_taken = maxi(0, int(data.get("damage_taken", 0)))
 	_cur_hp = maxi(0, int(data.get("current_hp", 5)))
 	_max_hp = maxi(1, int(data.get("max_hp", 5)))
-	_newly_unlocked_level = int(data.get("newly_unlocked_level", 0))
+	_needs_finn_delivery = bool(data.get("needs_finn_delivery", false))
 	if is_node_ready():
 		_refresh_ui()
 
@@ -55,11 +53,6 @@ func _ready() -> void:
 	if dim_overlay:
 		dim_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
-	if next_btn:
-		next_btn.pressed.connect(_on_next_pressed)
-		next_btn.mouse_entered.connect(func(): next_btn.modulate = Color(0.80, 0.94, 0.98, 1.0))
-		next_btn.mouse_exited.connect(func(): next_btn.modulate = Color.WHITE)
-		next_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	if lobby_btn:
 		lobby_btn.pressed.connect(_on_lobby_pressed)
 		lobby_btn.mouse_entered.connect(func(): lobby_btn.modulate = Color(0.80, 0.94, 0.98, 1.0))
@@ -119,22 +112,17 @@ func _refresh_ui() -> void:
 		) % [_pearls_earned, total_pearls, weapon_name, gear_str]
 
 	if unlock_banner and unlock_label:
+		unlock_banner.visible = true
+		var next_floor_unlocked := is_instance_valid(LobbyProgressState) and LobbyProgressState.current_unlocked_floor >= (_level_id + 1)
+		var pending_finn := _needs_finn_delivery or (is_instance_valid(LobbyProgressState) and LobbyProgressState.has_pending_lore_for_finn())
 		if _level_id >= total_levels:
-			unlock_banner.visible = true
 			unlock_label.text = "★ SELURUH 5 SEKTOR ABISAL BERHASIL DITAKLUKKAN! ★"
-		elif _newly_unlocked_level > 0:
-			unlock_banner.visible = true
-			var next_title := StageManager.get_level_title(_newly_unlocked_level) if is_instance_valid(StageManager) else ("Level %d" % _newly_unlocked_level)
-			unlock_label.text = "★ SEKTOR BARU TERBUKA: %s ★" % next_title.to_upper()
+		elif pending_finn and not next_floor_unlocked:
+			unlock_label.text = "★ KEMBALI KE LOBBY & TEMUI FINN (!) UNTUK MEMBUKA LEVEL %d ★" % (_level_id + 1)
+		elif not next_floor_unlocked:
+			unlock_label.text = "Temui Finn di Lobby untuk menyerahkan clue Boss & membuka Level %d." % (_level_id + 1)
 		else:
-			unlock_banner.visible = true
-			unlock_label.text = "Level %d Selesai! Kembali ke Lobby untuk Upgrade atau Lanjut Menyelam." % _level_id
-
-	if next_btn_label:
-		if _level_id >= total_levels:
-			next_btn_label.text = "LIHAT ENDING"
-		else:
-			next_btn_label.text = "LANJUT LEVEL %d" % (_level_id + 1)
+			unlock_label.text = "Level %d Selesai! Kembali ke Lobby untuk Upgrade atau Menyelam Lagi." % _level_id
 
 
 func _rebuild_hp_segments() -> void:
@@ -173,24 +161,6 @@ func _play_intro_animation() -> void:
 	if center_root:
 		tween.tween_property(center_root, "modulate:a", 1.0, 0.38).set_delay(0.08)
 		tween.tween_property(center_root, "scale", Vector2.ONE, 0.38).set_delay(0.08).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-
-
-func _on_next_pressed() -> void:
-	if _transitioning:
-		return
-	_transitioning = true
-	get_tree().paused = false
-	var total_levels := StageManager.TOTAL_LEVELS if is_instance_valid(StageManager) else 5
-	if _level_id >= total_levels:
-		if is_instance_valid(StageManager):
-			StageManager.open_victory_screen()
-		else:
-			get_tree().change_scene_to_file("res://hub/hub.tscn")
-	else:
-		if is_instance_valid(StageManager):
-			StageManager.start_level(_level_id + 1)
-		else:
-			get_tree().change_scene_to_file("res://hub/hub.tscn")
 
 
 func _on_lobby_pressed() -> void:

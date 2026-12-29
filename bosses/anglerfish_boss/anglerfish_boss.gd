@@ -135,7 +135,7 @@ var _phase_2_triggered: bool = false
 
 # Combat states
 var _is_dying: bool = false
-var _is_invulnerable: bool = false
+var _is_invulnerable: bool = true
 var _is_phase_transitioning: bool = false
 var _is_attacking: bool = false
 var _is_lunging: bool = false
@@ -211,6 +211,7 @@ func _ready() -> void:
 	_init_boss_hud()
 	_update_facing(-1.0)
 	_play_anim("idle")
+	_sync_darkness_state(true)
 
 
 func _configure_animations() -> void:
@@ -281,10 +282,25 @@ func _get_visual_node() -> CanvasItem:
 
 
 func is_in_player_vision() -> bool:
+	if FloorDarkness.active_instance == null or not is_instance_valid(FloorDarkness.active_instance):
+		return true
 	if player == null or not is_instance_valid(player):
-		return false
-	var radius: float = FloorDarkness.get_player_vision_radius()
+		player = get_tree().get_first_node_in_group("player")
+		if player == null or not is_instance_valid(player):
+			return false
+	var radius: float = FloorDarkness.get_player_light_reveal_radius()
 	return global_position.distance_to(player.global_position) <= radius
+
+
+func _sync_darkness_state(snap_alpha: bool = false) -> void:
+	var god_mode_active: bool = is_instance_valid(GameState) and GameState.god_mode
+	var in_vision: bool = is_in_player_vision()
+	_is_invulnerable = _is_phase_transitioning or (not god_mode_active and not in_vision)
+	if snap_alpha:
+		_body_alpha = 1.0 if (in_vision or _is_phase_transitioning) else 0.0
+		var visual := _get_visual_node()
+		if visual:
+			visual.modulate.a = _body_alpha
 
 
 # ---------- Damage System ke Player ----------
@@ -331,9 +347,8 @@ func _physics_process(delta: float) -> void:
 		velocity = Vector2.ZERO
 		return
 
-	# Sinkronkan status kebal agar bullet.gd menampilkan IMMUNE (bukan angka damage palsu)
-	var _god_mode: bool = is_instance_valid(GameState) and GameState.god_mode
-	_is_invulnerable = _is_phase_transitioning or (not _god_mode and not is_in_player_vision())
+	# Sinkronkan status kebal agar bullet/laser/shockwave tidak bisa melukai boss di tempat gelap
+	_sync_darkness_state(false)
 
 	_time += delta
 	if _player_damage_lock > 0.0:
@@ -357,10 +372,11 @@ func _physics_process(delta: float) -> void:
 		if player == null or not is_instance_valid(player):
 			return
 
-	# 1. Update visibilitas tubuh (halus)
+	# 1. Update visibilitas tubuh (halus dan responsif terhadap batas cahaya player)
 	var in_vision := is_in_player_vision()
 	var target_alpha := 1.0 if (in_vision or _is_phase_transitioning) else 0.0
-	_body_alpha = move_toward(_body_alpha, target_alpha, delta * 3.0)
+	var fade_rate := 7.5 if target_alpha > _body_alpha else 5.0
+	_body_alpha = move_toward(_body_alpha, target_alpha, delta * fade_rate)
 	var visual := _get_visual_node()
 	if visual:
 		visual.modulate.a = _body_alpha
@@ -538,7 +554,7 @@ func _enter_phase_two() -> void:
 		lure_light.color = Color(0.78, 0.45, 1.0)
 
 	_is_phase_transitioning = false
-	_is_invulnerable = false
+	_sync_darkness_state(true)
 	# Jeda singkat sebelum teleportasi pertama di Phase 2
 	_teleport_cd = 1.0
 
@@ -621,6 +637,7 @@ func _execute_abyssal_teleport() -> void:
 	global_position = target_pos
 	_clamp_to_arena()
 	velocity = Vector2.ZERO
+	_sync_darkness_state(true)
 
 	var scene_root := get_tree().current_scene
 	if scene_root:
@@ -907,15 +924,26 @@ func _clamp_to_arena() -> void:
 # DAMAGE & DEATH
 # ============================================================
 
+func take_hazard_damage(amount: int) -> void:
+	if _is_dying or health <= 0 or _is_phase_transitioning:
+		return
+	var god_mode_active := is_instance_valid(GameState) and GameState.god_mode
+	if not god_mode_active and not is_in_player_vision():
+		return
+	take_damage(amount)
+
+
 func take_damage(amount: int) -> void:
 	if _is_dying or health <= 0:
 		return
-	if _is_invulnerable or _is_phase_transitioning:
+	if _is_phase_transitioning:
 		return
 
-	# Rule 1: Serangan normal pemain tidak dapat mengenai boss di luar jarak pandang (kecuali God Mode aktif)
+	# Rule 1: Serangan normal pemain tidak dapat mengenai boss di luar sorotan cahaya (kecuali God Mode aktif)
 	var god_mode_active := is_instance_valid(GameState) and GameState.god_mode
-	if not god_mode_active and not is_in_player_vision():
+	var in_vision := is_in_player_vision()
+	_is_invulnerable = (not god_mode_active) and (not in_vision)
+	if _is_invulnerable:
 		_deflect_effect()
 		return
 

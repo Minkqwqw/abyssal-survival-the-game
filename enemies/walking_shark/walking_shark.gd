@@ -97,7 +97,6 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		_play_anim(&"idle")
 		_update_procedural_anim(delta)
-		queue_redraw()
 		return
 
 	_attack_cd_timer = maxf(_attack_cd_timer - delta, 0.0)
@@ -121,7 +120,6 @@ func _physics_process(delta: float) -> void:
 		_check_dash_hit()
 
 	_update_procedural_anim(delta)
-	queue_redraw()
 
 
 func _process_chase(_delta: float) -> void:

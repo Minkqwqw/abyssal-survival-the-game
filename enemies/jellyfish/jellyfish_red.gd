@@ -48,6 +48,7 @@ var _base_sprite_pos: Vector2 = Vector2.ZERO
 var _base_sprite_scale: Vector2 = Vector2(0.76, 0.76)
 var _shock_vfx: float = 0.0
 var _windup_glow: float = 0.0
+var _was_vfx_active: bool = false
 
 # Mencegah satu target terkena damage berkali-kali.
 var _damaged_targets: Dictionary = {}
@@ -119,7 +120,7 @@ func _physics_process(delta: float) -> void:
 		if not _hit_lock and not _is_attacking:
 			_play(ANIM_WALK)
 		_update_procedural_anim(delta)
-		queue_redraw()
+		_sync_vfx_redraw()
 		return
 
 	_attack_cooldown_timer = maxf(_attack_cooldown_timer - delta, 0.0)
@@ -129,18 +130,25 @@ func _physics_process(delta: float) -> void:
 
 	if _hit_lock or _is_attacking:
 		_update_procedural_anim(delta)
-		queue_redraw()
+		_sync_vfx_redraw()
 		return
 
 	if _can_attack():
 		_start_attack()
 		_update_procedural_anim(delta)
-		queue_redraw()
+		_sync_vfx_redraw()
 		return
 
 	_update_animation()
 	_update_procedural_anim(delta)
-	queue_redraw()
+	_sync_vfx_redraw()
+
+
+func _sync_vfx_redraw() -> void:
+	var active := _windup_glow > 0.02 or _shock_vfx > 0.02
+	if active or _was_vfx_active:
+		_was_vfx_active = active
+		queue_redraw()
 
 
 # ============================================================
@@ -518,21 +526,21 @@ func _draw() -> void:
 		var wp := 0.5 + 0.5 * sin(_anim_time * 32.0)
 		var tele_r := lerpf(60.0, 165.0, _windup_glow)
 		draw_circle(Vector2.ZERO, tele_r, Color(1.0, 0.25, 0.45, (0.08 + wp * 0.06) * _windup_glow))
-		draw_arc(Vector2.ZERO, 165.0, 0.0, TAU, 32, Color(1.0, 0.48, 0.72, (0.45 + wp * 0.35) * _windup_glow), 3.0, true)
+		draw_arc(Vector2.ZERO, 165.0, 0.0, TAU, 24, Color(1.0, 0.48, 0.72, (0.45 + wp * 0.35) * _windup_glow), 3.0, false)
 
 	# Gelombang sengatan listrik merah-ungu 360° sesuai radius AttackArea (165px lokal)
 	if _shock_vfx > 0.02:
 		var pulse := 0.5 + 0.5 * sin(_anim_time * 26.0)
 		var ring_r := lerpf(95.0, 165.0, _shock_vfx)
 		draw_circle(Vector2.ZERO, ring_r, Color(1.0, 0.22, 0.45, 0.16 * _shock_vfx))
-		draw_arc(Vector2.ZERO, ring_r, 0.0, TAU, 32, Color(1.0, 0.45, 0.72, (0.65 + pulse * 0.3) * _shock_vfx), 6.0, true)
-		draw_arc(Vector2.ZERO, ring_r * 0.78, 0.0, TAU, 24, Color(1.0, 0.88, 0.96, 0.75 * _shock_vfx), 3.0, true)
+		draw_arc(Vector2.ZERO, ring_r, 0.0, TAU, 24, Color(1.0, 0.45, 0.72, (0.65 + pulse * 0.3) * _shock_vfx), 6.0, false)
+		draw_arc(Vector2.ZERO, ring_r * 0.78, 0.0, TAU, 20, Color(1.0, 0.88, 0.96, 0.75 * _shock_vfx), 3.0, false)
 		for i in range(8):
 			var a := (TAU * float(i) / 8.0) + _anim_time * 4.5
 			var p0 := Vector2(cos(a), sin(a)) * (ring_r * 0.55)
 			var pm := Vector2(cos(a + 0.16), sin(a + 0.16)) * (ring_r * 0.80)
 			var p1 := Vector2(cos(a - 0.08), sin(a - 0.08)) * ring_r
-			draw_polyline(PackedVector2Array([p0, pm, p1]), Color(1.0, 0.82, 0.95, 0.88 * _shock_vfx), 3.5, true)
+			draw_polyline(PackedVector2Array([p0, pm, p1]), Color(1.0, 0.82, 0.95, 0.88 * _shock_vfx), 3.5, false)
 
 
 func _disable_collisions() -> void:

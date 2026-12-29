@@ -44,6 +44,8 @@ const FLOOR_HP_SCALE_PER_FLOOR: float = 0.35
 
 # Supply pemulihan HP setiap menyelesaikan Stage 1 & 2 (peluru TIDAK di-reset / ditambah gratis)
 const STAGE_CLEAR_HEAL_HP: int = 2
+# Scaling drop Pearls kroco per lantai (Lantai 1 = 1.0x, Lantai 2 = 1.35x, ..., Lantai 5 = 2.40x)
+const FLOOR_PEARL_SCALE_PER_FLOOR: float = 0.35
 
 # Menyimpan HP player antar-stage
 var player_current_health: int = -1
@@ -901,10 +903,21 @@ func scale_enemy_count(base: int) -> int:
 	return maxi(1, base)
 
 
+func get_floor_pearl_multiplier(floor_num: int = -1) -> float:
+	var active_floor := floor_num if floor_num >= 1 else get_active_floor()
+	return 1.0 + float(maxi(1, active_floor) - 1) * FLOOR_PEARL_SCALE_PER_FLOOR
+
+
 func scale_currency(base: int) -> int:
 	if base <= 0:
 		return 0
 	return maxi(1, roundi(base * get_pearl_bonus_multiplier()))
+
+
+func scale_enemy_currency(base: int) -> int:
+	if base <= 0:
+		return 0
+	return maxi(1, roundi(float(base) * get_floor_pearl_multiplier() * get_pearl_bonus_multiplier()))
 
 
 func unlock_floor(floor_num: int) -> void:

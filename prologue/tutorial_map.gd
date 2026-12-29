@@ -164,10 +164,10 @@ func _build_corridor_environment() -> void:
 	bot_wall_atlas.atlas = LAB_FLOOR_TEX
 	bot_wall_atlas.region = Rect2(520.0, 1170.0, 1712.0, 356.0)
 
-	var seg_scale := Vector2(0.66, 0.64)
-	var seg_w := 1712.0 * seg_scale.x  # ~1129.9 px per segmen
+	var seg_scale := Vector2(0.74, 0.76)
+	var seg_w := 1712.0 * seg_scale.x  # ~1266.9 px per segmen
 	for i in range(4):
-		var sx := -1690.0 + float(i) * seg_w + seg_w * 0.5
+		var sx := -1800.0 + float(i) * seg_w + seg_w * 0.5
 		var flip_x := (i % 2 == 1)
 
 		var floor_spr := Sprite2D.new()
@@ -181,7 +181,7 @@ func _build_corridor_environment() -> void:
 
 		var top_spr := Sprite2D.new()
 		top_spr.texture = top_wall_atlas
-		top_spr.position = Vector2(sx, -(810.0 * seg_scale.y * 0.5) - (350.0 * seg_scale.y * 0.5) + 8.0)
+		top_spr.position = Vector2(sx, -(810.0 * seg_scale.y * 0.5) - (350.0 * seg_scale.y * 0.5) + 10.0)
 		top_spr.scale = seg_scale
 		top_spr.flip_h = flip_x
 		top_spr.modulate = Color(0.84, 0.90, 0.95, 1.0)
@@ -190,21 +190,21 @@ func _build_corridor_environment() -> void:
 
 		var bot_spr := Sprite2D.new()
 		bot_spr.texture = bot_wall_atlas
-		bot_spr.position = Vector2(sx, (810.0 * seg_scale.y * 0.5) + (356.0 * seg_scale.y * 0.5) - 8.0)
+		bot_spr.position = Vector2(sx, (810.0 * seg_scale.y * 0.5) + (356.0 * seg_scale.y * 0.5) - 10.0)
 		bot_spr.scale = seg_scale
 		bot_spr.flip_h = flip_x
 		bot_spr.modulate = Color(0.82, 0.88, 0.94, 1.0)
 		bot_spr.z_index = -4
 		add_child(bot_spr)
 
-	# Dinding penutup ujung kiri & kanan koridor agar terasa lorong tertutup rapi
-	for end_x in [CORRIDOR_LEFT - 180.0, CORRIDOR_RIGHT + 180.0]:
-		var cap := ColorRect.new()
-		cap.position = Vector2(end_x - 180.0, -640.0)
-		cap.size = Vector2(360.0, 1280.0)
-		cap.color = Color(0.015, 0.032, 0.058, 0.96)
-		cap.z_index = -1
-		add_child(cap)
+	# Penutup struktur baja di ujung kiri & kanan lorong (di luar batas kamera agar tidak terlihat area kosong)
+	for end_x in [CORRIDOR_LEFT - 120.0, CORRIDOR_RIGHT + 120.0]:
+		var bulkhead := ColorRect.new()
+		bulkhead.position = Vector2(end_x - 120.0, -640.0)
+		bulkhead.size = Vector2(240.0, 1280.0)
+		bulkhead.color = Color(0.05, 0.09, 0.14, 0.96)
+		bulkhead.z_index = -1
+		add_child(bulkhead)
 
 	# Dekorasi puing reruntuhan lab di sepanjang tepi atas & bawah (reuse lab_rubble_1..3.png)
 	var decor_list: Array[Array] = [
@@ -349,8 +349,8 @@ func _spawn_player() -> void:
 
 	var cam := _player.get_node_or_null("Camera2D") as Camera2D
 	if cam:
-		cam.limit_left = int(CORRIDOR_LEFT) - 120
-		cam.limit_right = int(CORRIDOR_RIGHT) + 120
+		cam.limit_left = int(CORRIDOR_LEFT)
+		cam.limit_right = int(CORRIDOR_RIGHT)
 		cam.limit_top = -540
 		cam.limit_bottom = 540
 		cam.limit_smoothed = true
@@ -487,6 +487,9 @@ func _setup_hud_and_overlays() -> void:
 		_hud.set_pearls(GameState.currency if is_instance_valid(GameState) else 0)
 	if _player and _hud.has_method("set_health"):
 		_hud.set_health(_player.health, _player.max_health)
+	var menu_btn := _hud.get_node_or_null("MenuButton") as TextureButton
+	if menu_btn and not menu_btn.pressed.is_connected(_on_menu_button_pressed):
+		menu_btn.pressed.connect(_on_menu_button_pressed)
 
 	_qte = QTE_SCENE.instantiate()
 	add_child(_qte)
@@ -886,13 +889,26 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 
 	if event.is_action_pressed("ui_cancel"):
-		if _active_pause_menu and is_instance_valid(_active_pause_menu):
-			return
-		if _phase != Phase.STEP_6_ESCAPE_QTE and _phase != Phase.STEP_9A_RESCUE_QTE and _phase != Phase.STEP_9B_DIALOGUE_FINN:
-			_active_pause_menu = PAUSE_MENU_SCENE.instantiate()
-			_active_pause_menu.set("in_tutorial", true)
-			add_child(_active_pause_menu)
+		if _open_pause_menu():
 			get_viewport().set_input_as_handled()
+
+
+func _on_menu_button_pressed() -> void:
+	var menu_btn := _hud.get_node_or_null("MenuButton") as Control if _hud else null
+	if menu_btn:
+		menu_btn.release_focus()
+	_open_pause_menu()
+
+
+func _open_pause_menu() -> bool:
+	if _active_pause_menu and is_instance_valid(_active_pause_menu):
+		return false
+	if _phase == Phase.STEP_6_ESCAPE_QTE or _phase == Phase.STEP_9A_RESCUE_QTE or _phase == Phase.STEP_9B_DIALOGUE_FINN:
+		return false
+	_active_pause_menu = PAUSE_MENU_SCENE.instantiate()
+	_active_pause_menu.set("in_tutorial", true)
+	add_child(_active_pause_menu)
+	return true
 
 
 func _on_player_health_changed(new_hp: int) -> void:

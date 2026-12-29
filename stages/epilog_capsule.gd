@@ -1,9 +1,11 @@
 class_name EpilogCapsule
 extends Area2D
 
+signal capsule_evacuation_ready
 signal epilog_completed
 
 const DIALOGUE_BOX_SCENE: PackedScene = preload("res://prologue/dialogue_box.tscn")
+const COMIC_VIEWER_SCRIPT := preload("res://ui/comic_cutscene/comic_cutscene_viewer.gd")
 const ELENA_AWAKE_PATH: String = "res://assets/sprites/npcs/elena_npc.png"
 const ELENA_WEAK_PATH: String = "res://assets/sprites/npcs/elena_weak_sprite.png"
 const ELENA_WEAK_IDLE_SHEET_PATH: String = "res://assets/sprites/npcs/elena_weak_idle_spritesheet.png"
@@ -11,305 +13,17 @@ const OPUS_NPC_PATH: String = "res://assets/sprites/npcs/opus_npc.png"
 const OCTA_TAG_PATH: String = "res://assets/sprites/npcs/octa_tag_011b.png"
 
 @export var optional_video_path: String = "res://assets/cutscene/epilog_capsule.ogv"
+@export var defer_cutscene_to_exit_door: bool = true
 
 @onready var prompt_label: Label = get_node_or_null("PromptLabel")
 
 var _player_inside: bool = false
 var _activated: bool = false
+var _cutscene_started: bool = false
 var _pulse_time: float = 0.0
 var _beacon_light: PointLight2D = null
 var _locked_player: Node = null
 var _world_elena_tex: Texture2D = null
-
-
-class EpilogCutsceneCanvas extends Control:
-	var beat_index: int = 0
-	var beat_elapsed: float = 0.0
-	var eye_open: float = 0.0
-	var _bubbles: Array[Dictionary] = []
-	var _elena_weak_tex: Texture2D = null
-	var _elena_awake_tex: Texture2D = null
-
-	func _ready() -> void:
-		set_anchors_preset(Control.PRESET_FULL_RECT)
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		if ResourceLoader.exists(ELENA_WEAK_PATH):
-			_elena_weak_tex = load(ELENA_WEAK_PATH) as Texture2D
-		if ResourceLoader.exists(ELENA_AWAKE_PATH):
-			_elena_awake_tex = load(ELENA_AWAKE_PATH) as Texture2D
-		for i in range(28):
-			_bubbles.append({
-				"x": randf_range(-92.0, 92.0),
-				"y": randf_range(-190.0, 190.0),
-				"vy": randf_range(-58.0, -24.0),
-				"r": randf_range(2.5, 6.5),
-				"phase": randf_range(0.0, TAU),
-			})
-
-	func _process(delta: float) -> void:
-		beat_elapsed += delta
-		for b in _bubbles:
-			var by: float = float(b["y"]) + float(b["vy"]) * delta * (1.45 if beat_index >= 1 else 0.35)
-			if by < -190.0:
-				by = 190.0
-				b["x"] = randf_range(-92.0, 92.0)
-			b["y"] = by
-		if beat_index == 2:
-			eye_open = clampf((beat_elapsed - 0.55) / 1.9, 0.0, 1.0)
-		else:
-			eye_open = 0.0
-		queue_redraw()
-
-	func _draw() -> void:
-		var vp := get_viewport_rect().size
-		var cx := vp.x * 0.5
-		var cy := vp.y * 0.44
-		var center := Vector2(cx, cy)
-
-		# Deep dark chamber backdrop
-		draw_rect(Rect2(Vector2.ZERO, vp), Color(0.015, 0.025, 0.045, 1.0), true)
-
-		var glow_strength := 0.18 if beat_index == 0 else (0.65 if beat_index == 1 else 0.92)
-		var fluid_col := Color(0.10, 0.52, 0.62, glow_strength * 0.52)
-		if beat_index >= 2:
-			fluid_col = Color(0.18, 0.76, 0.72, 0.58)
-
-		# Radial chamber illumination behind capsule
-		draw_circle(center, 310.0, Color(0.16, 0.72, 0.82, 0.08 * glow_strength))
-		draw_circle(center, 210.0, Color(0.24, 0.88, 0.84, 0.13 * glow_strength))
-
-		# Capsule metal pedestal & top cap
-		var cap_w := 230.0
-		var cap_h := 410.0
-		var glass_rect := Rect2(cx - cap_w * 0.5, cy - cap_h * 0.5, cap_w, cap_h)
-		draw_rect(Rect2(cx - cap_w * 0.58, cy - cap_h * 0.5 - 38.0, cap_w * 1.16, 42.0), Color(0.09, 0.14, 0.20, 1.0), true)
-		draw_rect(Rect2(cx - cap_w * 0.62, cy + cap_h * 0.5 - 4.0, cap_w * 1.24, 52.0), Color(0.09, 0.14, 0.20, 1.0), true)
-		draw_rect(glass_rect, Color(0.03, 0.08, 0.13, 0.96), true)
-		draw_rect(glass_rect, fluid_col, true)
-
-		# Side conduit pipes & formula flow
-		var pipe_x := cx - cap_w * 0.5 - 88.0
-		var port_y := cy + 75.0
-		draw_rect(Rect2(pipe_x - 24.0, port_y - 36.0, 48.0, 88.0), Color(0.08, 0.13, 0.19, 1.0), true)
-		draw_rect(Rect2(pipe_x - 24.0, port_y - 36.0, 48.0, 88.0), Color(0.28, 0.84, 0.92, 0.65), false, 2.5)
-		var vial_progress := clampf(beat_elapsed / 1.4, 0.0, 1.0) if beat_index == 0 else 1.0
-		var vial_y := lerpf(port_y - 76.0, port_y - 16.0, vial_progress)
-		draw_rect(Rect2(pipe_x - 10.0, vial_y, 20.0, 42.0), Color(0.32, 0.98, 0.86, 0.92), true)
-		draw_line(Vector2(pipe_x + 24.0, port_y), Vector2(cx - cap_w * 0.5, port_y), Color(0.16, 0.34, 0.42, 1.0), 10.0)
-		if beat_index >= 1:
-			var flow_pulse := 0.65 + 0.35 * sin(beat_elapsed * 6.0)
-			draw_line(Vector2(pipe_x + 24.0, port_y), Vector2(cx - cap_w * 0.5, port_y), Color(0.35, 1.0, 0.85, flow_pulse), 5.0)
-
-		# Elena (anak Dr. Nereus) di dalam kapsul medis
-		var sil_y := cy + 16.0 + sin(beat_elapsed * 1.4) * 6.0
-		if _elena_awake_tex or _elena_weak_tex:
-			var base_tex: Texture2D = _elena_weak_tex if _elena_weak_tex else _elena_awake_tex
-			var awake_tex: Texture2D = _elena_awake_tex if _elena_awake_tex else _elena_weak_tex
-			var target_h := 228.0
-			if beat_index < 2 or eye_open < 1.0:
-				var bw := target_h * (float(base_tex.get_width()) / maxf(1.0, float(base_tex.get_height())))
-				var b_rect := Rect2(cx - bw * 0.5, sil_y - target_h * 0.52, bw, target_h)
-				var weak_alpha := 1.0 - eye_open if beat_index >= 2 else 1.0
-				var weak_tint := Color(0.72, 0.88, 0.96, 0.90 * weak_alpha)
-				draw_texture_rect(base_tex, b_rect, false, weak_tint)
-			if beat_index >= 2 and eye_open > 0.01:
-				var aw := target_h * (float(awake_tex.get_width()) / maxf(1.0, float(awake_tex.get_height())))
-				var a_rect := Rect2(cx - aw * 0.5, sil_y - target_h * 0.52, aw, target_h)
-				draw_circle(Vector2(cx, sil_y - 12.0), 108.0, Color(0.50, 0.98, 0.96, 0.14 * eye_open))
-				var awake_tint := Color(0.92, 0.98, 1.0, clampf(eye_open * 1.15, 0.0, 1.0))
-				draw_texture_rect(awake_tex, a_rect, false, awake_tint)
-		else:
-			var sil_col := Color(0.04, 0.07, 0.12, 0.92)
-			draw_circle(Vector2(cx, sil_y - 54.0), 34.0, sil_col)
-			var body_pts := PackedVector2Array([
-				Vector2(cx - 28.0, sil_y - 22.0),
-				Vector2(cx + 28.0, sil_y - 22.0),
-				Vector2(cx + 38.0, sil_y + 72.0),
-				Vector2(cx - 38.0, sil_y + 72.0),
-			])
-			draw_colored_polygon(body_pts, sil_col)
-			if eye_open > 0.02:
-				var eye_h := lerpf(1.2, 7.5, eye_open)
-				var eye_w := 10.5
-				var eye_col := Color(0.68, 0.98, 1.0, clampf(eye_open * 1.15, 0.0, 1.0))
-				for ex in [cx - 13.0, cx + 13.0]:
-					draw_circle(Vector2(ex, sil_y - 54.0), eye_w * 1.4, Color(0.45, 0.96, 1.0, 0.22 * eye_open))
-					draw_set_transform(Vector2(ex, sil_y - 54.0), 0.0, Vector2(1.0, eye_h / eye_w))
-					draw_circle(Vector2.ZERO, eye_w, eye_col)
-					draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-		# Rising bubbles inside fluid
-		for b in _bubbles:
-			var bp := Vector2(cx + float(b["x"]), cy + float(b["y"]))
-			var br: float = float(b["r"])
-			draw_arc(bp, br, 0.0, TAU, 12, Color(0.62, 1.0, 0.96, 0.42 * glow_strength), 1.4, true)
-
-		# Capsule glass frame & highlight
-		draw_rect(glass_rect, Color(0.42, 0.94, 0.98, 0.78), false, 3.5)
-		draw_line(Vector2(cx - cap_w * 0.38, cy - cap_h * 0.44), Vector2(cx - cap_w * 0.38, cy + cap_h * 0.44), Color(0.85, 0.98, 1.0, 0.22), 5.0)
-
-		# Right-side Vital Monitor (ECG line)
-		var mon_rect := Rect2(cx + cap_w * 0.5 + 48.0, cy - 90.0, 210.0, 118.0)
-		draw_rect(mon_rect, Color(0.02, 0.06, 0.08, 0.96), true)
-		draw_rect(mon_rect, Color(0.32, 0.94, 0.76, 0.85) if beat_index >= 2 else Color(0.75, 0.34, 0.36, 0.75), false, 2.5)
-		var ecg_pts := PackedVector2Array()
-		var steps := 36
-		for i in range(steps + 1):
-			var frac := float(i) / float(steps)
-			var ex := mon_rect.position.x + 12.0 + frac * (mon_rect.size.x - 24.0)
-			var mid_y := mon_rect.position.y + mon_rect.size.y * 0.54
-			var wave := 0.0
-			if beat_index >= 2:
-				var phase := fmod(frac * 2.2 - beat_elapsed * 0.9 + 10.0, 1.0)
-				if phase > 0.42 and phase < 0.48:
-					wave = -32.0
-				elif phase >= 0.48 and phase < 0.54:
-					wave = 18.0
-				elif phase >= 0.54 and phase < 0.62:
-					wave = -10.0
-			elif beat_index == 1:
-				wave = sin(frac * 14.0 + beat_elapsed * 6.0) * 5.0
-			else:
-				wave = sin(frac * 9.0 + beat_elapsed * 2.0) * 1.5
-			ecg_pts.append(Vector2(ex, mid_y + wave))
-		draw_polyline(ecg_pts, Color(0.38, 1.0, 0.74, 0.95) if beat_index >= 2 else Color(0.95, 0.42, 0.44, 0.85), 2.6, true)
-
-
-class CoralReefEpilogCanvas extends Control:
-	var _elapsed: float = 0.0
-	var _opus_tex: Texture2D = null
-	var _elena_tex: Texture2D = null
-	var _tag_tex: Texture2D = null
-	var _fish: Array[Dictionary] = []
-	var _motes: Array[Dictionary] = []
-
-	func _ready() -> void:
-		set_anchors_preset(Control.PRESET_FULL_RECT)
-		mouse_filter = Control.MOUSE_FILTER_IGNORE
-		if ResourceLoader.exists(OPUS_NPC_PATH):
-			_opus_tex = load(OPUS_NPC_PATH) as Texture2D
-		if ResourceLoader.exists(ELENA_AWAKE_PATH):
-			_elena_tex = load(ELENA_AWAKE_PATH) as Texture2D
-		if ResourceLoader.exists(OCTA_TAG_PATH):
-			_tag_tex = load(OCTA_TAG_PATH) as Texture2D
-		for i in range(10):
-			_fish.append({
-				"x": randf_range(0.0, 1280.0),
-				"y": randf_range(70.0, 340.0),
-				"vx": randf_range(22.0, 56.0) * (1.0 if i % 2 == 0 else -1.0),
-				"size": randf_range(5.0, 10.0),
-				"col": Color(1.0, 0.78, 0.46, 0.65) if i % 3 == 0 else Color(0.58, 0.96, 1.0, 0.62),
-			})
-		for i in range(28):
-			_motes.append({
-				"x": randf_range(0.0, 1280.0),
-				"y": randf_range(0.0, 720.0),
-				"vy": randf_range(-20.0, -8.0),
-				"r": randf_range(1.6, 3.6),
-				"phase": randf_range(0.0, TAU),
-			})
-
-	func _process(delta: float) -> void:
-		_elapsed += delta
-		var vp := get_viewport_rect().size
-		for f in _fish:
-			var fx := float(f["x"]) + float(f["vx"]) * delta
-			if fx > vp.x + 30.0:
-				fx = -30.0
-			elif fx < -30.0:
-				fx = vp.x + 30.0
-			f["x"] = fx
-		for m in _motes:
-			var my := float(m["y"]) + float(m["vy"]) * delta
-			if my < -10.0:
-				my = vp.y + 10.0
-				m["x"] = randf_range(0.0, vp.x)
-			m["y"] = my
-		queue_redraw()
-
-	func _draw() -> void:
-		var vp := get_viewport_rect().size
-		var cx := vp.x * 0.5
-		var horizon_y := vp.y * 0.56
-
-		# Peaceful sunlit coral reef ocean gradient
-		draw_rect(Rect2(Vector2.ZERO, vp), Color(0.06, 0.28, 0.42, 1.0), true)
-		draw_rect(Rect2(0.0, 0.0, vp.x, vp.y * 0.45), Color(0.10, 0.44, 0.58, 0.65), true)
-
-		# Warm sunbeams filtering down through calm ocean water
-		for i in range(6):
-			var rx := vp.x * (0.12 + float(i) * 0.15) + sin(_elapsed * 0.55 + float(i)) * 22.0
-			var ray := PackedVector2Array([
-				Vector2(rx, 0.0),
-				Vector2(rx + 78.0, 0.0),
-				Vector2(rx + 185.0, vp.y * 0.85),
-				Vector2(rx + 42.0, vp.y * 0.85),
-			])
-			draw_colored_polygon(ray, Color(0.76, 0.98, 1.0, 0.075))
-
-		# Distant coral reef silhouettes
-		for i in range(9):
-			var bx := vp.x * (float(i) / 8.0)
-			var bh := 95.0 + sin(float(i) * 1.9) * 38.0
-			draw_circle(Vector2(bx, horizon_y + 42.0), bh, Color(0.05, 0.22, 0.34, 0.88))
-
-		# Sandy reef floor
-		draw_rect(Rect2(0.0, horizon_y + 24.0, vp.x, vp.y - horizon_y), Color(0.08, 0.24, 0.34, 0.96), true)
-		draw_circle(Vector2(cx - 290.0, horizon_y + 62.0), 120.0, Color(0.12, 0.36, 0.44, 0.65))
-		draw_circle(Vector2(cx + 310.0, horizon_y + 68.0), 135.0, Color(0.14, 0.38, 0.46, 0.62))
-
-		# Swimming small reef fish
-		for f in _fish:
-			var fx := float(f["x"])
-			var fy := float(f["y"]) + sin(_elapsed * 2.4 + fx * 0.02) * 5.0
-			var sz := float(f["size"])
-			var dir := 1.0 if float(f["vx"]) >= 0.0 else -1.0
-			var col: Color = f["col"]
-			draw_circle(Vector2(fx, fy), sz * 0.6, col)
-			var tail := PackedVector2Array([
-				Vector2(fx - dir * sz * 0.5, fy),
-				Vector2(fx - dir * sz * 1.3, fy - sz * 0.55),
-				Vector2(fx - dir * sz * 1.3, fy + sz * 0.55),
-			])
-			draw_colored_polygon(tail, col)
-
-		# Opus resting peacefully on the left-center of the reef
-		var bob_o := sin(_elapsed * 1.6) * 5.0
-		if _opus_tex:
-			var oh := 196.0
-			var ow := oh * (float(_opus_tex.get_width()) / maxf(1.0, float(_opus_tex.get_height())))
-			draw_circle(Vector2(cx - 125.0, horizon_y + 48.0), 68.0, Color(0.02, 0.09, 0.14, 0.35))
-			draw_texture_rect(_opus_tex, Rect2(cx - 125.0 - ow * 0.5, horizon_y - 120.0 + bob_o, ow, oh), false, Color(0.96, 0.99, 1.0, 0.98))
-
-		# Glowing Lab Tracking Tag 011-B (Octa's keepsake) floating gently near Opus
-		if _tag_tex:
-			var tag_pos := Vector2(cx - 14.0, horizon_y - 62.0 + sin(_elapsed * 2.2) * 6.0)
-			draw_circle(tag_pos, 34.0, Color(1.0, 0.86, 0.42, 0.16 + 0.08 * sin(_elapsed * 2.8)))
-			var th := 52.0
-			var tw := th * (float(_tag_tex.get_width()) / maxf(1.0, float(_tag_tex.get_height())))
-			draw_texture_rect(_tag_tex, Rect2(tag_pos.x - tw * 0.5, tag_pos.y - th * 0.5, tw, th), false, Color(1.0, 0.98, 0.90, 0.96))
-
-		# Portable Medical Capsule containing Elena safely beside Opus
-		var cap_x := cx + 140.0
-		var cap_y := horizon_y - 38.0
-		var cap_w := 124.0
-		var cap_h := 198.0
-		var glass_rect := Rect2(cap_x - cap_w * 0.5, cap_y - cap_h * 0.5, cap_w, cap_h)
-		draw_circle(Vector2(cap_x, cap_y), 115.0, Color(0.32, 0.96, 0.90, 0.14))
-		draw_rect(Rect2(cap_x - cap_w * 0.58, cap_y - cap_h * 0.5 - 18.0, cap_w * 1.16, 20.0), Color(0.12, 0.20, 0.28, 1.0), true)
-		draw_rect(Rect2(cap_x - cap_w * 0.62, cap_y + cap_h * 0.5 - 2.0, cap_w * 1.24, 24.0), Color(0.12, 0.20, 0.28, 1.0), true)
-		draw_rect(glass_rect, Color(0.08, 0.34, 0.44, 0.82), true)
-		if _elena_tex:
-			var eh := 134.0
-			var ew := eh * (float(_elena_tex.get_width()) / maxf(1.0, float(_elena_tex.get_height())))
-			var bob_e := sin(_elapsed * 1.8 + 1.0) * 4.5
-			draw_texture_rect(_elena_tex, Rect2(cap_x - ew * 0.5, cap_y - eh * 0.48 + bob_e, ew, eh), false, Color(0.95, 1.0, 1.0, 0.96))
-		draw_rect(glass_rect, Color(0.48, 0.98, 0.96, 0.88), false, 2.8)
-
-		# Gentle rising light motes
-		for m in _motes:
-			var pulse := 0.45 + 0.55 * sin(_elapsed * 2.0 + float(m["phase"]))
-			draw_circle(Vector2(float(m["x"]), float(m["y"])), float(m["r"]), Color(0.84, 0.99, 1.0, 0.34 * pulse))
 
 
 func _ready() -> void:
@@ -328,7 +42,7 @@ func _ready() -> void:
 
 	if prompt_label:
 		prompt_label.material = unshaded
-		prompt_label.text = "[E] Evakuasi & Aktifkan Kapsul"
+		prompt_label.text = "[E] Lepaskan & Bawa Kapsul Elena"
 		prompt_label.visible = false
 
 	# Perluas sedikit area interaksi [E] agar nyaman di luar kolisi fisik tabung
@@ -346,7 +60,7 @@ func _ready() -> void:
 			sf.add_animation(&"idle")
 			sf.set_animation_speed(&"idle", 5.0)
 			sf.set_animation_loop(&"idle", true)
-			var frame_count := maxi(1, int(sheet.get_width() / 256))
+			var frame_count := maxi(1, int(float(sheet.get_width()) / 256.0))
 			for i in range(frame_count):
 				var at := AtlasTexture.new()
 				at.atlas = sheet
@@ -458,10 +172,37 @@ func activate_capsule() -> void:
 	if prompt_label:
 		prompt_label.visible = false
 
-	_lock_player(true)
 	if is_instance_valid(SfxManager):
 		SfxManager.play("terminal_beep", -9.0, 0.98, 1.02)
 
+	if defer_cutscene_to_exit_door:
+		# Lepaskan kapsul medis agar dibawa Opus ke Pintu Keluar Evakuasi di utara ruangan
+		var solid := get_node_or_null("CapsuleSolidBody") as StaticBody2D
+		if solid:
+			for c in solid.get_children():
+				if c is CollisionShape2D:
+					(c as CollisionShape2D).set_deferred("disabled", true)
+		if is_instance_valid(SfxManager):
+			SfxManager.play("heal", -10.0, 0.98, 1.04)
+		var tw := create_tween().set_parallel(true)
+		tw.tween_property(self, "modulate:a", 0.0, 0.45).set_trans(Tween.TRANS_SINE)
+		if _beacon_light and is_instance_valid(_beacon_light):
+			tw.tween_property(_beacon_light, "energy", 0.0, 0.45).set_trans(Tween.TRANS_SINE)
+			tw.chain().tween_callback(func():
+				if _beacon_light and is_instance_valid(_beacon_light):
+					_beacon_light.enabled = false
+			)
+		capsule_evacuation_ready.emit()
+		return
+
+	start_epilog_sequence()
+
+
+func start_epilog_sequence() -> void:
+	if _cutscene_started:
+		return
+	_cutscene_started = true
+	_lock_player(true)
 	_run_epilog_cutscene()
 
 
@@ -504,96 +245,148 @@ func _run_epilog_cutscene() -> void:
 			await _execute_cut_to_black(overlay)
 			return
 
-	var canvas := EpilogCutsceneCanvas.new()
-	overlay.add_child(canvas)
-
-	var caption_panel := PanelContainer.new()
-	caption_panel.anchor_left = 0.5
-	caption_panel.anchor_right = 0.5
-	caption_panel.anchor_top = 1.0
-	caption_panel.anchor_bottom = 1.0
-	caption_panel.offset_left = -580.0
-	caption_panel.offset_right = 580.0
-	caption_panel.offset_top = -170.0
-	caption_panel.offset_bottom = -44.0
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.02, 0.05, 0.09, 0.90)
-	sb.border_color = Color(0.38, 0.94, 0.88, 0.82)
-	sb.set_border_width_all(2)
-	sb.set_corner_radius_all(10)
-	sb.content_margin_left = 26
-	sb.content_margin_right = 26
-	sb.content_margin_top = 18
-	sb.content_margin_bottom = 18
-	caption_panel.add_theme_stylebox_override("panel", sb)
-	overlay.add_child(caption_panel)
-
-	var caption_vbox := VBoxContainer.new()
-	caption_vbox.add_theme_constant_override("separation", 6)
-	caption_panel.add_child(caption_vbox)
-
-	var caption_lbl := Label.new()
-	caption_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	caption_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	caption_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	caption_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	caption_lbl.add_theme_font_size_override("font_size", 24)
-	caption_lbl.add_theme_color_override("font_color", Color(0.92, 0.98, 1.0, 1.0))
-	caption_vbox.add_child(caption_lbl)
-
-	var beat_hint_lbl := Label.new()
-	beat_hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	beat_hint_lbl.add_theme_font_size_override("font_size", 15)
-	beat_hint_lbl.add_theme_color_override("font_color", Color(0.62, 0.88, 0.94, 0.88))
-	caption_vbox.add_child(beat_hint_lbl)
-
-	var beats: Array[Dictionary] = []
-	if is_instance_valid(LoreDatabase):
-		beats = LoreDatabase.get_event_dialogue("epilog_cutscene")
-
-	var beat_durations: Array[float] = [3.4, 3.4, 3.6]
-	for i in range(3):
-		canvas.beat_index = i
-		canvas.beat_elapsed = 0.0
-		if i < beats.size():
-			caption_lbl.text = String(beats[i].get("text", ""))
-		beat_hint_lbl.text = "[SPACE / E] Lanjut (%d/3)  ▶" % (i + 1)
-		if i == 0 and is_instance_valid(SfxManager):
-			SfxManager.play("terminal_beep", -9.0, 0.98, 1.02)
-		elif i == 2 and is_instance_valid(SfxManager):
-			SfxManager.play("heal", -9.0, 0.96, 1.0)
-		await _wait_beat_or_skip(beat_durations[i])
-		if not is_instance_valid(overlay):
-			return
-
-	# 3) Transisi ke Pemandangan Terumbu Karang + Monolog Epilog Lengkap (PDF hal. 31-32)
-	caption_panel.visible = false
-	var reef_fade := ColorRect.new()
-	reef_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
-	reef_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	reef_fade.color = Color(0.0, 0.0, 0.0, 0.0)
-	overlay.add_child(reef_fade)
-	var tw_dark := create_tween()
-	tw_dark.tween_property(reef_fade, "color:a", 1.0, 0.65)
-	await tw_dark.finished
+	# 2) ZZZ-Style Multi-Panel Comic Cutscene (Halaman 1: Kapsul Medis 3 Panel, Halaman 2: Terumbu Karang 3 Panel)
+	var comic := COMIC_VIEWER_SCRIPT.new() as Control
+	comic.setup(_build_epilog_comic_pages(), {
+		"allow_skip": false,
+		"final_button_text": "AKHIRI CERITA  ▶",
+	})
+	overlay.add_child(comic)
+	await comic.cutscene_completed
 	if not is_instance_valid(overlay):
 		return
-
-	canvas.visible = false
-	var reef_canvas := CoralReefEpilogCanvas.new()
-	overlay.add_child(reef_canvas)
-	overlay.move_child(reef_canvas, 0)
-	var tw_light := create_tween()
-	tw_light.tween_property(reef_fade, "color:a", 0.0, 0.95)
-	await tw_light.finished
-	if not is_instance_valid(overlay):
-		return
-
-	await _play_epilog_monologue(host)
-	if not is_instance_valid(overlay):
-		return
+	if is_instance_valid(comic):
+		comic.queue_free()
 
 	await _execute_cut_to_black(overlay)
+
+
+func _build_epilog_comic_pages() -> Array[Dictionary]:
+	var cap_beats: Array[Dictionary] = []
+	var mono_lines: Array[Dictionary] = []
+	if is_instance_valid(LoreDatabase):
+		cap_beats = LoreDatabase.get_event_dialogue("epilog_cutscene")
+		mono_lines = LoreDatabase.get_event_dialogue("epilog_monologue")
+
+	var beat_0: Dictionary = cap_beats[0] if cap_beats.size() > 0 else {
+		"speaker": "SISTEM",
+		"text": "Opus menyalakan sistem penunjang kehidupan portabel dan memasukkan formula pemulihan ke dalam kapsul medis.",
+	}
+	var beat_1: Dictionary = cap_beats[1] if cap_beats.size() > 1 else {
+		"speaker": "SISTEM",
+		"text": "Cahaya kapsul menyala, formula mengalir masuk menstabilkan kondisi anak Dr. Nereus di dalamnya.",
+	}
+	var beat_2: Dictionary = cap_beats[2] if cap_beats.size() > 2 else {
+		"speaker": "SISTEM",
+		"text": "Indikator vital kembali stabil; sosok gurita kecil di dalam kapsul medis perlahan membuka mata.",
+	}
+
+	# Bagi monolog terumbu karang ke 3 panel (kedatangan, kenangan tag Octa, janji baru)
+	var reef_lines_1: Array[Dictionary] = []
+	var reef_lines_2: Array[Dictionary] = []
+	var reef_lines_3: Array[Dictionary] = []
+	for i in range(mono_lines.size()):
+		if i <= 2:
+			reef_lines_1.append(mono_lines[i])
+		elif i <= 5:
+			reef_lines_2.append(mono_lines[i])
+		else:
+			reef_lines_3.append(mono_lines[i])
+
+	if reef_lines_1.is_empty():
+		reef_lines_1.append({
+			"speaker": "NARASI",
+			"text": "Setelah meninggalkan fasilitas penelitian, Opus membawa kapsul medis menuju kawasan terumbu karang yang damai.",
+		})
+	if reef_lines_2.is_empty():
+		reef_lines_2.append({
+			"speaker": "Opus",
+			"portrait": "opus_hurt",
+			"text": "Maafkan aku karena tidak bisa menepati janjiku, Octa... Tapi aku sudah melakukan apa yang kamu minta.",
+		})
+	if reef_lines_3.is_empty():
+		reef_lines_3.append({
+			"speaker": "NARASI",
+			"text": "Perjalanannya untuk menemukan sang adik telah berakhir. Kini ia memiliki satu tanggung jawab terakhir: menjaga kehidupan yang dipercayakan Octa kepadanya.",
+		})
+
+	return [
+		{
+			"page_tag": "EPILOG  •  KAPSUL MEDIS",
+			"bg_art_path": "res://ui/main_menu/assets/main_menu_bg_1.png",
+			"bg_color": Color(0.020, 0.056, 0.082, 1.0),
+			"accent": Color(0.34, 0.96, 0.86, 1.0),
+			"panels": [
+				{
+					"art_path": "res://assets/cutscene/epilog_01_formula.jpg",
+					"rect": Rect2(0.00, 0.00, 0.54, 0.48),
+					"enter_offset": Vector2(-32.0, -20.0),
+					"badge": "PANEL 01  •  FORMULA PEMULIHAN",
+					"title": "MENGAKTIFKAN KAPSUL MEDIS",
+					"accent": Color(0.36, 0.96, 0.84, 1.0),
+					"sfx": "terminal_beep",
+					"sfx_volume": -9.0,
+					"lines": [beat_0],
+				},
+				{
+					"art_path": "res://assets/cutscene/epilog_02_stabilize.jpg",
+					"rect": Rect2(0.56, 0.00, 0.44, 1.00),
+					"enter_offset": Vector2(36.0, 0.0),
+					"badge": "PANEL 02  •  STABILISASI VITAL",
+					"title": "CAHAYA PEMULIHAN",
+					"accent": Color(0.32, 0.98, 0.92, 1.0),
+					"flash": "cyan",
+					"lines": [beat_1],
+				},
+				{
+					"art_path": "res://assets/cutscene/epilog_03_awake.jpg",
+					"rect": Rect2(0.00, 0.52, 0.54, 0.48),
+					"enter_offset": Vector2(-32.0, 22.0),
+					"badge": "PANEL 03  •  ELENA TERBANGUN",
+					"title": "HARAPAN YANG KEMBALI",
+					"accent": Color(0.52, 1.0, 0.84, 1.0),
+					"sfx": "heal",
+					"sfx_volume": -8.0,
+					"lines": [beat_2],
+				},
+			],
+		},
+		{
+			"page_tag": "EPILOG  •  TERUMBU KARANG & JANJI TERAKHIR",
+			"bg_art_path": "res://ui/main_menu/assets/main_menu_bg_2.png",
+			"bg_color": Color(0.024, 0.072, 0.118, 1.0),
+			"accent": Color(0.45, 0.94, 1.0, 1.0),
+			"panels": [
+				{
+					"art_path": "res://assets/cutscene/epilog_04_reef_arrival.jpg",
+					"rect": Rect2(0.00, 0.00, 1.00, 0.48),
+					"enter_offset": Vector2(0.0, -28.0),
+					"badge": "PANEL 04  •  LAUT YANG TENANG",
+					"title": "TERUMBU KARANG YANG DAMAI",
+					"accent": Color(0.42, 0.96, 1.0, 1.0),
+					"lines": reef_lines_1,
+				},
+				{
+					"art_path": "res://assets/cutscene/epilog_05_octa_tag.jpg",
+					"rect": Rect2(0.00, 0.51, 0.49, 0.49),
+					"enter_offset": Vector2(-32.0, 20.0),
+					"badge": "PANEL 05  •  TAG 011-B",
+					"title": "KENANGAN OCTA",
+					"accent": Color(1.0, 0.86, 0.46, 1.0),
+					"lines": reef_lines_2,
+				},
+				{
+					"art_path": "res://assets/cutscene/epilog_06_promise.jpg",
+					"rect": Rect2(0.51, 0.51, 0.49, 0.49),
+					"enter_offset": Vector2(32.0, 20.0),
+					"badge": "PANEL 06  •  AWAL BARU",
+					"title": "JANJI YANG DIJAGA",
+					"accent": Color(0.54, 1.0, 0.88, 1.0),
+					"lines": reef_lines_3,
+				},
+			],
+		},
+	]
 
 
 func _play_epilog_monologue(host: Node) -> void:

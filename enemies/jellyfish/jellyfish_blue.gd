@@ -53,6 +53,7 @@ var _anim_time: float = 0.0
 var _base_sprite_pos: Vector2 = Vector2.ZERO
 var _base_sprite_scale: Vector2 = Vector2(0.76, 0.76)
 var _charge_glow: float = 0.0
+var _was_glowing: bool = false
 
 
 # ============================================================
@@ -121,7 +122,7 @@ func _physics_process(delta: float) -> void:
 		if not _hit_lock and not _is_attacking:
 			_play(ANIM_IDLE)
 		_update_procedural_anim(delta)
-		queue_redraw()
+		_sync_vfx_redraw()
 		return
 
 	_attack_cooldown_timer = maxf(
@@ -131,18 +132,33 @@ func _physics_process(delta: float) -> void:
 
 	if _hit_lock or _is_attacking:
 		_update_procedural_anim(delta)
-		queue_redraw()
+		_sync_vfx_redraw()
 		return
 
 	if _can_attack():
 		_start_attack()
 		_update_procedural_anim(delta)
-		queue_redraw()
+		_sync_vfx_redraw()
 		return
 
 	_update_animation()
 	_update_procedural_anim(delta)
-	queue_redraw()
+	_sync_vfx_redraw()
+
+
+func _is_hidden_in_darkness() -> bool:
+	if FloorDarkness.active_instance == null or not is_instance_valid(FloorDarkness.active_instance):
+		return false
+	if player == null or not is_instance_valid(player):
+		return true
+	return global_position.distance_to(player.global_position) > FloorDarkness.get_player_light_reveal_radius()
+
+
+func _sync_vfx_redraw() -> void:
+	var glowing := _charge_glow > 0.02 and not _is_hidden_in_darkness()
+	if glowing or _was_glowing:
+		_was_glowing = glowing
+		queue_redraw()
 
 
 # ============================================================
@@ -219,9 +235,9 @@ func _start_attack() -> void:
 
 	velocity = Vector2.ZERO
 
-	# Windup charge glow singkat sebelum menembakkan proyektil (agar tidak instant frame-0)
-	if jelly_sprite != null:
-		jelly_sprite.self_modulate = Color(0.82, 1.25, 1.45, 1.0)
+	# Windup charge glow singkat sebelum menembakkan proyektil (dimatikan jika di tempat gelap Level 3)
+	if jelly_sprite != null and not _is_hidden_in_darkness():
+		jelly_sprite.self_modulate = Color(0.82, 1.15, 1.25, 1.0)
 	await get_tree().create_timer(0.22, false).timeout
 
 	if not is_instance_valid(self) or _is_dying or token != _attack_token:
@@ -474,11 +490,11 @@ func _draw() -> void:
 	draw_circle(Vector2.ZERO, 66.0, Color(0.02, 0.08, 0.14, 0.30))
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
-	# Aura listrik biru saat menembakkan bola petir
-	if _charge_glow > 0.02:
+	# Aura listrik biru saat menembakkan bola petir (tidak memancarkan cahaya di tempat gelap Level 3)
+	if _charge_glow > 0.02 and not _is_hidden_in_darkness():
 		var r := lerpf(72.0, 128.0, _charge_glow)
 		draw_circle(Vector2.ZERO, r * 0.72, Color(0.28, 0.90, 1.0, 0.16 * _charge_glow))
-		draw_arc(Vector2.ZERO, r, 0.0, TAU, 28, Color(0.55, 0.96, 1.0, 0.75 * _charge_glow), 4.5, true)
+		draw_arc(Vector2.ZERO, r, 0.0, TAU, 24, Color(0.55, 0.96, 1.0, 0.75 * _charge_glow), 4.5, false)
 
 
 func _disable_collisions() -> void:

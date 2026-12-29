@@ -66,7 +66,7 @@ func _start_phase_2_3_tutorial() -> void:
 	_active_child = tut
 
 	var tw := create_tween()
-	tw.tween_property(_fade_rect, "color:a", 0.0, 0.55)
+	tw.tween_property(_fade_rect, "color:a", 0.0, 0.25)
 
 
 func _on_tutorial_completed() -> void:

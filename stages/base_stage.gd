@@ -94,7 +94,6 @@ var _f5_epilog_items_collected: int = 0
 var _trigger_neck_x: float = 96.0
 var _trigger_line_node: Line2D = null
 var _active_pause_menu: Node = null
-var _pre_unlock_max_level: int = -1
 var _active_options_menu: Node = null
 var _active_win_popup: Node = null
 var _local_elapsed_seconds: float = 0.0
@@ -733,12 +732,13 @@ func _spawn_boss() -> void:
 	_set_objective_text("Kalahkan Boss!", "alert")
 
 	var boss := boss_scene.instantiate()
+	var target_boss_pos := boss_spawn_point.global_position if boss_spawn_point else Vector2(0, -162)
+	# Set posisi sebelum add_child agar _ready() boss (seperti cek cahaya AnglerfishBoss) memakai posisi spawn asli
+	if boss is Node2D:
+		(boss as Node2D).position = target_boss_pos
 	add_child(boss)
-
-	if boss_spawn_point:
-		boss.global_position = boss_spawn_point.global_position
-	else:
-		boss.global_position = Vector2(0, -162)
+	if boss is Node2D:
+		(boss as Node2D).global_position = target_boss_pos
 
 	_active_boss = boss as Node2D
 	_boss_last_pos = boss.global_position
@@ -782,6 +782,10 @@ func _on_boss5_executed(boss_node: Node2D) -> void:
 	_f5_executed_boss = boss_node
 	if is_instance_valid(boss_node):
 		_boss_last_pos = boss_node.global_position
+	if is_instance_valid(GameState):
+		GameState.run_bosses_killed += 1
+		var lvl_mult: int = maxi(1, _get_active_level())
+		GameState.add_currency(GameState.scale_currency(20 * stage_id * lvl_mult))
 
 	if is_instance_valid(BgmManager):
 		BgmManager.fade_volume(-26.0, 1.2)
@@ -816,7 +820,7 @@ func _create_nereus_cutscene_actor(pos: Vector2) -> Node2D:
 			sf.add_animation(&"idle")
 			sf.set_animation_speed(&"idle", 6.5)
 			sf.set_animation_loop(&"idle", true)
-			var frame_count := maxi(1, int(sheet.get_width() / 256))
+			var frame_count := maxi(1, int(float(sheet.get_width()) / 256.0))
 			for i in range(frame_count):
 				var at := AtlasTexture.new()
 				at.atlas = sheet
@@ -1130,20 +1134,18 @@ func _on_boss_died() -> void:
 		GameState.run_bosses_killed += 1
 		GameState.shake_camera(14.0, 0.55)
 		var lvl_mult: int = maxi(1, StageManager.current_level_id if is_instance_valid(StageManager) else 1)
-		GameState.add_currency(GameState.scale_currency(15 * stage_id * lvl_mult))
+		GameState.add_currency(GameState.scale_currency(20 * stage_id * lvl_mult))
 
 	_active_boss = null
 	var active_level := _get_active_level()
 
-	# Buka level berikutnya segera setelah boss mati (popup tetap memakai nilai sebelum unlock)
-	if is_instance_valid(StageManager) and active_level < StageManager.TOTAL_LEVELS:
-		_pre_unlock_max_level = StageManager.max_unlocked_level
-		StageManager.unlock_level(active_level + 1)
-
-	# Fallback Lantai 5 jika die() dipanggil langsung: jalankan flashback -> Bad Ending -> 2 item drop
+	# Lantai 5: replay setelah pernah tamat langsung buka pintu keluar (menuju Win Pop-Up); pertama kali putar Flashback + Ending
 	if is_instance_valid(StageManager) and active_level >= StageManager.TOTAL_LEVELS:
-		_on_boss5_stunned(null)
-		_on_f5_flashback_finished()
+		if is_instance_valid(LobbyProgressState) and LobbyProgressState.ending_completed:
+			_unlock_exit_portal()
+		else:
+			_on_boss5_stunned(null)
+			_on_f5_flashback_finished()
 		return
 
 	# Lantai 1-4 Boss: Putar dialog setelah mengalahkan Boss sebelum spawn item drop / membuka Exit Portal
@@ -1264,6 +1266,8 @@ func _play_inline_dialogue(lines: Array[Dictionary], on_finished: Callable = Cal
 
 
 func _on_floor5_ending_finished() -> void:
+	if is_instance_valid(LobbyProgressState):
+		LobbyProgressState.mark_ending_completed()
 	if is_instance_valid(StageManager):
 		StageManager.save_progress()
 		StageManager.open_victory_screen()
@@ -1332,15 +1336,18 @@ func show_level_win_popup() -> void:
 		return
 	var active_lvl := _get_active_level()
 	var total_lvls := StageManager.TOTAL_LEVELS if is_instance_valid(StageManager) else 5
-	var newly_unlocked := 0
+
+	# Lantai 5 pertama kali langsung menuju Ruang Epilog -> Cutscene Ending -> TAMAT -> Credits -> Victory Screen.
+	# Setelah pernah melihat ending (ending_completed == true), replay Lantai 5 menampilkan Win Pop-Up biasa.
+	var has_completed_ending := is_instance_valid(LobbyProgressState) and LobbyProgressState.ending_completed
+	if active_lvl >= total_lvls and not has_completed_ending:
+		if is_instance_valid(StageManager):
+			StageManager.complete_stage(stage_id)
+		return
+
+	# Lantai 2-5 hanya terbuka setelah menyerahkan item clue Boss ke Finn di Lobby
 	if is_instance_valid(StageManager):
-		if active_lvl < total_lvls:
-			var prev_max: int = _pre_unlock_max_level if _pre_unlock_max_level >= 0 else StageManager.max_unlocked_level
-			if active_lvl + 1 > prev_max:
-				newly_unlocked = active_lvl + 1
-			StageManager.unlock_level(active_lvl + 1)
-		else:
-			StageManager.save_progress()
+		StageManager.save_progress()
 
 	if is_instance_valid(BgmManager):
 		BgmManager.fade_volume(-26.0, 0.35)
@@ -1354,6 +1361,7 @@ func show_level_win_popup() -> void:
 		return
 
 	var elapsed: float = StageManager.run_elapsed_seconds if is_instance_valid(StageManager) else _local_elapsed_seconds
+	var needs_finn_delivery := is_instance_valid(LobbyProgressState) and LobbyProgressState.has_pending_lore_for_finn()
 	var popup := level_win_popup_scene.instantiate()
 	if popup.has_method("setup"):
 		popup.setup({
@@ -1365,7 +1373,7 @@ func show_level_win_popup() -> void:
 			"damage_taken": GameState.run_damage_taken if is_instance_valid(GameState) else 0,
 			"current_hp": player.health if (player and is_instance_valid(player)) else 5,
 			"max_hp": player.max_health if (player and is_instance_valid(player)) else 5,
-			"newly_unlocked_level": newly_unlocked,
+			"needs_finn_delivery": needs_finn_delivery,
 		})
 	_active_win_popup = popup
 	add_child(popup)
@@ -1448,23 +1456,35 @@ func _unlock_exit_portal() -> void:
 		var exit_pos := exit_portal.global_position if exit_portal else Vector2(0.0, -650.0)
 		darkness.call("trigger_stage_clear_relief", stage_id >= StageManager.TOTAL_STAGES, exit_pos)
 
-	# Berikan pemulihan HP setelah Stage 1 & 2 (peluru tetap tersisa sesuai pemakaian)
+	# Berikan pemulihan HP & bonus Stage Clear Pearls setelah Stage 1 & 2
+	var stage_pearl_bonus := 0
 	if stage_id < StageManager.TOTAL_STAGES:
 		_grant_stage_clear_supply_reward(true)
+		if is_instance_valid(GameState):
+			var active_lvl := _get_active_level()
+			var base_clear_pearls := (25 if stage_id == 1 else 35) * active_lvl
+			stage_pearl_bonus = GameState.scale_currency(base_clear_pearls)
+			GameState.add_currency(stage_pearl_bonus)
 
 	var supply_hp := (GameState.STAGE_CLEAR_HEAL_HP + GameState.get_stage_clear_heal_bonus()) if is_instance_valid(GameState) else 2
 	var clear_msg := ""
 	var banner_title := "=== STAGE %d SELESAI! ===" % stage_id
-	var banner_sub := "Pemulihan Diterima: +%d HP! — Menuju Utara [E]" % supply_hp
+	var banner_sub := "Bonus Clear: +%d HP & +%d Pearls! — Menuju Utara [E]" % [supply_hp, stage_pearl_bonus]
 	if stage_id < StageManager.TOTAL_STAGES:
 		var next_stage := stage_id + 1
 		clear_msg = "Pintu terbuka [E]"
 		if next_stage == StageManager.TOTAL_STAGES:
-			banner_sub = "Persiapan Boss: +%d HP! — Menuju Utara [E]" % supply_hp
+			banner_sub = "Persiapan Boss: +%d HP & +%d Pearls! — Menuju Utara [E]" % [supply_hp, stage_pearl_bonus]
 	elif _get_active_level() >= StageManager.TOTAL_LEVELS:
-		clear_msg = "Pintu akhir [E]"
-		banner_title = "=== BOSS TERAKHIR DIKALAHKAN! ==="
-		banner_sub = "Pintu Akhir TERBUKA — Menuju Utara [E]"
+		var has_ended := is_instance_valid(LobbyProgressState) and LobbyProgressState.ending_completed
+		if has_ended:
+			clear_msg = "Ke Lobby [E]"
+			banner_title = "=== LEVEL 5 SELESAI! ==="
+			banner_sub = "Pintu ke Lobby TERBUKA — Menuju Utara [E]"
+		else:
+			clear_msg = "Pintu akhir [E]"
+			banner_title = "=== BOSS TERAKHIR DIKALAHKAN! ==="
+			banner_sub = "Pintu Akhir TERBUKA — Menuju Utara [E]"
 	else:
 		clear_msg = "Ke Lobby [E]"
 		banner_title = "=== LEVEL SELESAI! ==="

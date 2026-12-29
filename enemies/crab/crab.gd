@@ -93,14 +93,16 @@ func _physics_process(delta: float) -> void:
 		return
 
 	_anim_time += delta
+	var had_slash := _slash_vfx_timer > 0.0
 	if _slash_vfx_timer > 0.0:
 		_slash_vfx_timer = maxf(_slash_vfx_timer - delta, 0.0)
+	if had_slash:
+		queue_redraw()
 
 	if not is_aggro:
 		if not _hit_lock and not _is_attacking:
 			_play(ANIM_IDLE)
 		_update_procedural_anim(delta)
-		queue_redraw()
 		return
 
 	_attack_cd = maxf(_attack_cd - delta, 0.0)
@@ -110,18 +112,15 @@ func _physics_process(delta: float) -> void:
 	# Prioritas animasi: mati > hit > attack > movement.
 	if _hit_lock or _is_attacking:
 		_update_procedural_anim(delta)
-		queue_redraw()
 		return
 
 	if _can_attack():
 		_start_attack()
 		_update_procedural_anim(delta)
-		queue_redraw()
 		return
 
 	_update_animation()
 	_update_procedural_anim(delta)
-	queue_redraw()
 
 
 # =========================================================
@@ -509,8 +508,8 @@ func _draw() -> void:
 		var center := Vector2(-56.0 if _slash_vfx_left else 56.0, 0.0)
 		var start_ang := PI * 0.55 if _slash_vfx_left else -PI * 0.55
 		var end_ang := PI * 1.45 if _slash_vfx_left else PI * 0.45
-		draw_arc(center, 66.0, start_ang, end_ang, 18, Color(0.45, 1.0, 0.30, 0.78 * alpha), 9.0 * alpha, true)
-		draw_arc(center, 58.0, start_ang, end_ang, 18, Color(0.92, 1.0, 0.75, 0.90 * alpha), 4.0 * alpha, true)
+		draw_arc(center, 66.0, start_ang, end_ang, 14, Color(0.45, 1.0, 0.30, 0.78 * alpha), 9.0 * alpha, false)
+		draw_arc(center, 58.0, start_ang, end_ang, 14, Color(0.92, 1.0, 0.75, 0.90 * alpha), 4.0 * alpha, false)
 
 
 func _find_animated_sprite() -> AnimatedSprite2D:

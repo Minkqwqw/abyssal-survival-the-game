@@ -104,6 +104,10 @@ func _ready() -> void:
 	attack_area.monitoring = false
 	attack_collision.set_deferred("disabled", true)
 
+	# Default kebal jika berada di lantai gelap hingga posisi & jarak ke cahaya player terverifikasi
+	if FloorDarkness.active_instance != null and is_instance_valid(FloorDarkness.active_instance):
+		_is_invulnerable = true
+
 	# Animasi awal.
 	_play_animation("idle")
 
@@ -151,7 +155,6 @@ func _physics_process(delta: float) -> void:
 			_play_animation("idle")
 
 		_update_procedural_anim(delta)
-		queue_redraw()
 		return
 
 	# Sedang terkena hit.
@@ -161,27 +164,23 @@ func _physics_process(delta: float) -> void:
 
 		move_and_slide()
 		_update_procedural_anim(delta)
-		queue_redraw()
 		return
 
 	# Sedang melakukan telegraph.
 	if _is_telegraphing:
 		_process_telegraph(delta)
 		_update_procedural_anim(delta)
-		queue_redraw()
 		return
 
 	# Sedang melakukan lunge.
 	if _is_lunging:
 		_process_lunge(delta)
 		_update_procedural_anim(delta)
-		queue_redraw()
 		return
 
 	# Pergerakan normal.
 	_process_movement(delta)
 	_update_procedural_anim(delta)
-	queue_redraw()
 
 
 # ============================================================
@@ -193,12 +192,15 @@ func is_in_player_vision() -> bool:
 	if FloorDarkness.active_instance == null or not is_instance_valid(FloorDarkness.active_instance):
 		return true
 	if player == null or not is_instance_valid(player):
-		return false
+		player = get_tree().get_first_node_in_group("player")
+		if player == null or not is_instance_valid(player):
+			return false
 
-	var vision_radius: float = FloorDarkness.get_player_vision_radius()
+	# Gunakan radius cahaya visual efektif agar anglerfish benar-benar tersorot cahaya sebelum bisa dilukai
+	var reveal_radius: float = FloorDarkness.get_player_light_reveal_radius()
 	var distance: float = global_position.distance_to(player.global_position)
 
-	return distance <= vision_radius
+	return distance <= reveal_radius
 
 
 func _update_vision_visibility() -> void:
@@ -212,8 +214,10 @@ func _update_vision_visibility() -> void:
 	var target_alpha: float = visible_alpha if in_vision else invisible_alpha
 
 	var current_color: Color = anim_sprite.modulate
-	current_color.a = target_alpha
-	anim_sprite.modulate = current_color
+	if not is_equal_approx(current_color.a, target_alpha):
+		current_color.a = target_alpha
+		anim_sprite.modulate = current_color
+		queue_redraw()
 
 
 # ============================================================
@@ -456,13 +460,24 @@ func _on_animation_finished() -> void:
 # TAKE DAMAGE
 # ============================================================
 
+func take_hazard_damage(amount: int) -> void:
+	if _is_dead:
+		return
+	var god_mode_active := is_instance_valid(GameState) and GameState.god_mode
+	if not god_mode_active and not is_in_player_vision():
+		return
+	super.take_hazard_damage(amount)
+
+
 func take_damage(amount: int) -> void:
 	if _is_dead:
 		return
 
-	# Anglerfish hanya bisa diserang ketika berada dalam vision (kecuali God Mode aktif).
+	# Anglerfish hanya bisa diserang ketika berada dalam sorotan cahaya player (kecuali God Mode aktif).
 	var god_mode_active := is_instance_valid(GameState) and GameState.god_mode
-	if not god_mode_active and not is_in_player_vision():
+	var in_vision := is_in_player_vision()
+	_is_invulnerable = (not god_mode_active) and (not in_vision)
+	if _is_invulnerable:
 		return
 
 	if current_health <= 0:
