@@ -159,7 +159,7 @@ func _ready() -> void:
 	_base_light_scale = eff_radius / 128.0
 	if is_instance_valid(GameState) and GameState.has_method("is_gear_equipped"):
 		if GameState.is_gear_equipped("deep_lantern"):
-			player_light_energy += 0.06
+			player_light_energy += 0.14
 	z_index = 50
 
 	# Buat modulasi kegelapan global

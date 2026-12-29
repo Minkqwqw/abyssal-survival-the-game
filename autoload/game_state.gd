@@ -716,7 +716,7 @@ func get_laser_overheat_multiplier() -> float:
 
 
 func get_vision_radius_bonus() -> float:
-	return 45.0 if is_gear_equipped("deep_lantern") else 0.0
+	return 120.0 if is_gear_equipped("deep_lantern") else 0.0
 
 
 func get_laser_cool_multiplier() -> float:
