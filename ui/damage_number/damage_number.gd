@@ -8,6 +8,8 @@ extends Node2D
 # Style: "normal" (putih), "splash" (oranye AoE), "heavy" (emas besar), "crit" (kuning emas + !), "immune" (IMMUNE), "heal" (+HP), "shield" (SHIELD)
 # ============================================================
 
+static var _shared_unshaded_mat: CanvasItemMaterial = null
+
 var _elapsed: float = 0.0
 var _duration: float = 0.68
 var _velocity: Vector2 = Vector2.ZERO
@@ -130,11 +132,12 @@ static func _spawn_internal(parent_node: Node, world_pos: Vector2, text: String,
 
 
 func _ready() -> void:
-	var mat := CanvasItemMaterial.new()
-	mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
-	material = mat
+	if _shared_unshaded_mat == null:
+		_shared_unshaded_mat = CanvasItemMaterial.new()
+		_shared_unshaded_mat.light_mode = CanvasItemMaterial.LIGHT_MODE_UNSHADED
+	material = _shared_unshaded_mat
 	if _label != null:
-		_label.material = mat
+		_label.material = _shared_unshaded_mat
 
 
 func _process(delta: float) -> void:

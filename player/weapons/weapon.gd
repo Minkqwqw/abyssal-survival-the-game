@@ -31,6 +31,7 @@ var is_charging: bool = false
 var charge_time: float = 0.0
 var max_charge_time: float = 2.0
 var _vfx_pulse: float = 0.0
+var _was_laser_overheated: bool = false
 var _charge_sfx_player: AudioStreamPlayer = null
 
 
@@ -195,12 +196,12 @@ func _process(delta: float) -> void:
 			var prog := 1.0 - clampf(reload_time_left / maxf(0.05, reload_duration), 0.0, 1.0)
 			rotation = -0.32 * sin(prog * PI)
 
-	# Redraw efek visual charge / overheat laser di muzzle
+	# Redraw efek visual charge / overheat laser di muzzle (termasuk 1x redraw bersih saat overheat selesai)
 	if is_laser_weapon():
-		if is_charging or (is_instance_valid(GameState) and GameState.laser_overheated):
+		var cur_overheated := is_instance_valid(GameState) and GameState.laser_overheated
+		if is_charging or cur_overheated or _was_laser_overheated or _vfx_pulse < 0.5:
 			queue_redraw()
-		elif _vfx_pulse < 0.5:
-			queue_redraw()
+		_was_laser_overheated = cur_overheated
 
 
 func _draw() -> void:
@@ -240,6 +241,10 @@ func _get_resolved_weapon_id() -> String:
 
 
 func _refresh_weapon_visuals() -> void:
+	if is_queued_for_deletion():
+		return
+	if is_instance_valid(GameState) and not weapon_id.is_empty() and GameState.get_active_weapon_id() != weapon_id:
+		return
 	var wid := _get_resolved_weapon_id()
 	var lvl := GameState.get_weapon_level(wid) if is_instance_valid(GameState) else 1
 	_active_stats = WeaponCatalog.get_weapon_effective_stats(wid, maxi(1, lvl))
@@ -461,7 +466,8 @@ func _release_charged_laser(add_shot_heat: bool) -> void:
 	can_shoot = false
 
 	if add_shot_heat and is_instance_valid(GameState):
-		var shot_heat := float(_active_stats.get("laser_shot_heat", 22.0)) * lerpf(0.65, 1.35, ratio)
+		var max_heat_mult := float(_active_stats.get("laser_shot_heat_mult", 1.35))
+		var shot_heat := float(_active_stats.get("laser_shot_heat", 22.0)) * lerpf(0.65, max_heat_mult, ratio)
 		var overheat_cd := float(_active_stats.get("laser_overheat_cooldown", 5.5))
 		GameState.add_laser_heat(shot_heat, overheat_cd)
 

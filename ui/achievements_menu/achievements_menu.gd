@@ -85,7 +85,7 @@ func _build_ui() -> void:
 	header_row.add_child(title_col)
 
 	var title_lbl := Label.new()
-	title_lbl.text = "ACHIEVEMENTS"
+	title_lbl.text = "PENCAPAIAN"
 	title_lbl.add_theme_font_size_override("font_size", 34)
 	title_lbl.add_theme_color_override("font_color", Color(0.88, 0.98, 1.0, 1.0))
 	title_lbl.add_theme_color_override("font_outline_color", Color(0.02, 0.06, 0.12, 1.0))
@@ -122,6 +122,8 @@ func _build_ui() -> void:
 	close_btn.ignore_texture_size = true
 	close_btn.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
 	close_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	close_btn.mouse_entered.connect(func(): close_btn.modulate = Color(1.18, 1.24, 1.28, 1.0))
+	close_btn.mouse_exited.connect(func(): close_btn.modulate = Color.WHITE)
 	close_btn.pressed.connect(_close)
 	header_row.add_child(close_btn)
 
@@ -276,6 +278,7 @@ func _create_achievement_card(def: Dictionary) -> Control:
 	var title_lbl := Label.new()
 	title_lbl.text = String(def["title"])
 	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	title_lbl.add_theme_font_size_override("font_size", 19)
 	title_lbl.add_theme_color_override("font_color", Color(0.96, 0.99, 1.0, 1.0) if unlocked else Color(0.76, 0.85, 0.92, 0.88))
 	top_row.add_child(title_lbl)

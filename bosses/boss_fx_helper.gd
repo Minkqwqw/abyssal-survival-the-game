@@ -678,11 +678,13 @@ class BossLivingMotion extends Node2D:
 	func _is_boss_enraged() -> bool:
 		if owner_boss == null or not is_instance_valid(owner_boss):
 			return false
-		if "current_phase" in owner_boss and int(owner_boss.get("current_phase")) >= 2:
+		if "current_phase" in owner_boss and int(owner_boss.get("current_phase")) >= 1:
 			return true
 		if "phase" in owner_boss and int(owner_boss.get("phase")) >= 2:
 			return true
 		if "is_enraged" in owner_boss and bool(owner_boss.get("is_enraged")):
+			return true
+		if "_is_enraged" in owner_boss and bool(owner_boss.get("_is_enraged")):
 			return true
 		return false
 

@@ -198,7 +198,6 @@ collision_layer = 4
 collision_mask = 3
 motion_mode = 1
 script = ExtResource("2_script")
-speed = 150.0
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="." unique_id=1004995506]
 position = Vector2(0, -4)

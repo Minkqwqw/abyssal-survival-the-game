@@ -15,7 +15,7 @@ func _ready() -> void:
 	collision_mask = 3
 	monitorable = false
 	body_entered.connect(_on_body_entered)
-	get_tree().create_timer(lifetime).timeout.connect(queue_free)
+	get_tree().create_timer(lifetime, false).timeout.connect(queue_free)
 
 	if anim_sprite and anim_sprite.sprite_frames:
 		var anim_name := visual_mode if anim_sprite.sprite_frames.has_animation(visual_mode) else "bubble"
@@ -32,7 +32,7 @@ func set_visual_mode(mode: String) -> void:
 
 func _physics_process(delta: float) -> void:
 	position += Vector2.RIGHT.rotated(rotation) * speed * delta
-	if global_position.x < -960.0 or global_position.x > 960.0 or global_position.y < -520.0 or global_position.y > 560.0:
+	if global_position.x < -1320.0 or global_position.x > 1320.0 or global_position.y < -720.0 or global_position.y > 760.0:
 		queue_free()
 
 
@@ -47,6 +47,6 @@ func _on_body_entered(body: Node2D) -> void:
 		queue_free()
 		return
 
-	# Hancur saat menabrak dinding arena (StaticBody2D)
-	if body is StaticBody2D:
+	# Hancur saat menabrak dinding arena (StaticBody2D / TileMapLayer)
+	if body is StaticBody2D or body is TileMapLayer:
 		queue_free()

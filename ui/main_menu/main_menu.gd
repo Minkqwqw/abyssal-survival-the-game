@@ -50,11 +50,14 @@ func _ready() -> void:
 
 	if credits_close_btn:
 		credits_close_btn.pressed.connect(func(): credits_modal.visible = false)
+		_bind_hover_glow(credits_close_btn)
 
 	if bgm_prev_btn:
 		bgm_prev_btn.pressed.connect(func(): _cycle_menu_bgm(-1))
+		_bind_hover_glow(bgm_prev_btn)
 	if bgm_next_btn:
 		bgm_next_btn.pressed.connect(func(): _cycle_menu_bgm(1))
+		_bind_hover_glow(bgm_next_btn)
 
 	if is_instance_valid(SaveManager):
 		if not SaveManager.settings_changed.is_connected(_on_settings_changed):
@@ -133,10 +136,17 @@ func _setup_theme_auto_cycle() -> void:
 	add_child(_theme_timer)
 
 
+func _bind_hover_glow(btn: BaseButton) -> void:
+	if btn == null:
+		return
+	btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	btn.mouse_entered.connect(func(): btn.modulate = Color(1.18, 1.24, 1.28, 1.0))
+	btn.mouse_exited.connect(func(): btn.modulate = Color.WHITE)
+
+
 func _on_theme_auto_cycle_timeout() -> void:
+	# Putar tema secara visual di Menu Utama tanpa menimpa preferensi yang disimpan pemain di Pengaturan
 	_current_bg_theme = posmod(_current_bg_theme + 1, 2)
-	if is_instance_valid(SaveManager):
-		SaveManager.menu_bg_theme = _current_bg_theme
 	_apply_bg_theme(true)
 
 

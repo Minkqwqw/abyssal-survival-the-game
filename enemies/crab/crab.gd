@@ -232,7 +232,7 @@ func _start_attack() -> void:
 
 	crab_sprite.play(selected_animation)
 
-	await get_tree().create_timer(windup_dur).timeout
+	await get_tree().create_timer(windup_dur, false).timeout
 	if not is_instance_valid(self) or _is_dying or token != _attack_token:
 		return
 
@@ -260,7 +260,7 @@ func _start_attack() -> void:
 		active_area.monitoring = false
 
 	if recover_dur > 0.0:
-		await get_tree().create_timer(recover_dur).timeout
+		await get_tree().create_timer(recover_dur, false).timeout
 		if not is_instance_valid(self) or _is_dying or token != _attack_token:
 			return
 
@@ -342,7 +342,7 @@ func _play_hit() -> void:
 	crab_sprite.play(ANIM_HIT)
 
 	await get_tree().create_timer(
-		minf(hit_stun_duration, _anim_length(ANIM_HIT))
+		minf(hit_stun_duration, _anim_length(ANIM_HIT)), false
 	).timeout
 
 	if not is_instance_valid(self) or _is_dying:
@@ -382,7 +382,7 @@ func die() -> void:
 		crab_sprite.play(ANIM_DEAD)
 
 		await get_tree().create_timer(
-			_anim_length(ANIM_DEAD)
+			_anim_length(ANIM_DEAD), false
 		).timeout
 
 		if not is_instance_valid(self):

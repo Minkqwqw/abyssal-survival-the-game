@@ -43,6 +43,7 @@ var _active_profile_menu: Node = null
 var _active_pause_menu: Node = null
 var _active_options_menu: Node = null
 var _active_dialogue_box: Node = null
+var _modal_lock_applied: bool = false
 
 
 func _ready() -> void:
@@ -221,6 +222,9 @@ func _sync_player_modal_lock() -> void:
 	if not is_inside_tree():
 		return
 	var any_open := is_any_modal_open()
+	if any_open == _modal_lock_applied:
+		return
+	_modal_lock_applied = any_open
 	if player and is_instance_valid(player) and player.has_method("set_cutscene_lock"):
 		player.set_cutscene_lock(any_open)
 

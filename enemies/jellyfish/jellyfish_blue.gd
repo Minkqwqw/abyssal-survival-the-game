@@ -166,8 +166,11 @@ func _sync_vfx_redraw() -> void:
 # ============================================================
 
 func _move_behavior(_delta: float) -> void:
-	if _is_dying or _hit_lock or _is_attacking:
+	if _is_dying or _is_attacking:
 		velocity = Vector2.ZERO
+		return
+	if _hit_lock:
+		velocity = knockback
 		return
 
 	if player == null or not is_instance_valid(player):
@@ -398,7 +401,7 @@ func _play_hit() -> void:
 	jelly_sprite.play(ANIM_HIT)
 
 	await get_tree().create_timer(
-		minf(hit_stun_duration, _get_animation_duration(ANIM_HIT))
+		minf(hit_stun_duration, _get_animation_duration(ANIM_HIT)), false
 	).timeout
 
 	if not is_instance_valid(self) or _is_dying:
@@ -440,7 +443,7 @@ func die() -> void:
 		jelly_sprite.play(ANIM_DEATH)
 
 		await get_tree().create_timer(
-			_get_animation_duration(ANIM_DEATH)
+			_get_animation_duration(ANIM_DEATH), false
 		).timeout
 
 		if not is_instance_valid(self):

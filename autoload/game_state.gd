@@ -121,6 +121,7 @@ var laser_overheated: bool = false
 var laser_overheat_timer: float = 0.0
 var laser_overheat_duration: float = 5.5
 var laser_is_charging: bool = false
+var bubble_shield_cd_remaining: float = 0.0
 
 
 func _ready() -> void:
@@ -145,6 +146,8 @@ func _process(delta: float) -> void:
 	elif not laser_is_charging and laser_heat > 0.0:
 		var cool_rate := float(WeaponCatalog.get_weapon("biolume_laser").get("laser_cool_rate", 20.0)) * get_laser_cool_multiplier()
 		laser_heat = maxf(0.0, laser_heat - cool_rate * delta)
+	if bubble_shield_cd_remaining > 0.0:
+		bubble_shield_cd_remaining = maxf(0.0, bubble_shield_cd_remaining - delta)
 
 
 func set_weapon_fire_cooldown(weapon_id: String, sec: float) -> void:
@@ -167,6 +170,7 @@ func reset_combat_transients() -> void:
 	reset_laser_state()
 	weapon_fire_cooldowns.clear()
 	vampiric_kill_counter = 0
+	bubble_shield_cd_remaining = 0.0
 	for wid_key in owned_weapons.keys():
 		var wid := String(wid_key)
 		if owns_weapon(wid) and has_unlimited_reserve(wid):
@@ -438,7 +442,10 @@ func add_currency(amount: int) -> void:
 	if is_instance_valid(AchievementManager):
 		AchievementManager.on_pearls_earned(amount)
 	if is_instance_valid(SaveManager):
-		SaveManager.save_game()
+		if SaveManager.has_method("request_deferred_save"):
+			SaveManager.request_deferred_save()
+		else:
+			SaveManager.save_game()
 
 
 func spend_currency(amount: int) -> bool:

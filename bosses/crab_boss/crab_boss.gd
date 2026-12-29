@@ -44,19 +44,19 @@ const ARENA_MAX_Y: float = 585.0
 @export var melee_cooldown: float = 2.2
 
 @export_group("Bubble Barrage")
-@export var barrage_duration: float = 3.5          # lama fase menembak (detik)
+@export var barrage_duration: float = 2.2          # lama fase menembak (detik)
 @export var barrage_cooldown: float = 6.5          # jeda cooldown sebelum barrage berikutnya
-@export var fire_interval_min: float = 0.06        # jeda antar gelembung (detik)
-@export var fire_interval_max: float = 0.18
-@export var aim_jitter_deg: float = 35.0           # penyimpangan dari arah player
-@export var random_shot_chance: float = 0.3        # peluang gelembung ke arah acak total
+@export var fire_interval_min: float = 0.18        # jeda antar gelembung Phase 2 (detik)
+@export var fire_interval_max: float = 0.22        # jeda antar gelembung Phase 1 (detik)
+@export var aim_jitter_deg: float = 28.0           # sudut sapuan / penyimpangan dari arah player
+@export var random_shot_chance: float = 0.0        # peluang gelembung ke arah acak total
 @export var bubble_speed_min: float = 220.0
 @export var bubble_speed_max: float = 420.0
 
 @export_group("Ocean Sovereign Radial Skill")
 @export var radial_blade_count: int = 8            # jumlah sabit energi (8 arah sesuai referensi)
 @export var radial_waves_phase_1: int = 1
-@export var radial_waves_phase_2: int = 3
+@export var radial_waves_phase_2: int = 2
 @export var radial_blade_speed: float = 310.0
 @export var radial_cooldown: float = 7.5           # jeda cooldown sebelum radial skill berikutnya
 
@@ -68,8 +68,9 @@ const ARENA_MAX_Y: float = 585.0
 @onready var anim: AnimatedSprite2D = get_node_or_null("AnimatedSprite2D")
 @onready var body_collider: CollisionShape2D = get_node_or_null("CollisionShape2D")
 @onready var hit_area: Area2D = get_node_or_null("HitArea")
-@onready var slash_area: Area2D = get_node_or_null("SlashArea")
-@onready var slash_shape: CollisionShape2D = get_node_or_null("SlashArea/CollisionShape2D")
+@onready var slash_area: Area2D = get_node_or_null("SlashArea") if get_node_or_null("SlashArea") else get_node_or_null("SlashAreaRight")
+@onready var slash_area_left: Area2D = get_node_or_null("SlashAreaLeft")
+@onready var slash_shape: CollisionShape2D = slash_area.get_node_or_null("CollisionShape2D") if slash_area else null
 @onready var mouth: Marker2D = get_node_or_null("Mouth")
 @onready var health_bar: ProgressBar = get_node_or_null("CanvasLayer/HealthBar")
 @onready var boss_title_label: Label = get_node_or_null("CanvasLayer/BossTitleLabel")
@@ -138,6 +139,10 @@ func _ready() -> void:
 
 	if slash_area:
 		slash_area.collision_mask = 2
+		slash_area.monitoring = false
+	if slash_area_left:
+		slash_area_left.collision_mask = 2
+		slash_area_left.monitoring = false
 		slash_area.monitoring = false
 
 	# Sinkronisasi skala & warna dari node AnimatedSprite2D / Sprite2D (kompatibel dengan Boss5)
@@ -376,7 +381,7 @@ func _choose_next_action() -> void:
 	scuttle_side = [-1.0, 1.0].pick_random()
 
 	var wait := 1.55 if phase == 1 else 1.15
-	await get_tree().create_timer(wait).timeout
+	await get_tree().create_timer(wait, false).timeout
 	if not _is_token_valid(token):
 		return
 
@@ -453,7 +458,7 @@ func _attack_melee_slash() -> void:
 	BossFx.squash_stretch(_get_visual_node(), _get_phase_scale(), Vector2(0.88, 1.14), 0.10, 0.16)
 
 	# Frame windup singkat sebelum capit mengayun (0.28 detik)
-	await get_tree().create_timer(0.28).timeout
+	await get_tree().create_timer(0.28, false).timeout
 	if not _is_token_valid(token):
 		return
 
@@ -477,7 +482,7 @@ func _attack_melee_slash() -> void:
 		else:
 			_spawn_projectile(base_ang, 370.0, "crescent")
 
-	await get_tree().create_timer(0.38).timeout
+	await get_tree().create_timer(0.38, false).timeout
 	if not _is_token_valid(token):
 		return
 
@@ -491,17 +496,18 @@ func _trigger_slash_hitbox(dir: Vector2) -> void:
 	# Titik pusat sabetan mengikuti arah ke player saat capit jatuh, bukan hanya kiri/kanan
 	var hit_center := global_position + dir * melee_slash_offset
 
-	if slash_area:
-		slash_area.global_position = hit_center
-		slash_area.monitoring = true
+	var active_slash := slash_area_left if (face_left and slash_area_left != null) else slash_area
+	if active_slash:
+		active_slash.global_position = hit_center
+		active_slash.monitoring = true
 
 	if player.global_position.distance_to(hit_center) <= melee_slash_reach:
 		_damage_player(melee_damage, 0.5)
 
-	if slash_area:
-		get_tree().create_timer(0.18).timeout.connect(func():
-			if is_instance_valid(slash_area):
-				slash_area.monitoring = false
+	if active_slash:
+		get_tree().create_timer(0.18, false).timeout.connect(func():
+			if is_instance_valid(active_slash):
+				active_slash.monitoring = false
 		)
 
 
@@ -547,7 +553,7 @@ func _attack_charge() -> void:
 		tween.tween_property(target_node, "modulate", Color.WHITE, windup_dur * 0.5)
 		await tween.finished
 	else:
-		await get_tree().create_timer(windup_dur).timeout
+		await get_tree().create_timer(windup_dur, false).timeout
 
 	if not _is_token_valid(token):
 		return
@@ -568,7 +574,7 @@ func _attack_charge() -> void:
 	_play_anim(charge_anim, true)
 
 	var dash_time := 0.62 if phase == 1 else 0.70
-	await get_tree().create_timer(dash_time).timeout
+	await get_tree().create_timer(dash_time, false).timeout
 	if not _is_token_valid(token):
 		return
 
@@ -634,7 +640,7 @@ func _stun(duration: float) -> void:
 	velocity = Vector2.ZERO
 	_play_anim("hit" if _has_anim("hit") else "idle", true)
 
-	await get_tree().create_timer(duration).timeout
+	await get_tree().create_timer(duration, false).timeout
 	if _is_token_valid(token):
 		_choose_next_action()
 
@@ -669,13 +675,13 @@ func _attack_bubbles() -> void:
 		tween.tween_property(target_node, "scale", _get_phase_scale(), 0.16)
 		await tween.finished
 	else:
-		await get_tree().create_timer(0.32).timeout
+		await get_tree().create_timer(0.32, false).timeout
 
 	if not _is_token_valid(token):
 		return
 
-	var duration := 2.6 if phase == 2 else 2.2
-	var step_interval := 0.18 if phase == 2 else 0.22
+	var duration := barrage_duration * (1.18 if phase == 2 else 1.0)
+	var step_interval := maxf(0.06, fire_interval_min if phase == 2 else fire_interval_max)
 	var elapsed := 0.0
 	var sweep_idx := 0
 
@@ -688,13 +694,13 @@ func _attack_bubbles() -> void:
 		_fire_sweeping_bubble(sweep_idx)
 		sweep_idx += 1
 
-		await get_tree().create_timer(step_interval).timeout
+		await get_tree().create_timer(step_interval, false).timeout
 		elapsed += step_interval
 
 	if not _is_token_valid(token):
 		return
 
-	await get_tree().create_timer(0.65).timeout
+	await get_tree().create_timer(0.65, false).timeout
 	if _is_token_valid(token):
 		_choose_next_action()
 
@@ -705,8 +711,8 @@ func _fire_sweeping_bubble(step_idx: int) -> void:
 	var origin := mouth.global_position if mouth else global_position
 	var to_player := (player.global_position - origin).angle()
 	# Pola menyapu terarah kiri-kanan langsung dari mulut kepiting
-	var sweep_offset := sin(float(step_idx) * 0.85) * deg_to_rad(28.0)
-	var angle := to_player + sweep_offset
+	var sweep_offset := sin(float(step_idx) * 0.85) * deg_to_rad(aim_jitter_deg)
+	var angle := randf_range(-PI, PI) if (random_shot_chance > 0.0 and randf() < random_shot_chance) else (to_player + sweep_offset)
 	var spd := randf_range(bubble_speed_min, bubble_speed_max * 0.92) * (1.08 if phase == 2 else 1.0)
 	var mode := "crescent" if (phase == 2 and step_idx % 3 == 0) else "bubble"
 	_spawn_projectile(angle, spd, mode)
@@ -751,7 +757,7 @@ func _attack_radial_skill() -> void:
 		tween.tween_property(target_node, "modulate", Color.WHITE, 0.22)
 		await tween.finished
 	else:
-		await get_tree().create_timer(0.5).timeout
+		await get_tree().create_timer(0.5, false).timeout
 
 	if not _is_token_valid(token):
 		return
@@ -759,7 +765,7 @@ func _attack_radial_skill() -> void:
 	_telegraph_mode = ""
 	queue_redraw()
 
-	var waves := 2 if phase == 2 else radial_waves_phase_1
+	var waves := radial_waves_phase_2 if phase == 2 else radial_waves_phase_1
 	var blade_count := radial_blade_count + (2 if phase == 2 else 0)
 	var base_angle := 0.0
 	if player and is_instance_valid(player):
@@ -779,12 +785,12 @@ func _attack_radial_skill() -> void:
 		for i in blade_count:
 			var ang := offset_angle + (TAU * float(i) / float(blade_count))
 			_spawn_projectile(ang, radial_blade_speed * (1.14 if phase == 2 else 1.0), "crescent")
-		await get_tree().create_timer(0.42 if phase == 2 else 0.45).timeout
+		await get_tree().create_timer(0.42 if phase == 2 else 0.45, false).timeout
 
 	if not _is_token_valid(token):
 		return
 
-	await get_tree().create_timer(0.55).timeout
+	await get_tree().create_timer(0.55, false).timeout
 	if _is_token_valid(token):
 		_choose_next_action()
 
@@ -904,7 +910,7 @@ func _play_hit_reaction() -> void:
 	_hit_anim_playing = true
 	_play_anim("hit", true)
 
-	await get_tree().create_timer(0.28).timeout
+	await get_tree().create_timer(0.28, false).timeout
 	if is_instance_valid(self) and not _is_dying and token == _hit_anim_token:
 		_hit_anim_playing = false
 
@@ -992,7 +998,7 @@ func _flash() -> void:
 	if target_node == null:
 		return
 	target_node.modulate = Color(1.0, 0.35, 0.45)
-	await get_tree().create_timer(0.08).timeout
+	await get_tree().create_timer(0.08, false).timeout
 	if is_instance_valid(self) and target_node and state != State.WINDUP and not _is_phase_transitioning:
 		target_node.modulate = Color.WHITE
 
@@ -1029,7 +1035,7 @@ func die() -> void:
 	var death_anim := "death" if _has_anim("death") else "dead"
 	if anim and _has_anim(death_anim):
 		_play_anim(death_anim, true)
-		await get_tree().create_timer(_anim_length(death_anim) + 0.35).timeout
+		await get_tree().create_timer(_anim_length(death_anim) + 0.35, false).timeout
 
 	if not is_instance_valid(self):
 		return

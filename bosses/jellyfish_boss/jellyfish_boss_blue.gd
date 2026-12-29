@@ -157,13 +157,15 @@ var _active_telegraphs: Array[Node] = []
 # READY
 # ============================================================
 
-func _ready() -> void:
+func _init() -> void:
 	boss_title = "ABYSSAL STORM JELLYFISH"
 	max_health = 700
 	speed = 85.0
 	contact_damage = 1
 	currency_reward = 40
 
+
+func _ready() -> void:
 	super._ready()
 
 	if muzzle == null:
@@ -282,7 +284,7 @@ func _start_triple_shot() -> void:
 	if anim:
 		BossFx.squash_stretch(anim, _base_anim_scale, Vector2(0.88, 1.15), 0.08, 0.16)
 
-	await get_tree().create_timer(0.25).timeout
+	await get_tree().create_timer(0.25, false).timeout
 
 	if not is_instance_valid(self) or _is_dying or token != _cast_token:
 		return
@@ -291,7 +293,7 @@ func _start_triple_shot() -> void:
 
 	# Combo burst di Phase 2 (2 volley beruntun dengan jeda jelas)
 	if phase == 2:
-		await get_tree().create_timer(0.34).timeout
+		await get_tree().create_timer(0.34, false).timeout
 
 		if not is_instance_valid(self) or _is_dying or token != _cast_token:
 			return
@@ -299,7 +301,7 @@ func _start_triple_shot() -> void:
 		_play_anim(&"attack", true)
 		_fire_triple_projectiles()
 
-	await get_tree().create_timer(0.32 if phase == 2 else 0.35).timeout
+	await get_tree().create_timer(0.32 if phase == 2 else 0.35, false).timeout
 
 	if not is_instance_valid(self) or _is_dying or token != _cast_token:
 		return
@@ -390,7 +392,7 @@ func _start_summon_electric_zones() -> void:
 	if is_instance_valid(SfxManager):
 		SfxManager.play("enemy_electric_zap", -10.5, 0.68, 0.80)
 
-	await get_tree().create_timer(0.4 if phase == 2 else 0.5).timeout
+	await get_tree().create_timer(0.4 if phase == 2 else 0.5, false).timeout
 
 	if not is_instance_valid(self) or _is_dying or token != _cast_token:
 		return
@@ -401,7 +403,7 @@ func _start_summon_electric_zones() -> void:
 	if not is_instance_valid(self) or _is_dying or token != _cast_token:
 		return
 
-	await get_tree().create_timer(0.5 if phase == 2 else 0.6).timeout
+	await get_tree().create_timer(0.5 if phase == 2 else 0.6, false).timeout
 
 	if anim:
 		anim.modulate = _base_visual_modulate
@@ -497,7 +499,7 @@ func _spawn_random_electric_zones(token: int) -> void:
 	# 3. TUNGGU COUNTDOWN SELESAI
 	# --------------------------------------------------------
 
-	await get_tree().create_timer(active_telegraph_time).timeout
+	await get_tree().create_timer(active_telegraph_time, false).timeout
 
 	# Boss mati atau masuk transisi fase ketika sedang merapal skill.
 	if not is_instance_valid(self) or _is_dying or token != _cast_token:

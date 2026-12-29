@@ -156,8 +156,11 @@ func _sync_vfx_redraw() -> void:
 # ============================================================
 
 func _move_behavior(_delta: float) -> void:
-	if _is_dying or _hit_lock or _is_attacking:
+	if _is_dying or _is_attacking:
 		velocity = Vector2.ZERO
+		return
+	if _hit_lock:
+		velocity = knockback
 		return
 
 	if player == null or not is_instance_valid(player):
@@ -416,7 +419,7 @@ func _play_hit() -> void:
 	jelly_sprite.frame = 0
 
 	# Stun singkat saja agar tidak diam lama saat terkena tembakan beruntun
-	await get_tree().create_timer(minf(hit_stun_duration, _get_anim_duration(ANIM_HIT))).timeout
+	await get_tree().create_timer(minf(hit_stun_duration, _get_anim_duration(ANIM_HIT)), false).timeout
 	if is_instance_valid(self) and not _is_dying and token == _hit_token and _hit_lock:
 		_hit_lock = false
 		_play(ANIM_WALK)
@@ -457,7 +460,7 @@ func die() -> void:
 		jelly_sprite.play(ANIM_DEATH)
 		jelly_sprite.frame = 0
 		# Failsafe agar enemy pasti terhapus meski sinyal animasi terlewat
-		await get_tree().create_timer(_get_anim_duration(ANIM_DEATH) + 0.25).timeout
+		await get_tree().create_timer(_get_anim_duration(ANIM_DEATH) + 0.25, false).timeout
 		if is_instance_valid(self) and not is_queued_for_deletion():
 			super.die()
 	else:

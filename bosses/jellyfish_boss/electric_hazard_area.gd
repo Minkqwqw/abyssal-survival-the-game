@@ -124,6 +124,13 @@ func setup(
 	duration = p_duration
 	hazard_color = p_color
 	telegraph_time = p_telegraph
+	_elapsed_time = 0.0
+	if telegraph_time > 0.0:
+		is_active = false
+		monitoring = false
+	else:
+		is_active = true
+		monitoring = true
 
 	if _circle_shape:
 		_circle_shape.radius = radius

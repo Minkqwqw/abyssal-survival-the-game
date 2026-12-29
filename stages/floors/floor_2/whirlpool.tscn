@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://stages/floors/floor_2/whirlpool.gd" id="1_whirl"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_whirl"]
+resource_local_to_scene = true
 radius = 180.0
 
 [sub_resource type="Curve" id="Curve_particles"]

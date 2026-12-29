@@ -59,14 +59,18 @@ var _last_rush_trail_pos: Vector2 = Vector2.ZERO
 var _has_rush_trail_pos: bool = false
 
 
-func _ready() -> void:
+func _init() -> void:
 	boss_title = "CRIMSON VOLT JELLYFISH"
 	max_health = 820
 	speed = 195.0 # Gerak dasar cepat
 	contact_damage = 1
 	currency_reward = 40
 
+
+func _ready() -> void:
 	super._ready()
+	if is_instance_valid(GameState):
+		rush_speed = GameState.scale_enemy_speed(rush_speed)
 
 	_init_burst_area()
 
@@ -316,7 +320,7 @@ func _start_burst_attack() -> void:
 	queue_redraw()
 
 	# Tunggu jeda windup telegraph
-	await get_tree().create_timer(_burst_current_windup).timeout
+	await get_tree().create_timer(_burst_current_windup, false).timeout
 
 	if _is_dying or not is_instance_valid(self) or token != _cast_token:
 		return
@@ -330,7 +334,7 @@ func _start_burst_attack() -> void:
 	_spawn_large_burst_hazard()
 
 	# Jeda pemulihan setelah ledakan
-	await get_tree().create_timer(0.35 if phase == 2 else 0.4).timeout
+	await get_tree().create_timer(0.35 if phase == 2 else 0.4, false).timeout
 
 	if _is_dying or not is_instance_valid(self) or token != _cast_token:
 		return
@@ -386,7 +390,7 @@ func _execute_burst_explosion() -> void:
 				if proj.has_method("setup"):
 					proj.setup(shot_dir, scaled_bolt_dmg, -1.0, Color(1.0, 0.38, 0.52, 1.0))
 
-	await get_tree().create_timer(0.1).timeout
+	await get_tree().create_timer(0.1, false).timeout
 	if is_instance_valid(burst_area):
 		burst_area.monitoring = false
 

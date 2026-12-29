@@ -537,16 +537,16 @@ func load_progress() -> void:
 # ============================================================
 
 func reset_progress() -> void:
+	if is_instance_valid(LobbyProgressState):
+		LobbyProgressState.reset_progress()
+	if is_instance_valid(GameState):
+		GameState.reset_state(false)
+
 	max_unlocked_stage = 1
 	max_unlocked_level = LobbyProgressState.current_unlocked_floor if is_instance_valid(LobbyProgressState) else 1
 	current_level_id = 1
 	current_stage_id = 0
 	run_elapsed_seconds = 0.0
-
-	if is_instance_valid(GameState):
-		GameState.reset_state(false)
-	if is_instance_valid(LobbyProgressState):
-		LobbyProgressState.reset_progress()
 
 	save_progress()
 

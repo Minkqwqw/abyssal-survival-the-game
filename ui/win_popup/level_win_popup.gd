@@ -55,12 +55,20 @@ func _ready() -> void:
 
 	if lobby_btn:
 		lobby_btn.pressed.connect(_on_lobby_pressed)
-		lobby_btn.mouse_entered.connect(func(): lobby_btn.modulate = Color(0.80, 0.94, 0.98, 1.0))
+		lobby_btn.mouse_entered.connect(func(): lobby_btn.modulate = Color(1.12, 1.16, 1.20, 1.0))
 		lobby_btn.mouse_exited.connect(func(): lobby_btn.modulate = Color.WHITE)
 		lobby_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
 	_refresh_ui()
 	call_deferred("_play_intro_animation")
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _transitioning or not visible:
+		return
+	if event.is_action_pressed("ui_accept") or event.is_action_pressed("ui_cancel"):
+		_on_lobby_pressed()
+		get_viewport().set_input_as_handled()
 
 
 func _refresh_ui() -> void:
@@ -108,7 +116,7 @@ func _refresh_ui() -> void:
 	if details_label:
 		details_label.text = (
 			"Abyssal Pearls Run Ini: +%d P    |    Total Pearls Tersimpan: %d P\n"
-			+ "Senjata: %s    |    Item Pasif: %s"
+			+ "Senjata: %s    |    Battle Gear: %s"
 		) % [_pearls_earned, total_pearls, weapon_name, gear_str]
 
 	if unlock_banner and unlock_label:

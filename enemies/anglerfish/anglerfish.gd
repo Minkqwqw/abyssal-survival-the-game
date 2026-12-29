@@ -386,7 +386,7 @@ func _check_contact_damage() -> void:
 			if player.has_method("take_damage"):
 				player.take_damage(contact_damage)
 				can_damage = false
-				await get_tree().create_timer(damage_cooldown).timeout
+				await get_tree().create_timer(damage_cooldown, false).timeout
 				if is_instance_valid(self):
 					can_damage = true
 
@@ -499,7 +499,7 @@ func take_damage(amount: int) -> void:
 		anim_sprite.frame = 0
 
 	# Stun singkat saja agar tidak diam lama saat terkena serangan beruntun
-	await get_tree().create_timer(hit_stun_duration).timeout
+	await get_tree().create_timer(hit_stun_duration, false).timeout
 	if is_instance_valid(self) and not _is_dead and token == _hit_token and _is_hit:
 		_is_hit = false
 		_play_animation("walk" if is_aggro else "idle")
@@ -514,7 +514,7 @@ func _flash() -> void:
 
 	anim_sprite.modulate = Color(1.0, 0.3, 0.3, alpha)
 
-	await get_tree().create_timer(0.08).timeout
+	await get_tree().create_timer(0.08, false).timeout
 
 	if not is_instance_valid(self) or _is_dead:
 		return
@@ -566,7 +566,7 @@ func die() -> void:
 		var fps := anim_sprite.sprite_frames.get_animation_speed("death")
 		var fcnt := anim_sprite.sprite_frames.get_frame_count("death")
 		var dur := (float(fcnt) / fps) if fps > 0.0 else 0.6
-		await get_tree().create_timer(clampf(dur, 0.2, 1.5)).timeout
+		await get_tree().create_timer(clampf(dur, 0.2, 1.5), false).timeout
 
 	if is_instance_valid(self):
 		super.die()

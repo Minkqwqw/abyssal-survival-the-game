@@ -5,6 +5,7 @@ signal menu_closed
 const PORTRAIT_TEX: Texture2D = preload("res://assets/sprites/player_idle_sheet.png")
 const PEARL_TEX: Texture2D = preload("res://ui/main_menu/assets/pearl_orb.png")
 
+@onready var center_root: Control = $CenterRoot
 @onready var close_btn: TextureButton = $CenterRoot/PanelBg/CloseButton
 @onready var pearls_label: Label = $CenterRoot/PanelBg/HeaderPearlBar/PearlsLabel
 
@@ -48,10 +49,11 @@ func _ready() -> void:
 
 	if close_btn:
 		close_btn.pressed.connect(_close)
-		close_btn.mouse_entered.connect(func(): close_btn.modulate = Color(0.70, 0.72, 0.78, 1.0))
+		close_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		close_btn.mouse_entered.connect(func(): close_btn.modulate = Color(1.18, 1.24, 1.28, 1.0))
 		close_btn.mouse_exited.connect(func(): close_btn.modulate = Color.WHITE)
-		close_btn.button_down.connect(func(): close_btn.modulate = Color(0.52, 0.55, 0.62, 1.0))
-		close_btn.button_up.connect(func(): close_btn.modulate = Color(0.70, 0.72, 0.78, 1.0))
+		close_btn.button_down.connect(func(): close_btn.modulate = Color(0.86, 0.90, 0.95, 1.0))
+		close_btn.button_up.connect(func(): close_btn.modulate = Color(1.18, 1.24, 1.28, 1.0))
 	if swap_weapon_btn:
 		swap_weapon_btn.pressed.connect(_on_swap_weapon_pressed)
 	if primary_option:
@@ -86,8 +88,26 @@ func _ready() -> void:
 	_setup_visual_loadout_ui()
 	_build_category_filters()
 	_select_tab("weapons")
+	_fit_center_root_to_viewport()
+	if get_viewport() and not get_viewport().size_changed.is_connected(_fit_center_root_to_viewport):
+		get_viewport().size_changed.connect(_fit_center_root_to_viewport)
 	if is_instance_valid(SfxManager):
 		SfxManager.play("ui_open", -12.0, 0.97, 1.03, 120)
+
+
+func _fit_center_root_to_viewport() -> void:
+	if center_root == null or get_viewport() == null:
+		return
+	var vp := get_viewport().get_visible_rect().size
+	var s := minf(1.0, minf((vp.x - 32.0) / 1400.0, (vp.y - 32.0) / 940.0))
+	center_root.pivot_offset = center_root.size * 0.5
+	center_root.scale = Vector2(s, s)
+
+
+func _exit_tree() -> void:
+	if _paused_by_self and get_tree():
+		get_tree().paused = false
+		_paused_by_self = false
 
 
 func _input(event: InputEvent) -> void:

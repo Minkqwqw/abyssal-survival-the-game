@@ -36,6 +36,9 @@ func _ready() -> void:
 
 	if close_btn:
 		close_btn.pressed.connect(_on_resume_pressed)
+		close_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		close_btn.mouse_entered.connect(func(): close_btn.modulate = Color(1.18, 1.24, 1.28, 1.0))
+		close_btn.mouse_exited.connect(func(): close_btn.modulate = Color.WHITE)
 	if resume_btn:
 		resume_btn.pressed.connect(_on_resume_pressed)
 	if how_to_play_btn:
@@ -112,11 +115,22 @@ func _on_how_to_play_pressed() -> void:
 
 
 func _on_lobby_pressed() -> void:
-	get_tree().paused = false
-	if is_instance_valid(StageManager):
-		StageManager.return_to_lobby()
-	else:
-		get_tree().change_scene_to_file("res://hub/hub.tscn")
+	if _active_confirm_dialog and is_instance_valid(_active_confirm_dialog):
+		return
+	_active_confirm_dialog = CONFIRM_DIALOG.show_dialog(
+		self,
+		"KEMBALI KE LOBBY?",
+		"Pertempuran pada stage saat ini akan dihentikan.\nApakah kamu yakin ingin kembali ke Lobby?",
+		func():
+			get_tree().paused = false
+			if is_instance_valid(StageManager):
+				StageManager.return_to_lobby()
+			else:
+				get_tree().change_scene_to_file("res://hub/hub.tscn"),
+		"YA",
+		"TIDAK",
+		false
+	)
 
 
 func _on_main_menu_pressed() -> void:

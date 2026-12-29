@@ -1,5 +1,6 @@
 extends Control
 
+const CONFIRM_DIALOG := preload("res://ui/common/confirm_dialog.gd")
 const TEX_BTN_NORM: Texture2D = preload("res://ui/main_menu/assets/btn_normal.png")
 const TEX_BTN_HOV: Texture2D = preload("res://ui/main_menu/assets/btn_hover.png")
 const TEX_BTN_PRS: Texture2D = preload("res://ui/main_menu/assets/btn_pressed.png")
@@ -12,6 +13,7 @@ const DIFFICULTY_LIST: Array[int] = [
 ]
 
 @onready var bg_secondary: TextureRect = $BgSecondary
+@onready var main_frame: Control = $MainFrame
 @onready var header_label: Label = $MainFrame/HeaderLabel
 @onready var sub_header_label: Label = $MainFrame/SubHeaderLabel
 @onready var back_button: Button = $MainFrame/BackButton
@@ -23,7 +25,7 @@ const DIFFICULTY_LIST: Array[int] = [
 @onready var fade_rect: ColorRect = $FadeRect
 
 var _pending_new_slot: int = -1
-var _confirm_delete_slot: int = -1
+var _active_confirm_dialog: Node = null
 var _transitioning: bool = false
 
 
@@ -48,6 +50,9 @@ func _ready() -> void:
 	back_button.pressed.connect(_on_back_pressed)
 
 	_show_slot_selection()
+	_fit_main_frame_to_viewport()
+	if get_viewport() and not get_viewport().size_changed.is_connected(_fit_main_frame_to_viewport):
+		get_viewport().size_changed.connect(_fit_main_frame_to_viewport)
 
 	if fade_rect:
 		fade_rect.color.a = 1.0
@@ -55,8 +60,17 @@ func _ready() -> void:
 		tween.tween_property(fade_rect, "color:a", 0.0, 0.35)
 
 
+func _fit_main_frame_to_viewport() -> void:
+	if main_frame == null or get_viewport() == null:
+		return
+	var vp := get_viewport().get_visible_rect().size
+	var s := minf(1.0, minf((vp.x - 32.0) / 1720.0, (vp.y - 32.0) / 920.0))
+	main_frame.pivot_offset = main_frame.size * 0.5
+	main_frame.scale = Vector2(s, s)
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if _transitioning:
+	if _transitioning or (_active_confirm_dialog and is_instance_valid(_active_confirm_dialog)):
 		return
 	if event.is_action_pressed("ui_cancel"):
 		_on_back_pressed()
@@ -130,7 +144,6 @@ func _create_textured_action_button(label_text: String, font_size: int = 20) -> 
 
 func _show_slot_selection() -> void:
 	_pending_new_slot = -1
-	_confirm_delete_slot = -1
 
 	header_label.text = "PILIH SAVE SLOT"
 	sub_header_label.text = "Pilih slot penyimpanan untuk melanjutkan progres atau memulai petualangan baru"
@@ -239,8 +252,9 @@ func _build_slot_card(slot_idx: int, summary: Dictionary) -> Panel:
 		vbox.alignment = BoxContainer.ALIGNMENT_CENTER
 		info_box.add_child(vbox)
 
+		var total_lvls := StageManager.TOTAL_LEVELS if is_instance_valid(StageManager) else 5
 		var floor_lbl := Label.new()
-		floor_lbl.text = "Level Terbuka:  %d / 5" % int(summary.get("unlocked_floors", 1))
+		floor_lbl.text = "Level Terbuka:  %d / %d" % [int(summary.get("unlocked_floors", 1)), total_lvls]
 		floor_lbl.add_theme_font_size_override("font_size", 21)
 		floor_lbl.add_theme_color_override("font_color", Color(0.86, 0.96, 1.0, 1.0))
 		vbox.add_child(floor_lbl)
@@ -283,18 +297,17 @@ func _build_slot_card(slot_idx: int, summary: Dictionary) -> Panel:
 		load_btn.pressed.connect(_on_load_slot_pressed.bind(slot_idx))
 		card.add_child(load_btn)
 
-		# Secondary button: HAPUS SAVE (2-step confirm)
+		# Secondary button: HAPUS SAVE (via ConfirmDialog)
 		var del_btn := Button.new()
 		del_btn.position = Vector2(90, 506)
 		del_btn.size = Vector2(300, 46)
 		del_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-		var confirming := (_confirm_delete_slot == slot_idx)
-		del_btn.text = "KONFIRMASI HAPUS SLOT?" if confirming else "HAPUS SAVE"
+		del_btn.text = "HAPUS SAVE"
 		del_btn.add_theme_font_size_override("font_size", 18)
 		_style_flat_button(
 			del_btn,
-			Color(0.42, 0.08, 0.10, 0.96) if confirming else Color(0.14, 0.06, 0.08, 0.88),
-			Color(1.0, 0.42, 0.42, 0.96) if confirming else Color(0.76, 0.30, 0.34, 0.72)
+			Color(0.14, 0.06, 0.08, 0.88),
+			Color(0.76, 0.30, 0.34, 0.72)
 		)
 		del_btn.pressed.connect(_on_delete_slot_pressed.bind(slot_idx))
 		card.add_child(del_btn)
@@ -331,16 +344,20 @@ func _on_load_slot_pressed(slot_idx: int) -> void:
 
 
 func _on_delete_slot_pressed(slot_idx: int) -> void:
-	if _transitioning:
+	if _transitioning or (_active_confirm_dialog and is_instance_valid(_active_confirm_dialog)):
 		return
-	if _confirm_delete_slot != slot_idx:
-		_confirm_delete_slot = slot_idx
-		_rebuild_slot_cards()
-		return
-	_confirm_delete_slot = -1
-	if is_instance_valid(SaveManager):
-		SaveManager.delete_slot(slot_idx)
-	_rebuild_slot_cards()
+	_active_confirm_dialog = CONFIRM_DIALOG.show_dialog(
+		self,
+		"HAPUS SAVE SLOT %d?" % slot_idx,
+		"Seluruh progres, senjata, dan Abyssal Pearls pada Save Slot %d akan dihapus permanen.\nApakah kamu yakin?" % slot_idx,
+		func():
+			if is_instance_valid(SaveManager):
+				SaveManager.delete_slot(slot_idx)
+			_rebuild_slot_cards(),
+		"HAPUS",
+		"BATAL",
+		true
+	)
 
 
 # ============================================================
@@ -349,7 +366,6 @@ func _on_delete_slot_pressed(slot_idx: int) -> void:
 
 func _show_difficulty_selection(slot_idx: int) -> void:
 	_pending_new_slot = slot_idx
-	_confirm_delete_slot = -1
 
 	header_label.text = "PILIH TINGKAT KESULITAN"
 	sub_header_label.text = "Menyiapkan Save Slot %d  •  Tentukan tingkat kesulitan petualanganmu" % slot_idx

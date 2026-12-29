@@ -16,6 +16,8 @@ var _is_danger: bool = false
 
 var _center_root: Control = null
 var _dim_overlay: ColorRect = null
+var _yes_btn: TextureButton = null
+var _no_btn: TextureButton = null
 
 
 static func show_dialog(
@@ -47,8 +49,19 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if visible and event.is_action_pressed("ui_cancel"):
+	if not visible:
+		return
+	if event.is_action_pressed("ui_cancel"):
 		_on_no_pressed()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_accept"):
+		var focused := get_viewport().gui_get_focus_owner()
+		if focused == _no_btn:
+			_on_no_pressed()
+		elif focused == _yes_btn or not _is_danger:
+			_on_yes_pressed()
+		else:
+			_on_no_pressed()
 		get_viewport().set_input_as_handled()
 
 
@@ -60,21 +73,17 @@ func _build_ui() -> void:
 	_dim_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 	add_child(_dim_overlay)
 
-	_center_root = Control.new()
-	_center_root.name = "CenterRoot"
-	_center_root.anchor_left = 0.5
-	_center_root.anchor_top = 0.5
-	_center_root.anchor_right = 0.5
-	_center_root.anchor_bottom = 0.5
-	_center_root.offset_left = -300.0
-	_center_root.offset_top = -155.0
-	_center_root.offset_right = 300.0
-	_center_root.offset_bottom = 155.0
-	add_child(_center_root)
+	var center_box := CenterContainer.new()
+	center_box.name = "CenterBox"
+	center_box.set_anchors_preset(Control.PRESET_FULL_RECT)
+	center_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(center_box)
 
 	var accent := Color(1.0, 0.36, 0.36, 0.95) if _is_danger else Color(0.32, 0.88, 0.96, 0.92)
 	var panel := PanelContainer.new()
-	panel.set_anchors_preset(Control.PRESET_FULL_RECT)
+	panel.name = "CenterRoot"
+	panel.custom_minimum_size = Vector2(600, 290)
+	_center_root = panel
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.025, 0.065, 0.115, 0.98)
 	sb.border_color = accent
@@ -87,9 +96,10 @@ func _build_ui() -> void:
 	sb.content_margin_top = 26
 	sb.content_margin_bottom = 26
 	panel.add_theme_stylebox_override("panel", sb)
-	_center_root.add_child(panel)
+	center_box.add_child(panel)
 
 	var vbox := VBoxContainer.new()
+	vbox.custom_minimum_size = Vector2(536, 0)
 	vbox.alignment = BoxContainer.ALIGNMENT_CENTER
 	vbox.add_theme_constant_override("separation", 18)
 	panel.add_child(vbox)
@@ -119,13 +129,18 @@ func _build_ui() -> void:
 	vbox.add_child(btn_row)
 
 	var yes_color := Color(1.0, 0.80, 0.80, 1.0) if _is_danger else Color(0.88, 1.0, 0.94, 1.0)
-	var yes_btn := _make_action_button(_yes_text, yes_color)
-	yes_btn.pressed.connect(_on_yes_pressed)
-	btn_row.add_child(yes_btn)
+	_yes_btn = _make_action_button(_yes_text, yes_color)
+	_yes_btn.pressed.connect(_on_yes_pressed)
+	btn_row.add_child(_yes_btn)
 
-	var no_btn := _make_action_button(_no_text, Color(0.90, 0.96, 1.0, 1.0))
-	no_btn.pressed.connect(_on_no_pressed)
-	btn_row.add_child(no_btn)
+	_no_btn = _make_action_button(_no_text, Color(0.90, 0.96, 1.0, 1.0))
+	_no_btn.pressed.connect(_on_no_pressed)
+	btn_row.add_child(_no_btn)
+
+	if _is_danger:
+		_no_btn.call_deferred("grab_focus")
+	else:
+		_yes_btn.call_deferred("grab_focus")
 
 
 func _make_action_button(label_text: String, text_color: Color) -> TextureButton:
@@ -172,10 +187,14 @@ func _play_intro() -> void:
 
 
 func _on_yes_pressed() -> void:
+	if is_instance_valid(SfxManager):
+		SfxManager.play("ui_confirm", -10.5, 0.98, 1.04)
 	confirmed.emit()
 	queue_free()
 
 
 func _on_no_pressed() -> void:
+	if is_instance_valid(SfxManager):
+		SfxManager.play("ui_cancel", -12.0, 0.96, 1.04)
 	cancelled.emit()
 	queue_free()

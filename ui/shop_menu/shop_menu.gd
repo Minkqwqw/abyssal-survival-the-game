@@ -6,6 +6,7 @@ extends CanvasLayer
 @onready var tab_ammo_btn: Button = get_node_or_null("CenterRoot/PanelFrame/TabsRow/TabAmmoBtn") as Button
 @onready var tab_gear_btn: Button = $CenterRoot/PanelFrame/TabsRow/TabGearBtn
 @onready var category_row: HBoxContainer = $CenterRoot/PanelFrame/CategoryFilterRow
+@onready var scroll_container: ScrollContainer = $CenterRoot/PanelFrame/ScrollContainer
 @onready var content_vbox: VBoxContainer = $CenterRoot/PanelFrame/ScrollContainer/ContentVBox
 @onready var feedback_label: Label = $CenterRoot/PanelFrame/FeedbackLabel
 
@@ -22,10 +23,11 @@ func _ready() -> void:
 				SfxManager.play("ui_close", -12.0, 0.97, 1.03, 120)
 			queue_free()
 		)
-		close_btn.mouse_entered.connect(func(): close_btn.modulate = Color(0.70, 0.72, 0.78, 1.0))
+		close_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		close_btn.mouse_entered.connect(func(): close_btn.modulate = Color(1.18, 1.24, 1.28, 1.0))
 		close_btn.mouse_exited.connect(func(): close_btn.modulate = Color.WHITE)
-		close_btn.button_down.connect(func(): close_btn.modulate = Color(0.52, 0.55, 0.62, 1.0))
-		close_btn.button_up.connect(func(): close_btn.modulate = Color(0.70, 0.72, 0.78, 1.0))
+		close_btn.button_down.connect(func(): close_btn.modulate = Color(0.86, 0.90, 0.95, 1.0))
+		close_btn.button_up.connect(func(): close_btn.modulate = Color(1.18, 1.24, 1.28, 1.0))
 	if tab_weapons_btn:
 		tab_weapons_btn.pressed.connect(func(): _select_tab("weapons"))
 	if tab_ammo_btn:
@@ -87,8 +89,11 @@ func _build_category_filters() -> void:
 
 func _select_tab(tab_name: String) -> void:
 	_current_tab = tab_name
+	var show_cats := (tab_name == "weapons")
 	if category_row:
-		category_row.visible = (tab_name == "weapons")
+		category_row.visible = show_cats
+	if scroll_container:
+		scroll_container.offset_top = 216.0 if show_cats else 166.0
 	_refresh_ui()
 
 
@@ -180,7 +185,7 @@ func _do_refresh_ui() -> void:
 	_style_tab(tab_gear_btn, _current_tab == "gear", Color(1.0, 0.84, 0.40, 1.0))
 	if tab_gear_btn:
 		var rec_f3 := _is_deep_lantern_recommended()
-		tab_gear_btn.text = "Battle Gear  ★ LT. 3" if rec_f3 else "Battle Gear"
+		tab_gear_btn.text = "BATTLE GEAR  ★ LT. 3" if rec_f3 else "BATTLE GEAR"
 
 	for cid in _cat_buttons:
 		var c_accent: Color = Color(0.38, 0.94, 1.0, 1.0)

@@ -71,7 +71,6 @@ const STAGE_CLEAR_UI_PATH: String = "res://ui/stage_clear/stage_clear.tscn"
 const BOSS_DROP_ITEM_SCENE: PackedScene = preload("res://stages/boss_drop_item.tscn")
 const STORY_EVENT_TRIGGER_SCENE: PackedScene = preload("res://stages/story_event_trigger.tscn")
 const DIALOGUE_BOX_SCENE: PackedScene = preload("res://prologue/dialogue_box.tscn")
-const EPILOG_CAPSULE_SCENE: PackedScene = preload("res://stages/epilog_capsule.tscn")
 const F5_FLASHBACK_SCRIPT: Script = preload("res://stages/f5_flashback_cutscene.gd")
 const BOSS_1_PATH: String = "res://bosses/crab_boss/crab_boss.tscn"
 const BOSS_2_PATH: String = "res://bosses/jellyfish_boss/jellyfish_boss.tscn"
@@ -88,6 +87,7 @@ var _active_boss: Node2D = null
 var _boss_last_pos: Vector2 = Vector2(0.0, -140.0)
 var _boss_bark_stage: int = 0
 var _bark_layer: CanvasLayer = null
+var _bark_tween: Tween = null
 var _cutscene_cam: Camera2D = null
 var _f5_executed_boss: Node2D = null
 var _f5_epilog_items_collected: int = 0
@@ -420,11 +420,15 @@ func _check_boss_midfight_bark() -> void:
 
 
 func show_story_bark(speaker: String, text: String, accent: Color = Color(0.55, 0.94, 1.0, 1.0), duration: float = 3.0) -> void:
+	if _bark_tween and _bark_tween.is_valid():
+		_bark_tween.kill()
+	_bark_tween = null
 	if _bark_layer and is_instance_valid(_bark_layer):
 		_bark_layer.queue_free()
-	_bark_layer = CanvasLayer.new()
-	_bark_layer.layer = 38
-	add_child(_bark_layer)
+	var layer := CanvasLayer.new()
+	layer.layer = 38
+	_bark_layer = layer
+	add_child(layer)
 
 	var panel := PanelContainer.new()
 	panel.anchor_left = 0.5
@@ -447,7 +451,7 @@ func show_story_bark(speaker: String, text: String, accent: Color = Color(0.55, 
 	sb.content_margin_bottom = 10
 	panel.add_theme_stylebox_override("panel", sb)
 	panel.modulate.a = 0.0
-	_bark_layer.add_child(panel)
+	layer.add_child(panel)
 
 	var lbl := Label.new()
 	lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -458,14 +462,18 @@ func show_story_bark(speaker: String, text: String, accent: Color = Color(0.55, 
 	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	panel.add_child(lbl)
 
-	var tw := create_tween()
+	var tw := layer.create_tween()
+	_bark_tween = tw
 	tw.tween_property(panel, "modulate:a", 1.0, 0.25)
 	tw.tween_interval(duration)
 	tw.tween_property(panel, "modulate:a", 0.0, 0.4)
 	tw.tween_callback(func():
-		if is_instance_valid(_bark_layer):
-			_bark_layer.queue_free()
+		if is_instance_valid(layer):
+			layer.queue_free()
+		if _bark_layer == layer:
 			_bark_layer = null
+		if _bark_tween == tw:
+			_bark_tween = null
 	)
 
 
@@ -759,14 +767,31 @@ func _spawn_boss() -> void:
 			boss.process_mode = Node.PROCESS_MODE_INHERIT
 
 
-func _on_boss5_stunned(_boss_node: Node2D) -> void:
-	# Nonaktifkan hazard api di arena Lantai 5 agar pemain aman berjalan mendekati Boss untuk Eksekusi [E]
+func _deactivate_all_stage_hazards() -> void:
+	if get_tree():
+		for hz in get_tree().get_nodes_in_group("stage_hazard"):
+			if is_instance_valid(hz):
+				if hz.has_method("deactivate"):
+					hz.deactivate()
+				elif hz.has_method("set_hazard_enabled"):
+					hz.set_hazard_enabled(false)
 	for child in get_children():
-		if String(child.name).begins_with("FlameVent"):
-			child.set_process(false)
-			child.set_physics_process(false)
-			if child is CanvasItem:
-				(child as CanvasItem).visible = false
+		if is_instance_valid(child) and String(child.name).begins_with("FlameVent"):
+			if child.has_method("deactivate"):
+				child.deactivate()
+			else:
+				child.set_process(false)
+				child.set_physics_process(false)
+				if child is Area2D:
+					(child as Area2D).set_deferred("monitoring", false)
+					(child as Area2D).set_deferred("monitorable", false)
+				if child is CanvasItem:
+					(child as CanvasItem).visible = false
+
+
+func _on_boss5_stunned(_boss_node: Node2D) -> void:
+	# Nonaktifkan seluruh hazard (termasuk monitoring Area2D FlameVent) agar pemain aman berjalan untuk Eksekusi [E]
+	_deactivate_all_stage_hazards()
 	_set_objective_text("Dekati Gurita Raksasa (???) & tekan [E] untuk Eksekusi!", "alert")
 
 
@@ -1138,6 +1163,7 @@ func _on_boss_died() -> void:
 			AchievementManager.on_boss_defeated(lvl_mult, p_hp, GameState.run_damage_taken, elapsed, GameState.difficulty)
 
 	_active_boss = null
+	_deactivate_all_stage_hazards()
 	var active_level := _get_active_level()
 
 	# Lantai 5: replay setelah pernah tamat langsung buka pintu keluar (menuju Win Pop-Up); pertama kali putar Flashback + Ending
@@ -1209,31 +1235,6 @@ func _after_boss_drop_reaction(active_level: int) -> void:
 	_unlock_exit_portal()
 
 
-func _start_floor5_epilog_sequence() -> void:
-	if exit_portal:
-		exit_portal.visible = false
-		if exit_portal.has_method("set_exit_unlocked"):
-			exit_portal.set_exit_unlocked(false)
-
-	var capsule: Area2D = EPILOG_CAPSULE_SCENE.instantiate() as Area2D if EPILOG_CAPSULE_SCENE else null
-	if capsule:
-		capsule.global_position = Vector2(0.0, -210.0)
-		if capsule.has_signal("epilog_completed"):
-			capsule.connect("epilog_completed", _on_floor5_ending_finished, CONNECT_ONE_SHOT)
-		add_child(capsule)
-	else:
-		_on_floor5_ending_finished()
-		return
-
-	var epilog_lines: Array[Dictionary] = LoreDatabase.get_event_dialogue("epilog_monologue") if is_instance_valid(LoreDatabase) else []
-	if not epilog_lines.is_empty():
-		_play_inline_dialogue(epilog_lines, func():
-			_set_objective_text("Dekati Kapsul Medis & tekan [E] Masukkan Obat", "selected")
-		)
-	else:
-		_set_objective_text("Dekati Kapsul Medis & tekan [E] Masukkan Obat", "selected")
-
-
 func _play_inline_dialogue(lines: Array[Dictionary], on_finished: Callable = Callable()) -> void:
 	if lines.is_empty() or DIALOGUE_BOX_SCENE == null:
 		if on_finished.is_valid():
@@ -1264,16 +1265,6 @@ func _play_inline_dialogue(lines: Array[Dictionary], on_finished: Callable = Cal
 		dlg.queue_free()
 		if on_finished.is_valid():
 			on_finished.call()
-
-
-func _on_floor5_ending_finished() -> void:
-	if is_instance_valid(LobbyProgressState):
-		LobbyProgressState.mark_ending_completed()
-	if is_instance_valid(StageManager):
-		StageManager.save_progress()
-		StageManager.open_victory_screen()
-	else:
-		_unlock_exit_portal()
 
 
 func _schedule_stage_intro_story_event(active_level: int) -> void:
@@ -1439,12 +1430,7 @@ func _spawn_supply_popup(world_pos: Vector2, healed_hp: int) -> void:
 
 
 func _unlock_exit_portal() -> void:
-	for hz in get_tree().get_nodes_in_group("stage_hazard"):
-		if is_instance_valid(hz):
-			if hz.has_method("deactivate"):
-				hz.deactivate()
-			elif hz.has_method("set_hazard_enabled"):
-				hz.set_hazard_enabled(false)
+	_deactivate_all_stage_hazards()
 	if exit_portal and exit_portal.has_method("set_exit_unlocked"):
 		exit_portal.set_exit_unlocked(true)
 

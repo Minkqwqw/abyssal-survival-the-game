@@ -42,7 +42,6 @@
 | `E` | Interaksi (Finn, Shelly / Battle Shop, Lift Lab, Upgrade Station, Exit Portal, Item/Kapsul, Eksekusi) |
 | `Tab` | Buka / tutup Profile & Inventory (khusus di Lobby) |
 | `ESC` | Pause Menu / Kembali / Lewati Cutscene Prolog |
-| `F1` | Toggle God Mode (debug/testing) |
 
 ---
 

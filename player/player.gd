@@ -199,6 +199,9 @@ func _ready() -> void:
 	_bubble_shield_overlay.name = "BubbleShieldOverlay"
 	_bubble_shield_overlay.visible = false
 	add_child(_bubble_shield_overlay)
+	if is_instance_valid(GameState) and GameState.bubble_shield_cd_remaining > 0.0:
+		_bubble_shield_ready = false
+		_bubble_shield_cd = GameState.bubble_shield_cd_remaining
 	_configure_animation_loops()
 	_sync_active_weapon_scene()
 	_update_bubble_shield_visual()
@@ -295,12 +298,14 @@ func _process(delta: float) -> void:
 	if _shockwave_cd > 0.0:
 		_shockwave_cd = maxf(0.0, _shockwave_cd - delta)
 	if is_instance_valid(GameState) and GameState.is_gear_equipped("bubble_shield") and not _is_dead:
-		if not _bubble_shield_ready:
-			_bubble_shield_cd = maxf(0.0, _bubble_shield_cd - delta)
-			if _bubble_shield_cd <= 0.0:
-				_bubble_shield_ready = true
-				_update_bubble_shield_visual()
+		_bubble_shield_cd = GameState.bubble_shield_cd_remaining
+		if _bubble_shield_cd > 0.0:
+			_bubble_shield_ready = false
+			if _bubble_shield_overlay and _bubble_shield_overlay.visible:
+				_bubble_shield_overlay.visible = false
 		else:
+			if not _bubble_shield_ready:
+				_bubble_shield_ready = true
 			_bubble_pulse_time += delta
 			_update_bubble_shield_visual()
 	elif _bubble_shield_overlay and _bubble_shield_overlay.visible:
@@ -772,10 +777,11 @@ func take_damage(amount: int) -> void:
 	if _damage_immune:
 		return
 
-	# Item pasif Bubble Shield: serap 1 serangan penuh lalu cooldown 40 detik
+	# Item pasif Bubble Shield: serap 1 serangan penuh lalu cooldown 60 detik (persisten antar-stage)
 	if is_instance_valid(GameState) and GameState.is_gear_equipped("bubble_shield") and _bubble_shield_ready:
 		_bubble_shield_ready = false
 		_bubble_shield_cd = BUBBLE_SHIELD_COOLDOWN
+		GameState.bubble_shield_cd_remaining = BUBBLE_SHIELD_COOLDOWN
 		_damage_immune = true
 		_immunity_token += 1
 		_start_damage_immunity(_immunity_token, 0.55)
@@ -791,10 +797,10 @@ func take_damage(amount: int) -> void:
 	_immunity_token += 1
 	_start_damage_immunity(_immunity_token)
 
-	health -= amount
+	health = maxi(0, health - amount)
 	if is_instance_valid(GameState):
 		GameState.run_damage_taken += amount
-		GameState.player_current_health = maxi(health, 0)
+		GameState.player_current_health = health
 		speed = base_speed + GameState.get_move_speed_bonus()
 
 	if hit_sfx != null:
@@ -992,7 +998,8 @@ func _trigger_shockwave_fins() -> void:
 		if "current_health" in enemy and int(enemy.get("current_health")) <= 0:
 			continue
 		var enemy_node := enemy as Node2D
-		if enemy_node.global_position.distance_to(global_position) > SHOCKWAVE_FINS_RADIUS:
+		var enemy_hit_radius := _estimate_enemy_hit_radius(enemy_node)
+		if enemy_node.global_position.distance_to(global_position) > SHOCKWAVE_FINS_RADIUS + enemy_hit_radius:
 			continue
 		var is_phase_tr := "_is_phase_transitioning" in enemy_node and bool(enemy_node.get("_is_phase_transitioning"))
 		if is_phase_tr:
@@ -1009,6 +1016,25 @@ func _trigger_shockwave_fins() -> void:
 		if is_instance_valid(enemy_node) and not enemy_node.is_in_group("boss") and ("knockback" in enemy_node):
 			var push_dir := global_position.direction_to(enemy_node.global_position)
 			enemy_node.knockback = push_dir * 260.0
+
+
+func _estimate_enemy_hit_radius(enemy_node: Node2D) -> float:
+	if enemy_node == null or not is_instance_valid(enemy_node):
+		return 0.0
+	var cs := enemy_node.get_node_or_null("CollisionShape2D") as CollisionShape2D
+	if cs == null or cs.shape == null:
+		return 36.0 if enemy_node.is_in_group("boss") else 14.0
+	var s := cs.global_scale.abs()
+	var max_s := maxf(s.x, s.y)
+	if cs.shape is CircleShape2D:
+		return (cs.shape as CircleShape2D).radius * max_s
+	if cs.shape is CapsuleShape2D:
+		var cap := cs.shape as CapsuleShape2D
+		return maxf(cap.radius, cap.height * 0.5) * max_s
+	if cs.shape is RectangleShape2D:
+		var sz := (cs.shape as RectangleShape2D).size
+		return maxf(sz.x, sz.y) * 0.5 * max_s
+	return 24.0
 
 
 func _update_bubble_shield_visual() -> void:

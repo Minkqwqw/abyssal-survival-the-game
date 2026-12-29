@@ -257,12 +257,36 @@ var _dash_dodge_cd_msec: int = 0
 var _toast_layer: CanvasLayer = null
 var _toast_queue: Array[Dictionary] = []
 var _showing_toast: bool = false
+var _save_timer: Timer = null
+var _save_dirty: bool = false
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_save_timer = Timer.new()
+	_save_timer.one_shot = true
+	_save_timer.wait_time = 1.2
+	_save_timer.process_mode = Node.PROCESS_MODE_ALWAYS
+	_save_timer.timeout.connect(_flush_achievements_save)
+	add_child(_save_timer)
 	load_achievements()
 	_setup_toast_layer()
+
+
+func _notification(what: int) -> void:
+	if (what == NOTIFICATION_WM_CLOSE_REQUEST or what == NOTIFICATION_EXIT_TREE) and _save_dirty:
+		_flush_achievements_save()
+
+
+func _flush_achievements_save() -> void:
+	_save_dirty = false
+	save_achievements()
+
+
+func request_deferred_save() -> void:
+	_save_dirty = true
+	if _save_timer:
+		_save_timer.start()
 
 
 func _setup_toast_layer() -> void:
@@ -279,6 +303,9 @@ func _setup_toast_layer() -> void:
 # ============================================================
 
 func save_achievements() -> void:
+	_save_dirty = false
+	if _save_timer:
+		_save_timer.stop()
 	var cfg := ConfigFile.new()
 	for k in _unlocked.keys():
 		cfg.set_value("unlocked", String(k), bool(_unlocked[k]))
@@ -550,7 +577,7 @@ func on_pearls_earned(amount: int) -> void:
 		return
 	_add_counter("total_pearls", amount)
 	_check_tiered_achievement("pearl_collector", true)
-	save_achievements()
+	request_deferred_save()
 	achievements_changed.emit()
 
 
@@ -613,7 +640,7 @@ func on_dash_dodge() -> void:
 	if total >= 25:
 		_unlock("dash_reflex", true)
 	else:
-		save_achievements()
+		request_deferred_save()
 		achievements_changed.emit()
 
 
@@ -622,7 +649,7 @@ func on_crit_hit() -> void:
 	if total >= 50:
 		_unlock("crit_master", true)
 	elif total % 5 == 0:
-		save_achievements()
+		request_deferred_save()
 		achievements_changed.emit()
 
 
@@ -631,7 +658,7 @@ func on_anglerfish_killed() -> void:
 	if total >= 20:
 		_unlock("angler_hunter", true)
 	else:
-		save_achievements()
+		request_deferred_save()
 		achievements_changed.emit()
 
 
@@ -719,109 +746,125 @@ func _show_next_toast() -> void:
 	_showing_toast = true
 	var item: Dictionary = _toast_queue.pop_front()
 	var gold_accent := Color(1.0, 0.84, 0.28, 1.0)
-	var gold_font := Color(1.0, 0.93, 0.62, 1.0)
-	var gold_desc := Color(0.98, 0.91, 0.68, 0.94)
+	var title_font := Color(1.0, 0.94, 0.64, 1.0)
+	var desc_font := Color(0.98, 0.92, 0.72, 0.95)
 	var font_outline := Color(0.02, 0.08, 0.16, 1.0)
 
 	if is_instance_valid(SfxManager):
-		SfxManager.play("stage_clear", -9.0, 1.06, 1.14, 120)
+		SfxManager.play("achievement_unlock", -5.0, 1.0, 1.0, 120)
+
+	var toast_w := 396.0
+	var toast_min_h := 84.0
+	var text_col_w := toast_w - 28.0 - 12.0 - 40.0
 
 	var panel := PanelContainer.new()
 	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.custom_minimum_size = Vector2(toast_w, toast_min_h)
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = Color(0.024, 0.058, 0.105, 0.96)
 	sb.border_color = gold_accent
-	sb.set_border_width_all(3)
-	sb.set_corner_radius_all(10)
-	sb.shadow_color = Color(0.0, 0.0, 0.0, 0.65)
-	sb.shadow_size = 5
-	sb.shadow_offset = Vector2(0.0, 4.0)
-	sb.content_margin_left = 18
-	sb.content_margin_right = 18
-	sb.content_margin_top = 12
-	sb.content_margin_bottom = 12
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(8)
+	sb.shadow_color = Color(0.0, 0.0, 0.0, 0.60)
+	sb.shadow_size = 4
+	sb.shadow_offset = Vector2(0.0, 3.0)
 	panel.add_theme_stylebox_override("panel", sb)
 
+	var margin := MarginContainer.new()
+	margin.add_theme_constant_override("margin_left", 14)
+	margin.add_theme_constant_override("margin_right", 14)
+	margin.add_theme_constant_override("margin_top", 10)
+	margin.add_theme_constant_override("margin_bottom", 10)
+	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(margin)
+
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 14)
+	row.add_theme_constant_override("separation", 12)
 	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	panel.add_child(row)
+	margin.add_child(row)
 
 	var badge := PanelContainer.new()
-	badge.custom_minimum_size = Vector2(54, 54)
+	badge.custom_minimum_size = Vector2(40, 40)
 	badge.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	badge.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var bsb := StyleBoxFlat.new()
-	bsb.bg_color = Color(gold_accent.r, gold_accent.g, gold_accent.b, 0.20)
+	bsb.bg_color = Color(gold_accent.r, gold_accent.g, gold_accent.b, 0.22)
 	bsb.border_color = gold_accent
 	bsb.set_border_width_all(2)
-	bsb.set_corner_radius_all(27)
+	bsb.set_corner_radius_all(20)
 	badge.add_theme_stylebox_override("panel", bsb)
 	var icon_lbl := Label.new()
 	icon_lbl.text = "★"
 	icon_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	icon_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	icon_lbl.add_theme_font_size_override("font_size", 28)
-	icon_lbl.add_theme_color_override("font_color", gold_font)
+	icon_lbl.add_theme_font_size_override("font_size", 21)
+	icon_lbl.add_theme_color_override("font_color", title_font)
 	icon_lbl.add_theme_color_override("font_outline_color", font_outline)
-	icon_lbl.add_theme_constant_override("outline_size", 3)
+	icon_lbl.add_theme_constant_override("outline_size", 2)
 	icon_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	badge.add_child(icon_lbl)
 	row.add_child(badge)
 
 	var col := VBoxContainer.new()
 	col.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	col.add_theme_constant_override("separation", 3)
+	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_theme_constant_override("separation", 1)
 	col.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	row.add_child(col)
 
-	var tag_row := HBoxContainer.new()
-	tag_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	col.add_child(tag_row)
-
 	var header := Label.new()
-	header.text = "ACHIEVEMENT TERBUKA!"
-	header.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	header.add_theme_font_size_override("font_size", 13)
+	header.text = "PENCAPAIAN TERBUKA!"
+	header.add_theme_font_size_override("font_size", 11)
 	header.add_theme_color_override("font_color", gold_accent)
 	header.add_theme_color_override("font_outline_color", font_outline)
 	header.add_theme_constant_override("outline_size", 2)
 	header.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tag_row.add_child(header)
+	col.add_child(header)
 
 	var title_lbl := Label.new()
 	title_lbl.text = String(item["title"])
-	title_lbl.add_theme_font_size_override("font_size", 20)
-	title_lbl.add_theme_color_override("font_color", gold_font)
+	title_lbl.custom_minimum_size = Vector2(text_col_w, 0.0)
+	title_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	title_lbl.add_theme_font_size_override("font_size", 16)
+	title_lbl.add_theme_color_override("font_color", title_font)
 	title_lbl.add_theme_color_override("font_outline_color", font_outline)
-	title_lbl.add_theme_constant_override("outline_size", 4)
+	title_lbl.add_theme_constant_override("outline_size", 3)
 	title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(title_lbl)
 
 	var desc_lbl := Label.new()
 	desc_lbl.text = String(item["desc"])
+	desc_lbl.custom_minimum_size = Vector2(text_col_w, 0.0)
 	desc_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	desc_lbl.add_theme_font_size_override("font_size", 14)
-	desc_lbl.add_theme_color_override("font_color", gold_desc)
+	desc_lbl.add_theme_constant_override("line_spacing", 1)
+	desc_lbl.add_theme_font_size_override("font_size", 12)
+	desc_lbl.add_theme_color_override("font_color", desc_font)
 	desc_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	col.add_child(desc_lbl)
 
-	var vp := get_viewport().get_visible_rect().size if get_viewport() else Vector2(1920.0, 1080.0)
-	var toast_w := 430.0
-	var toast_h := 96.0
-	var target_x := vp.x - toast_w - 28.0
-	var start_x := vp.x + 40.0
-	panel.position = Vector2(start_x, 26.0)
-	panel.size = Vector2(toast_w, toast_h)
+	panel.anchor_left = 1.0
+	panel.anchor_right = 1.0
+	panel.anchor_top = 0.0
+	panel.anchor_bottom = 0.0
+	panel.offset_top = 20.0
+	panel.offset_left = 40.0
+	panel.offset_right = 40.0 + toast_w
 	panel.modulate.a = 0.0
 	_toast_layer.add_child(panel)
+	panel.reset_size()
+	panel.offset_bottom = panel.offset_top + maxf(toast_min_h, panel.get_combined_minimum_size().y)
 
+	var target_left := -toast_w - 22.0
+	var target_right := -22.0
 	var tw := create_tween()
 	tw.set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
-	tw.tween_property(panel, "position:x", target_x, 0.34).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(panel, "offset_left", target_left, 0.34).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(panel, "offset_right", target_right, 0.34).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 	tw.parallel().tween_property(panel, "modulate:a", 1.0, 0.24)
 	tw.tween_interval(3.0)
-	tw.tween_property(panel, "position:x", start_x, 0.30).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.tween_property(panel, "offset_left", 40.0, 0.30).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(panel, "offset_right", 40.0 + toast_w, 0.30).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 	tw.parallel().tween_property(panel, "modulate:a", 0.0, 0.26)
 	await tw.finished
 

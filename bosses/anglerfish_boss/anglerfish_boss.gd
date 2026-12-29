@@ -87,7 +87,7 @@ class AbyssalLureOrb extends Area2D:
 			body.take_damage(damage)
 			queue_free()
 			return
-		if body is StaticBody2D:
+		if body is StaticBody2D or body is TileMapLayer:
 			queue_free()
 
 @export_group("Boss Settings")
@@ -657,7 +657,7 @@ func _execute_abyssal_teleport() -> void:
 	# Jeda singkat setelah teleportasi agar pemain dapat bereaksi, lalu lepaskan Lure Orbs
 	_is_teleport_recovering = true
 	_play_anim("idle", true)
-	await get_tree().create_timer(1.0).timeout
+	await get_tree().create_timer(1.0, false).timeout
 	if is_instance_valid(self) and not _is_dying:
 		_is_teleport_recovering = false
 		if not _is_phase_transitioning and player and is_instance_valid(player):
@@ -755,7 +755,7 @@ func _execute_lure_orb_skill() -> void:
 		lure_light.energy = 2.4
 		lure_light.color = Color(1.0, 0.88, 0.42)
 
-	await get_tree().create_timer(0.45 if is_p2 else 0.52).timeout
+	await get_tree().create_timer(0.45 if is_p2 else 0.52, false).timeout
 	if not is_instance_valid(self) or _is_dying or token != _action_token:
 		return
 
@@ -766,7 +766,7 @@ func _execute_lure_orb_skill() -> void:
 		lure_light.energy = 1.25
 		lure_light.color = Color(0.78, 0.45, 1.0)
 
-	await get_tree().create_timer(0.38).timeout
+	await get_tree().create_timer(0.38, false).timeout
 	if is_instance_valid(self) and token == _action_token:
 		_lure_orb_cd = lure_orb_cooldown * (0.85 if is_p2 else 1.0)
 		_lunge_cd = maxf(_lunge_cd, 1.3)
@@ -839,7 +839,7 @@ func _execute_lunge_attack() -> void:
 		lure_light.energy = 2.4
 		lure_light.color = Color(1.0, 0.85, 0.3)
 
-	await get_tree().create_timer(windup).timeout
+	await get_tree().create_timer(windup, false).timeout
 	if not is_instance_valid(self) or _is_dying or token != _action_token:
 		return
 
@@ -862,7 +862,7 @@ func _execute_lunge_attack() -> void:
 		lure_light.energy = 1.3
 		lure_light.color = Color(0.78, 0.45, 1.0)
 
-	await get_tree().create_timer(0.42 if is_p2 else 0.38).timeout
+	await get_tree().create_timer(0.42 if is_p2 else 0.38, false).timeout
 	if not is_instance_valid(self) or token != _action_token:
 		return
 
@@ -887,7 +887,7 @@ func _execute_bite_attack() -> void:
 		BossFx.squash_stretch(anim, _base_anim_scale, Vector2(0.90, 1.14), 0.08, 0.14)
 
 	# Jeda windup rahang terbuka
-	await get_tree().create_timer(0.24 if is_p2 else 0.26).timeout
+	await get_tree().create_timer(0.24 if is_p2 else 0.26, false).timeout
 	if not is_instance_valid(self) or _is_dying or token != _action_token:
 		return
 
@@ -907,7 +907,7 @@ func _execute_bite_attack() -> void:
 		if bite_pos.distance_to(player.global_position) <= 95.0 or global_position.distance_to(player.global_position) <= 105.0:
 			_damage_player(contact_damage + 1, 0.6)
 
-	await get_tree().create_timer(0.32 if is_p2 else 0.35).timeout
+	await get_tree().create_timer(0.32 if is_p2 else 0.35, false).timeout
 	if is_instance_valid(self) and token == _action_token:
 		_bite_cd = bite_cooldown * (0.85 if is_p2 else 1.0)
 		_lunge_cd = maxf(_lunge_cd, 1.0)
@@ -965,7 +965,7 @@ func _trigger_hit_anim() -> void:
 	_play_anim("hit", true)
 	var my_token := _hit_anim_token + 1
 	_hit_anim_token = my_token
-	get_tree().create_timer(0.28).timeout.connect(func():
+	get_tree().create_timer(0.28, false).timeout.connect(func():
 		if _hit_anim_token == my_token and not _is_dying:
 			_is_hit = false
 	)
@@ -976,7 +976,7 @@ func _flash() -> void:
 	if visual == null:
 		return
 	visual.modulate = Color(1.0, 0.4, 0.4, _body_alpha)
-	await get_tree().create_timer(0.08).timeout
+	await get_tree().create_timer(0.08, false).timeout
 	if is_instance_valid(self):
 		var v := _get_visual_node()
 		if v:
@@ -989,7 +989,7 @@ func _deflect_effect() -> void:
 	if lure_light:
 		var orig_col := lure_light.color
 		lure_light.color = Color(0.5, 0.1, 0.8)
-		await get_tree().create_timer(0.09).timeout
+		await get_tree().create_timer(0.09, false).timeout
 		if is_instance_valid(self) and lure_light:
 			lure_light.color = orig_col
 
@@ -1038,7 +1038,7 @@ func die() -> void:
 		await anim.animation_finished
 		if not is_instance_valid(self) or not is_inside_tree():
 			return
-		await get_tree().create_timer(0.25).timeout
+		await get_tree().create_timer(0.25, false).timeout
 
 	if not is_instance_valid(self) or not is_inside_tree():
 		return

@@ -114,7 +114,7 @@ class Phase2CutsceneController extends Node:
 			on_peak.call()
 
 		if hold_time > 0.0:
-			await get_tree().create_timer(hold_time).timeout
+			await get_tree().create_timer(hold_time, false).timeout
 			if not _is_still_active():
 				_finish_and_free()
 				return

@@ -107,10 +107,11 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	if close_btn:
 		close_btn.pressed.connect(_close)
-		close_btn.mouse_entered.connect(func(): close_btn.modulate = Color(0.70, 0.72, 0.78, 1.0))
+		close_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		close_btn.mouse_entered.connect(func(): close_btn.modulate = Color(1.18, 1.24, 1.28, 1.0))
 		close_btn.mouse_exited.connect(func(): close_btn.modulate = Color.WHITE)
-		close_btn.button_down.connect(func(): close_btn.modulate = Color(0.52, 0.55, 0.62, 1.0))
-		close_btn.button_up.connect(func(): close_btn.modulate = Color(0.70, 0.72, 0.78, 1.0))
+		close_btn.button_down.connect(func(): close_btn.modulate = Color(0.86, 0.90, 0.95, 1.0))
+		close_btn.button_up.connect(func(): close_btn.modulate = Color(1.18, 1.24, 1.28, 1.0))
 	if prev_btn:
 		prev_btn.pressed.connect(func(): _show_page(posmod(_current_page - 1, PAGES.size())))
 		_style_nav_btn(prev_btn)
@@ -123,8 +124,16 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if visible and event.is_action_pressed("ui_cancel"):
+	if not visible:
+		return
+	if event.is_action_pressed("ui_cancel"):
 		_close()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_left"):
+		_show_page(posmod(_current_page - 1, PAGES.size()))
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_right"):
+		_show_page(posmod(_current_page + 1, PAGES.size()))
 		get_viewport().set_input_as_handled()
 
 
@@ -180,11 +189,16 @@ func _show_page(idx: int) -> void:
 		sb.border_color = Color(0.45, 0.96, 1.0, 1.0) if active else Color(0.22, 0.56, 0.72, 0.65)
 		sb.set_border_width_all(2)
 		sb.set_corner_radius_all(8)
+		var sb_hover := sb.duplicate() as StyleBoxFlat
+		if not active:
+			sb_hover.bg_color = Color(0.08, 0.22, 0.34, 0.94)
+			sb_hover.border_color = Color(0.38, 0.84, 0.96, 0.90)
 		b.add_theme_stylebox_override("normal", sb)
-		b.add_theme_stylebox_override("hover", sb)
-		b.add_theme_stylebox_override("pressed", sb)
+		b.add_theme_stylebox_override("hover", sb_hover)
+		b.add_theme_stylebox_override("pressed", sb_hover)
 		b.add_theme_stylebox_override("focus", sb)
 		b.add_theme_color_override("font_color", Color(0.98, 1.0, 1.0, 1.0) if active else Color(0.72, 0.88, 0.96, 0.92))
+		b.add_theme_color_override("font_hover_color", Color(0.98, 1.0, 1.0, 1.0))
 
 	if sections_box == null:
 		return
@@ -229,5 +243,7 @@ func _show_page(idx: int) -> void:
 
 
 func _close() -> void:
+	if is_instance_valid(SfxManager):
+		SfxManager.play("ui_close", -12.0, 0.96, 1.04)
 	menu_closed.emit()
 	queue_free()

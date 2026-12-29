@@ -93,12 +93,21 @@ const SFX_PATHS: Dictionary = {
 	"heal": "res://assets/sfx/sfx_supply_refill.ogg",
 	"terminal_beep": "res://assets/sfx/sfx_terminal_beep.ogg",
 	"cctv_static": "res://assets/sfx/sfx_cctv_static.ogg",
+	"achievement_unlock": "res://assets/sfx/sfx_achievement_unlock.mp3",
 }
+
+const EXPLICIT_UI_SFX_KEYS: Array[String] = [
+	"ui_click", "ui_buy", "ui_open", "ui_close", "ui_equip", "ui_error",
+	"ui_confirm", "ui_cancel", "ui_dialog", "ui_toggle",
+	"buy_weapon", "buy_gear", "upgrade_weapon", "upgrade_gear", "upgrade_char", "upgrade_max",
+	"supply_refill",
+]
 
 var _players: Array[AudioStreamPlayer] = []
 var _next_player_idx: int = 0
 var _streams: Dictionary = {}
 var _last_played_ms: Dictionary = {}
+var _last_explicit_ui_sfx_ms: int = -999999
 
 
 func _ready() -> void:
@@ -217,6 +226,9 @@ func play(
 			return
 		_last_played_ms[key] = now
 
+	if EXPLICIT_UI_SFX_KEYS.has(key):
+		_last_explicit_ui_sfx_ms = Time.get_ticks_msec()
+
 	var player := _acquire_player()
 	player.stream = _streams[key] as AudioStream
 	player.volume_db = volume_db
@@ -271,4 +283,11 @@ func _on_any_button_hover(btn: BaseButton) -> void:
 
 
 func _on_any_button_pressed() -> void:
+	call_deferred("_play_fallback_button_click", Time.get_ticks_msec())
+
+
+func _play_fallback_button_click(trigger_ms: int) -> void:
+	# Lewati click generik jika handler tombol sudah memutar SFX UI spesifik (buy, error, close, confirm, dll.)
+	if _last_explicit_ui_sfx_ms >= trigger_ms - 10:
+		return
 	play("ui_click", -14.0, 0.96, 1.05, 45)

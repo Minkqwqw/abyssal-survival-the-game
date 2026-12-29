@@ -209,10 +209,12 @@ class OctaInkProjectile extends Area2D:
 		if body.is_in_group("enemy") or body.is_in_group("boss"):
 			return
 		if body.is_in_group("player") and body.has_method("take_damage"):
+			if body.get("is_dashing") == true:
+				return
 			body.take_damage(damage)
 			queue_free()
 			return
-		if body is StaticBody2D:
+		if body is StaticBody2D or body is TileMapLayer:
 			queue_free()
 
 
@@ -572,7 +574,7 @@ func _execute_basic_attack() -> void:
 		BossFx.squash_stretch(anim, _base_anim_scale, Vector2(0.90, 1.12), 0.10, 0.16)
 	queue_redraw()
 
-	await get_tree().create_timer(_telegraph_total).timeout
+	await get_tree().create_timer(_telegraph_total, false).timeout
 	if not _is_token_valid(token):
 		return
 
@@ -607,7 +609,7 @@ func _execute_basic_attack() -> void:
 	for deg: float in offsets:
 		_spawn_ink_bolt(base_ang + deg_to_rad(deg), bolt_speed * (1.12 if phase == 2 else 1.0), bolt_damage, 13.0, 0.0)
 
-	await get_tree().create_timer(0.36 if phase == 2 else 0.42).timeout
+	await get_tree().create_timer(0.36 if phase == 2 else 0.42, false).timeout
 	if not _is_token_valid(token):
 		return
 
@@ -662,7 +664,7 @@ func _execute_skill1_tentacle_slam() -> void:
 		if is_instance_valid(SfxManager):
 			SfxManager.play("laser", -12.0, 0.62, 0.74)
 
-		await get_tree().create_timer(crouch_time).timeout
+		await get_tree().create_timer(crouch_time, false).timeout
 		if not _is_token_valid(token):
 			_clear_leap_telegraph()
 			return
@@ -684,13 +686,13 @@ func _execute_skill1_tentacle_slam() -> void:
 			_leap_scale_tween.tween_property(anim, "scale", _base_anim_scale * 1.14, air_time * 0.48).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 			_leap_scale_tween.tween_property(anim, "scale", _base_anim_scale, air_time * 0.52).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
-		await get_tree().create_timer(air_time * 0.5).timeout
+		await get_tree().create_timer(air_time * 0.5, false).timeout
 		if not _is_token_valid(token):
 			_end_airborne_state()
 			return
 		BossFx.spawn_afterimage(anim, Color(0.35, 0.94, 1.0, 0.48), 0.24)
 
-		await get_tree().create_timer(air_time * 0.5).timeout
+		await get_tree().create_timer(air_time * 0.5, false).timeout
 		if not _is_token_valid(token):
 			_end_airborne_state()
 			return
@@ -744,7 +746,7 @@ func _execute_skill1_tentacle_slam() -> void:
 				Color(1.0, 1.0, 1.0, 1.0)
 			)
 
-		await get_tree().create_timer(0.46 if slam_idx < slams - 1 else 0.48).timeout
+		await get_tree().create_timer(0.46 if slam_idx < slams - 1 else 0.48, false).timeout
 
 	if not _is_token_valid(token):
 		return
@@ -754,7 +756,7 @@ func _execute_skill1_tentacle_slam() -> void:
 	_attack_cd_timer = maxf(_attack_cd_timer, 1.0)
 	current_state = State.RECOVER
 	_play_anim(&"idle")
-	await get_tree().create_timer(0.55 if phase == 2 else 0.60).timeout
+	await get_tree().create_timer(0.55 if phase == 2 else 0.60, false).timeout
 	if _is_token_valid(token):
 		current_state = State.CHASE
 
@@ -810,7 +812,7 @@ func _execute_skill2_ink_storm() -> void:
 		BossFx.squash_stretch(anim, _base_anim_scale, Vector2(0.88, 1.16), 0.16, 0.24)
 	queue_redraw()
 
-	await get_tree().create_timer(windup).timeout
+	await get_tree().create_timer(windup, false).timeout
 	if not _is_token_valid(token):
 		return
 
@@ -851,7 +853,7 @@ func _execute_skill2_ink_storm() -> void:
 				Color(0.88, 0.16, 0.62, 1.0),
 				Color(0.45, 0.96, 1.0, 1.0)
 			)
-		await get_tree().create_timer(0.44 if phase == 2 else 0.50).timeout
+		await get_tree().create_timer(0.44 if phase == 2 else 0.50, false).timeout
 
 	if not _is_token_valid(token):
 		return
@@ -861,7 +863,7 @@ func _execute_skill2_ink_storm() -> void:
 	_attack_cd_timer = maxf(_attack_cd_timer, 1.0)
 	current_state = State.RECOVER
 	_play_anim(&"idle")
-	await get_tree().create_timer(0.55 if phase == 2 else 0.62).timeout
+	await get_tree().create_timer(0.55 if phase == 2 else 0.62, false).timeout
 	if _is_token_valid(token):
 		current_state = State.CHASE
 
@@ -1180,7 +1182,7 @@ func execute_boss() -> void:
 		if _has_anim(&"death"):
 			_play_anim(&"death", true)
 			await anim.animation_finished
-			await get_tree().create_timer(0.32).timeout
+			await get_tree().create_timer(0.32, false).timeout
 
 	execution_triggered.emit(self)
 
@@ -1261,7 +1263,7 @@ func _play_hit_reaction() -> void:
 	var token := _hit_anim_token
 	_hit_anim_playing = true
 	_play_anim(&"hit", true)
-	await get_tree().create_timer(0.24).timeout
+	await get_tree().create_timer(0.24, false).timeout
 	if is_instance_valid(self) and not _is_dying and token == _hit_anim_token:
 		_hit_anim_playing = false
 
@@ -1314,7 +1316,7 @@ func die() -> void:
 		anim.modulate = Color.WHITE
 		_play_anim(&"death", true)
 		await anim.animation_finished
-		await get_tree().create_timer(0.35).timeout
+		await get_tree().create_timer(0.35, false).timeout
 
 	boss_died.emit()
 	if is_instance_valid(self):

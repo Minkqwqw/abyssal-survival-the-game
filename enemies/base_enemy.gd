@@ -319,7 +319,7 @@ func _check_contact_damage() -> void:
 		if body.is_in_group("player") and body.has_method("take_damage"):
 			body.take_damage(contact_damage)
 			can_damage = false
-			await get_tree().create_timer(damage_cooldown).timeout
+			await get_tree().create_timer(damage_cooldown, false).timeout
 			if is_instance_valid(self):
 				can_damage = true
 			break
@@ -329,7 +329,7 @@ func _check_contact_damage() -> void:
 ## Selama [duration] detik musuh bergerak tapi tidak bisa melukai player.
 func apply_grace_period(duration: float) -> void:
 	_grace_active = true
-	await get_tree().create_timer(duration).timeout
+	await get_tree().create_timer(duration, false).timeout
 	if is_instance_valid(self):
 		_grace_active = false
 
@@ -372,7 +372,7 @@ func _flash() -> void:
 	_is_flashing = true
 	var cur_a := target.modulate.a
 	target.modulate = Color(1.0, 0.3, 0.3, cur_a)
-	await get_tree().create_timer(0.08).timeout
+	await get_tree().create_timer(0.08, false).timeout
 	if is_instance_valid(self):
 		_is_flashing = false
 		_update_hazard_visual_tint()

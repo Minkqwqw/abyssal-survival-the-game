@@ -689,6 +689,10 @@ func _on_tutorial_modal_closed() -> void:
 
 func _on_tutorial_crab_defeated(crab: Node) -> void:
 	_tutorial_crabs.erase(crab)
+	if not is_inside_tree() or is_queued_for_deletion():
+		return
+	if is_instance_valid(crab) and "current_health" in crab and int(crab.current_health) > 0:
+		return
 	if _phase != Phase.STEP_8_COMBAT_ACTIVE:
 		return
 	_refresh_crab_counter()

@@ -221,7 +221,7 @@ func _play_hit_reaction() -> void:
 	var token := _hit_anim_token
 	_hit_anim_playing = true
 	_play_anim(&"hit", true)
-	await get_tree().create_timer(0.24).timeout
+	await get_tree().create_timer(0.24, false).timeout
 	if is_instance_valid(self) and not _is_dying and token == _hit_anim_token:
 		_hit_anim_playing = false
 

@@ -73,7 +73,6 @@
 		},
 		{
 		  "line_id": "F1_LOOP_10",
-		  "is_draft": true,
 		  "speaker": "Finn",
 		  "portrait": "finn_normal",
 		  "text": "Laboratorium ini terdiri dari beberapa lantai. Di lantai berikutnya, hati-hati dengan dua ubur-ubur besar yang memancarkan cahaya merah dan biru—arus mereka menguat saat berdekatan."
@@ -129,7 +128,6 @@
 		},
 		{
 		  "line_id": "F2_LOOP_02",
-		  "is_draft": true,
 		  "speaker": "Finn",
 		  "portrait": "finn_normal",
 		  "text": "Mereka terus menggagalkan eksperimen demi mencari sesuatu soal pemulihan jaringan. Lantai berikutnya (Amethyst Cavern) sangat gelap dan berbahaya—SANGAT DISARANKAN beli Deep Lantern (senter) di tempat Shelly dulu sebelum turun!"
@@ -197,7 +195,6 @@
 		},
 		{
 		  "line_id": "F3_LOOP_03",
-		  "is_draft": true,
 		  "speaker": "Finn",
 		  "portrait": "finn_normal",
 		  "text": "Data ini menyebutkan lantai bawah dipenuhi limbah beracun (Biohazard Dump). Makhluk berikutnya bisa berjalan di dasar laut dengan siripnya—jaga jarak dan jangan terkena cairan hijau yang mengikis."
@@ -277,7 +274,6 @@
 		},
 		{
 		  "line_id": "F4_LOOP_03",
-		  "is_draft": true,
 		  "speaker": "Finn",
 		  "portrait": "finn_normal",
 		  "text": "Kalau semua data dipindahkan ke fasilitas utama (Breached Abyssal Core), berarti tidak ada tempat lain lagi. Bersiaplah sebaik mungkin sebelum turun, Opus."

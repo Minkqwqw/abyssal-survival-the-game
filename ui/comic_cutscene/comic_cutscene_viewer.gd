@@ -182,6 +182,7 @@ var _static_backdrop: ComicStaticBackdrop
 var _bubble_overlay: ComicBubbleOverlay
 var _page_board: Control
 var _panel_nodes: Array[Dictionary] = []
+var _reveal_tween: Tween = null
 var _flash_rect: ColorRect
 var _fade_rect: ColorRect
 
@@ -456,6 +457,14 @@ func _get_visible_vp_size() -> Vector2:
 func _layout_all() -> void:
 	if _stage_root == null:
 		return
+	if _reveal_tween and _reveal_tween.is_valid():
+		_reveal_tween.kill()
+		_reveal_tween = null
+		for entry in _panel_nodes:
+			var h := entry.get("holder") as Control
+			if h and h.visible:
+				h.scale = Vector2.ONE
+				h.modulate.a = 1.0
 	var vp := _get_visible_vp_size()
 
 	# Explicitly size root & full-rect layers so they always cover the visible viewport
@@ -786,7 +795,10 @@ func _reveal_panel(idx: int) -> void:
 			holder.scale = Vector2(0.92, 0.92)
 			holder.modulate.a = 0.0
 
+			if _reveal_tween and _reveal_tween.is_valid():
+				_reveal_tween.kill()
 			var tw := create_tween().set_parallel(true)
+			_reveal_tween = tw
 			tw.tween_property(holder, "position", target_pos, 0.34).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			tw.tween_property(holder, "scale", Vector2.ONE, 0.34).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			tw.tween_property(holder, "modulate:a", 1.0, 0.24)

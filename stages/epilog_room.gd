@@ -50,6 +50,61 @@ var _rubble_texs: Array[Texture2D] = []
 var _debris: Array[Dictionary] = []
 var _dust_puffs: Array[Dictionary] = []
 var _collapse_wave_timer: float = 0.8
+var _overlay_vfx: Node2D = null
+
+
+class EpilogOverlayVFX extends Node2D:
+	var owner_room: Node2D = null
+
+	func _draw() -> void:
+		if owner_room == null or not is_instance_valid(owner_room):
+			return
+		var elapsed: float = float(owner_room.get("_elapsed"))
+		var alarm_active: bool = bool(owner_room.get("_alarm_active"))
+		var dust_puffs: Array = owner_room.get("_dust_puffs")
+		var debris: Array = owner_room.get("_debris")
+		var motes: Array = owner_room.get("_motes")
+
+		# Subtle red emergency alarm pulse across chamber (rendered above actors)
+		if alarm_active:
+			var alarm_pulse := 0.5 + 0.5 * sin(elapsed * 4.2)
+			draw_rect(Rect2(-1200.0, -700.0, 2400.0, 1400.0), Color(0.78, 0.10, 0.14, 0.04 + 0.05 * alarm_pulse), true)
+
+		# Kepulan debu & percikan saat bongkahan puing lab menghantam lantai
+		for puff in dust_puffs:
+			var frac := clampf(float(puff["t"]) / maxf(0.01, float(puff["dur"])), 0.0, 1.0)
+			var r := lerpf(8.0, float(puff["max_r"]), frac)
+			var pos: Vector2 = puff["pos"]
+			draw_circle(pos, r, Color(0.46, 0.54, 0.60, (1.0 - frac) * 0.38))
+			draw_arc(pos, r * 0.85, 0.0, TAU, 16, Color(0.66, 0.74, 0.80, (1.0 - frac) * 0.28), 2.0, true)
+			if bool(puff.get("spark", false)) and frac < 0.4:
+				draw_circle(pos, lerpf(12.0, 2.0, frac / 0.4), Color(1.0, 0.68, 0.30, (1.0 - frac / 0.4) * 0.75))
+
+		# Bongkahan puing lab asli berjatuhan dari langit-langit
+		if alarm_active:
+			for d in debris:
+				var dp: Vector2 = d["pos"]
+				var scl: float = float(d["scale"])
+				var rot: float = float(d["rot"])
+				var tex: Texture2D = d["tex"]
+				var dist_to_floor := maxf(0.0, float(d["target_y"]) - dp.y)
+				var shadow_alpha := clampf(1.0 - dist_to_floor / 420.0, 0.0, 0.45)
+				if shadow_alpha > 0.03:
+					draw_circle(Vector2(dp.x, float(d["target_y"])), 24.0 * scl, Color(0.02, 0.04, 0.08, shadow_alpha))
+				draw_set_transform(dp, rot, Vector2(scl, scl))
+				if tex:
+					var sz := tex.get_size()
+					draw_texture_rect(tex, Rect2(-sz * 0.5, sz), false, Color(0.80, 0.84, 0.90, 0.96))
+				else:
+					draw_rect(Rect2(-12.0, -8.0, 24.0, 16.0), Color(0.28, 0.34, 0.40, 0.92), true)
+				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+
+		# Subtle drifting dust motes
+		for m in motes:
+			var p: Vector2 = m["pos"]
+			var r: float = float(m["r"])
+			var pulse := 0.45 + 0.55 * sin(elapsed * 1.8 + float(m["phase"]))
+			draw_circle(p, r, Color(0.42, 0.92, 0.94, 0.28 * pulse))
 
 
 func _ready() -> void:
@@ -81,6 +136,11 @@ func _ready() -> void:
 	_spawn_capsule()
 	_spawn_nereus()
 	_spawn_player()
+	_overlay_vfx = EpilogOverlayVFX.new()
+	_overlay_vfx.name = "EpilogOverlayVFX"
+	_overlay_vfx.z_index = 40
+	_overlay_vfx.owner_room = self
+	add_child(_overlay_vfx)
 	_setup_hud_and_fade()
 	queue_redraw()
 	call_deferred("_play_entry_sequence")
@@ -504,6 +564,8 @@ func _process(delta: float) -> void:
 			_dust_puffs.remove_at(i)
 
 	queue_redraw()
+	if _overlay_vfx and is_instance_valid(_overlay_vfx):
+		_overlay_vfx.queue_redraw()
 
 
 func _draw() -> void:
@@ -537,45 +599,3 @@ func _draw() -> void:
 	# Capsule platform glow on the lab floor
 	draw_circle(Vector2(0.0, -135.0), 124.0, Color(0.08, 0.24, 0.30, 0.42))
 	draw_arc(Vector2(0.0, -135.0), 124.0, 0.0, TAU, 44, Color(0.34, 0.92, 0.88, 0.46), 2.5, true)
-
-	# Subtle red emergency alarm pulse across chamber
-	if _alarm_active:
-		var alarm_pulse := 0.5 + 0.5 * sin(_elapsed * 4.2)
-		draw_rect(Rect2(-1200.0, -700.0, 2400.0, 1400.0), Color(0.78, 0.10, 0.14, 0.04 + 0.05 * alarm_pulse), true)
-
-	# Kepulan debu & percikan saat bongkahan puing lab menghantam lantai
-	for puff in _dust_puffs:
-		var frac := clampf(float(puff["t"]) / maxf(0.01, float(puff["dur"])), 0.0, 1.0)
-		var r := lerpf(8.0, float(puff["max_r"]), frac)
-		var pos: Vector2 = puff["pos"]
-		draw_circle(pos, r, Color(0.46, 0.54, 0.60, (1.0 - frac) * 0.38))
-		draw_arc(pos, r * 0.85, 0.0, TAU, 16, Color(0.66, 0.74, 0.80, (1.0 - frac) * 0.28), 2.0, true)
-		if bool(puff.get("spark", false)) and frac < 0.4:
-			draw_circle(pos, lerpf(12.0, 2.0, frac / 0.4), Color(1.0, 0.68, 0.30, (1.0 - frac / 0.4) * 0.75))
-
-	# Bongkahan puing lab asli berjatuhan dari langit-langit
-	if _alarm_active:
-		for d in _debris:
-			var dp: Vector2 = d["pos"]
-			var scl: float = float(d["scale"])
-			var rot: float = float(d["rot"])
-			var tex: Texture2D = d["tex"]
-			# Bayangan target jatuh di lantai sebagai peringatan visual
-			var dist_to_floor := maxf(0.0, float(d["target_y"]) - dp.y)
-			var shadow_alpha := clampf(1.0 - dist_to_floor / 420.0, 0.0, 0.45)
-			if shadow_alpha > 0.03:
-				draw_circle(Vector2(dp.x, float(d["target_y"])), 24.0 * scl, Color(0.02, 0.04, 0.08, shadow_alpha))
-			draw_set_transform(dp, rot, Vector2(scl, scl))
-			if tex:
-				var sz := tex.get_size()
-				draw_texture_rect(tex, Rect2(-sz * 0.5, sz), false, Color(0.80, 0.84, 0.90, 0.96))
-			else:
-				draw_rect(Rect2(-12.0, -8.0, 24.0, 16.0), Color(0.28, 0.34, 0.40, 0.92), true)
-			draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
-
-	# Subtle drifting dust motes
-	for m in _motes:
-		var p: Vector2 = m["pos"]
-		var r: float = float(m["r"])
-		var pulse := 0.45 + 0.55 * sin(_elapsed * 1.8 + float(m["phase"]))
-		draw_circle(p, r, Color(0.42, 0.92, 0.94, 0.28 * pulse))

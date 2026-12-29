@@ -34,7 +34,7 @@ var _afterimage_timer: float = 0.0
 var _recover_squash: float = 0.0
 
 
-func _ready() -> void:
+func _init() -> void:
 	max_health = 120
 	speed = 115.0
 	contact_damage = 1
@@ -42,6 +42,8 @@ func _ready() -> void:
 	currency_reward = 4
 	detection_range = 420.0
 
+
+func _ready() -> void:
 	super._ready()
 	move_sfx_key = "move_walking_shark"
 	move_sfx_interval = 0.62
@@ -49,6 +51,7 @@ func _ready() -> void:
 
 	if is_instance_valid(GameState):
 		dash_damage = GameState.scale_damage(dash_damage)
+		dash_speed = GameState.scale_enemy_speed(dash_speed)
 
 	_configure_animations()
 
@@ -128,7 +131,7 @@ func _process_chase(_delta: float) -> void:
 	var dir := to_player.normalized() if dist > 0.001 else Vector2.RIGHT
 
 	_face_direction(dir)
-	velocity = dir * speed + knockback
+	velocity = dir * get_effective_speed() + knockback
 
 	if not _is_hit_anim:
 		_play_anim(&"walk")
@@ -341,9 +344,13 @@ func take_damage(amount: int) -> void:
 func _flash_shark() -> void:
 	if anim == null:
 		return
-	anim.modulate = Color(1.0, 0.35, 0.35, 1.0)
-	var tween := create_tween()
-	tween.tween_property(anim, "modulate", _base_modulate, 0.1)
+	_is_flashing = true
+	var cur_a := anim.modulate.a
+	anim.modulate = Color(1.0, 0.35, 0.35, cur_a)
+	await get_tree().create_timer(0.1, false).timeout
+	if is_instance_valid(self):
+		_is_flashing = false
+		_update_hazard_visual_tint()
 
 
 func _play_hit_brief() -> void:
@@ -351,7 +358,7 @@ func _play_hit_brief() -> void:
 	var token := _hit_token
 	_is_hit_anim = true
 	_play_anim(&"hit", true)
-	await get_tree().create_timer(0.12).timeout
+	await get_tree().create_timer(0.12, false).timeout
 	if is_instance_valid(self) and token == _hit_token:
 		_is_hit_anim = false
 
@@ -387,7 +394,7 @@ func die() -> void:
 		var fps := anim.sprite_frames.get_animation_speed(&"death")
 		var fcnt := anim.sprite_frames.get_frame_count(&"death")
 		var dur := (float(fcnt) / fps) if fps > 0.0 else 0.7
-		await get_tree().create_timer(clampf(dur, 0.25, 1.6)).timeout
+		await get_tree().create_timer(clampf(dur, 0.25, 1.6), false).timeout
 
 	if is_instance_valid(self):
 		_spawn_death_fx()

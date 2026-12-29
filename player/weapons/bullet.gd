@@ -21,6 +21,7 @@ const DAMAGE_NUMBER := preload("res://ui/damage_number/damage_number.gd")
 var bullet_sprite: AnimatedSprite2D
 var _configured_externally: bool = false
 var _hit_bodies: Array[int] = []
+var _hit_rids: Array[RID] = []
 var _is_hit: bool = false
 var _is_destroyed: bool = false
 
@@ -135,19 +136,32 @@ func _physics_process(delta: float) -> void:
 	if speed > 900.0:
 		var space := get_world_2d().direct_space_state
 		if space:
-			var query := PhysicsRayQueryParameters2D.create(global_position, next_pos, 5)
-			var hit := space.intersect_ray(query)
-			if not hit.is_empty():
+			var seg_start := global_position
+			var exclude_rids: Array[RID] = _hit_rids.duplicate()
+			exclude_rids.append(get_rid())
+			for _step in range(8):
+				if seg_start.distance_squared_to(next_pos) < 0.25:
+					break
+				var query := PhysicsRayQueryParameters2D.create(seg_start, next_pos, 5)
+				query.exclude = exclude_rids
+				var hit := space.intersect_ray(query)
+				if hit.is_empty():
+					break
+				var hit_rid: RID = hit.get("rid", RID())
+				if hit_rid.is_valid() and not exclude_rids.has(hit_rid):
+					exclude_rids.append(hit_rid)
 				var collider: Object = hit.get("collider")
 				if collider is Node2D:
 					var col_node := collider as Node2D
-					if not _hit_bodies.has(col_node.get_instance_id()):
-						global_position = hit["position"] as Vector2
-						_on_body_entered(col_node)
-						if _is_hit or _is_destroyed:
-							return
-						global_position = next_pos
+					if col_node.is_in_group("enemy") and hit_rid.is_valid() and not _hit_rids.has(hit_rid):
+						_hit_rids.append(hit_rid)
+					global_position = hit["position"] as Vector2
+					_on_body_entered(col_node)
+					if _is_hit or _is_destroyed:
 						return
+					seg_start = hit["position"] as Vector2
+				else:
+					break
 
 	# Gerakkan peluru berdasarkan arah rotasinya.
 	global_position = next_pos

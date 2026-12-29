@@ -28,12 +28,12 @@ func _ready() -> void:
 
 	if lobby_btn:
 		lobby_btn.pressed.connect(_on_lobby_pressed)
-		lobby_btn.mouse_entered.connect(func(): lobby_btn.modulate = Color(0.84, 0.94, 1.0, 1.0))
+		lobby_btn.mouse_entered.connect(func(): lobby_btn.modulate = Color(1.12, 1.16, 1.20, 1.0))
 		lobby_btn.mouse_exited.connect(func(): lobby_btn.modulate = Color.WHITE)
 
 	if main_menu_btn:
 		main_menu_btn.pressed.connect(_on_main_menu_pressed)
-		main_menu_btn.mouse_entered.connect(func(): main_menu_btn.modulate = Color(0.84, 0.94, 1.0, 1.0))
+		main_menu_btn.mouse_entered.connect(func(): main_menu_btn.modulate = Color(1.12, 1.16, 1.20, 1.0))
 		main_menu_btn.mouse_exited.connect(func(): main_menu_btn.modulate = Color.WHITE)
 
 	_play_intro_animation()

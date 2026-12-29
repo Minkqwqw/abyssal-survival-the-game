@@ -59,7 +59,7 @@ class SharkFinWave extends Area2D:
 			body.take_damage(damage)
 			queue_free()
 			return
-		if body is StaticBody2D:
+		if body is StaticBody2D or body is TileMapLayer:
 			queue_free()
 
 enum State { CHASE, BITE_WINDUP, BITE_DASH, SKILL_WINDUP, SKILL_DASH, RECOVER, PHASE_TRANSITION, DEAD }
@@ -81,7 +81,7 @@ enum State { CHASE, BITE_WINDUP, BITE_DASH, SKILL_WINDUP, SKILL_DASH, RECOVER, P
 @export var bite_dash_duration: float = 0.30
 @export var bite_damage: int = 2
 
-@export_group("5x Long Dash Skill")
+@export_group("Long Dash Skill")
 @export var skill_cooldown: float = 6.5
 @export var skill_first_windup: float = 0.85
 @export var skill_chain_windup: float = 0.62
@@ -141,6 +141,8 @@ func _ready() -> void:
 		bite_damage = GameState.scale_damage(bite_damage)
 		skill_damage = GameState.scale_damage(skill_damage)
 		speed = GameState.scale_enemy_speed(speed)
+		bite_dash_speed = GameState.scale_enemy_speed(bite_dash_speed)
+		skill_dash_speed = GameState.scale_enemy_speed(skill_dash_speed)
 		currency_reward = GameState.scale_currency(currency_reward)
 
 	health = max_health
@@ -606,7 +608,7 @@ func _play_hit_reaction() -> void:
 	var token := _hit_anim_token
 	_hit_anim_playing = true
 	_play_anim(&"hit", true)
-	await get_tree().create_timer(0.24).timeout
+	await get_tree().create_timer(0.24, false).timeout
 	if is_instance_valid(self) and not _is_dying and token == _hit_anim_token:
 		_hit_anim_playing = false
 

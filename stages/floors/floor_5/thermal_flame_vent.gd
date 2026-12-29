@@ -95,7 +95,7 @@ func _ready() -> void:
 		vent_light.visible = false
 
 	_state_timer = 0.0
-	_coord_timer = 0.0
+	_coord_timer = maxf(0.0, start_offset)
 	_coord_waiting_initial = true
 	_update_state_visuals()
 	queue_redraw()
@@ -455,7 +455,10 @@ func _on_body_entered(body: Node2D) -> void:
 					eff_interval *= GameState.get_hazard_tick_interval_multiplier()
 				_target_timers[body] = eff_interval
 			else:
+				var hp_before_enter: int = int(body.get("health")) if ("health" in body) else -1
 				body.take_damage(damage_per_tick)
+				if hp_before_enter >= 0 and is_instance_valid(body) and int(body.get("health")) < hp_before_enter and is_instance_valid(AchievementManager):
+					AchievementManager.on_flame_damaged()
 				_target_timers[body] = 0.0
 
 

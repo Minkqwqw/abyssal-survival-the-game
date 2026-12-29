@@ -149,7 +149,7 @@ func _trigger_impact() -> void:
 		anim.position = Vector2.ZERO
 		anim.scale = _base_sprite_scale * 1.18
 		anim.play(&"impact")
-		await get_tree().create_timer(0.24).timeout
+		await get_tree().create_timer(0.24, false).timeout
 		if not is_instance_valid(self):
 			return
 

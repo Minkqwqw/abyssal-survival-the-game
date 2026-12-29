@@ -33,17 +33,28 @@ func _ready() -> void:
 
 	if retry_btn:
 		retry_btn.pressed.connect(_on_retry_pressed)
-		retry_btn.mouse_entered.connect(func(): retry_btn.modulate = Color(0.75, 0.80, 0.84, 1.0))
+		retry_btn.mouse_entered.connect(func(): retry_btn.modulate = Color(1.12, 1.16, 1.20, 1.0))
 		retry_btn.mouse_exited.connect(func(): retry_btn.modulate = Color.WHITE)
 	if lobby_btn:
 		lobby_btn.pressed.connect(_on_lobby_pressed)
-		lobby_btn.mouse_entered.connect(func(): lobby_btn.modulate = Color(0.75, 0.80, 0.84, 1.0))
+		lobby_btn.mouse_entered.connect(func(): lobby_btn.modulate = Color(1.12, 1.16, 1.20, 1.0))
 		lobby_btn.mouse_exited.connect(func(): lobby_btn.modulate = Color.WHITE)
 
 	_refresh_summary()
 	if is_instance_valid(SfxManager):
 		SfxManager.play("death_screen", -11.0, 1.0, 1.0)
 	call_deferred("_play_intro_animation")
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _transitioning or not visible:
+		return
+	if event.is_action_pressed("ui_accept"):
+		_on_retry_pressed()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("ui_cancel"):
+		_on_lobby_pressed()
+		get_viewport().set_input_as_handled()
 
 
 func _refresh_summary() -> void:

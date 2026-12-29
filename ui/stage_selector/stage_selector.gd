@@ -43,6 +43,7 @@ const LEVEL_INFO: Array[Dictionary] = [
 	}
 ]
 
+@onready var main_frame: Control = $MainFrame
 @onready var subtitle_info_label: Label = $MainFrame/HeaderSubLabel
 @onready var preview_title_label: Label = $MainFrame/PreviewBox/PreviewTitleLabel
 @onready var preview_desc_label: Label = $MainFrame/PreviewBox/PreviewDescLabel
@@ -59,6 +60,18 @@ func _ready() -> void:
 	_setup_level_cards()
 	_update_header()
 	_update_preview(_get_unlocked_floor())
+	_fit_main_frame_to_viewport()
+	if get_viewport() and not get_viewport().size_changed.is_connected(_fit_main_frame_to_viewport):
+		get_viewport().size_changed.connect(_fit_main_frame_to_viewport)
+
+
+func _fit_main_frame_to_viewport() -> void:
+	if main_frame == null or get_viewport() == null:
+		return
+	var vp := get_viewport().get_visible_rect().size
+	var s := minf(1.0, minf((vp.x - 32.0) / 1720.0, (vp.y - 32.0) / 940.0))
+	main_frame.pivot_offset = main_frame.size * 0.5
+	main_frame.scale = Vector2(s, s)
 
 
 func _get_unlocked_floor() -> int:
@@ -106,7 +119,8 @@ func _update_header() -> void:
 	var pearls := GameState.currency if is_instance_valid(GameState) else 0
 	var max_lvl := _get_unlocked_floor()
 	var diff_name: String = GameState.get_difficulty_name() if is_instance_valid(GameState) else "NORMAL"
-	subtitle_info_label.text = "Pilih Tujuan Kedalaman (Level 1 - 5)   |   Terbuka: %d / 5   |   Abyssal Pearls: %d   |   Kesulitan: %s" % [max_lvl, pearls, diff_name]
+	var total_lvls := StageManager.TOTAL_LEVELS if is_instance_valid(StageManager) else 5
+	subtitle_info_label.text = "Pilih Tujuan Kedalaman (Level 1 - %d)   |   Terbuka: %d / %d   |   Abyssal Pearls: %d   |   Kesulitan: %s" % [total_lvls, max_lvl, total_lvls, pearls, diff_name]
 
 
 func _setup_level_cards() -> void:
@@ -169,6 +183,8 @@ func _setup_level_cards() -> void:
 				select_btn.text = "TERKUNCI"
 				_style_flat_button(select_btn, Color(0.05, 0.07, 0.11, 0.7), Color(0.3, 0.34, 0.4, 0.5))
 
+		card.mouse_filter = Control.MOUSE_FILTER_STOP
+		card.mouse_entered.connect(func(): _update_preview(lvl))
 		if select_btn:
 			select_btn.mouse_entered.connect(func(): _update_preview(lvl))
 			select_btn.focus_entered.connect(func(): _update_preview(lvl))
@@ -270,7 +286,7 @@ func _show_floor3_lantern_modal(already_owned_unequipped: bool) -> void:
 	badge_center.add_child(badge_panel)
 
 	var badge_lbl := Label.new()
-	badge_lbl.text = "★  HIGHLY RECOMMENDED  ★"
+	badge_lbl.text = "★  SANGAT DISARANKAN  ★"
 	badge_lbl.add_theme_font_size_override("font_size", 16)
 	badge_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.42, 1.0))
 	badge_panel.add_child(badge_lbl)
@@ -305,7 +321,7 @@ func _show_floor3_lantern_modal(already_owned_unequipped: bool) -> void:
 
 	var back_hub_btn := Button.new()
 	back_hub_btn.custom_minimum_size = Vector2(290, 56)
-	back_hub_btn.text = "Kembali & Equip" if already_owned_unequipped else "Kembali ke Ruang Utama"
+	back_hub_btn.text = "Kembali & Pasang" if already_owned_unequipped else "Kembali ke Lobby"
 	back_hub_btn.add_theme_font_size_override("font_size", 19)
 	back_hub_btn.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	_style_flat_button(back_hub_btn, Color(0.14, 0.28, 0.38, 0.96), Color(0.45, 0.94, 1.0, 0.95))
