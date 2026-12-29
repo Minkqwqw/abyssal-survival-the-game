@@ -88,8 +88,11 @@ const SFX_PATHS: Dictionary = {
 	"move_jellyfish": "res://assets/sfx/sfx_move_jellyfish.ogg",
 	"move_anglerfish": "res://assets/sfx/sfx_move_anglerfish.ogg",
 	"move_walking_shark": "res://assets/sfx/sfx_move_walking_shark.ogg",
-	# --- Layar Game Over ---
+	# --- Layar Game Over & Story/Cutscene ---
 	"death_screen": "res://assets/sfx/sfx_death_screen.ogg",
+	"heal": "res://assets/sfx/sfx_supply_refill.ogg",
+	"terminal_beep": "res://assets/sfx/sfx_terminal_beep.ogg",
+	"cctv_static": "res://assets/sfx/sfx_cctv_static.ogg",
 }
 
 var _players: Array[AudioStreamPlayer] = []
@@ -125,6 +128,62 @@ func _preload_streams() -> void:
 			var stream := load(path) as AudioStream
 			if stream:
 				_streams[key] = stream
+	_ensure_procedural_fallbacks()
+
+
+func _ensure_procedural_fallbacks() -> void:
+	if not _streams.has("terminal_beep"):
+		_streams["terminal_beep"] = _build_terminal_beep_wav()
+	if not _streams.has("cctv_static"):
+		_streams["cctv_static"] = _build_cctv_static_wav()
+
+
+func _build_terminal_beep_wav() -> AudioStreamWAV:
+	const SAMPLE_RATE: int = 22050
+	const DURATION: float = 0.085
+	var count := int(SAMPLE_RATE * DURATION)
+	var data := PackedByteArray()
+	data.resize(count * 2)
+	for i in range(count):
+		var t := float(i) / float(SAMPLE_RATE)
+		var prog := float(i) / float(count)
+		var env := minf(1.0, prog / 0.08) * clampf(1.0 - maxf(0.0, (prog - 0.55) / 0.45), 0.0, 1.0)
+		var freq := 1046.5 if prog < 0.48 else 1318.5
+		var sample := (sin(TAU * freq * t) * 0.72 + sin(TAU * freq * 2.0 * t) * 0.18) * env * 0.42
+		data.encode_s16(i * 2, clampi(int(sample * 32767.0), -32768, 32767))
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = SAMPLE_RATE
+	wav.stereo = false
+	wav.data = data
+	return wav
+
+
+func _build_cctv_static_wav() -> AudioStreamWAV:
+	const SAMPLE_RATE: int = 22050
+	const DURATION: float = 0.28
+	var count := int(SAMPLE_RATE * DURATION)
+	var data := PackedByteArray()
+	data.resize(count * 2)
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 40491
+	var lp := 0.0
+	for i in range(count):
+		var t := float(i) / float(SAMPLE_RATE)
+		var prog := float(i) / float(count)
+		var env := minf(1.0, prog / 0.06) * clampf(1.0 - maxf(0.0, (prog - 0.65) / 0.35), 0.0, 1.0)
+		var noise := rng.randf_range(-1.0, 1.0)
+		lp = lerpf(lp, noise, 0.38)
+		var hp := noise - lp
+		var squelch := sin(TAU * 1650.0 * t) * (0.28 if prog < 0.16 else 0.0)
+		var sample := (hp * 0.46 + squelch) * env * 0.48
+		data.encode_s16(i * 2, clampi(int(sample * 32767.0), -32768, 32767))
+	var wav := AudioStreamWAV.new()
+	wav.format = AudioStreamWAV.FORMAT_16_BITS
+	wav.mix_rate = SAMPLE_RATE
+	wav.stereo = false
+	wav.data = data
+	return wav
 
 
 func _build_pool() -> void:

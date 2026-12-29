@@ -133,7 +133,7 @@ func _on_fullscreen_toggled() -> void:
 			maxi(360, mini(720, usable.size.y - 80))
 		)
 		DisplayServer.window_set_size(win_size)
-		DisplayServer.window_set_position(usable.position + (usable.size - win_size) / 2)
+		DisplayServer.window_set_position(usable.position + Vector2i(Vector2(usable.size - win_size) * 0.5))
 	_update_checkbox_visual(fullscreen_check, next_state)
 
 

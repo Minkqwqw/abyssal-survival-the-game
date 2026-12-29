@@ -135,6 +135,7 @@ class LeapTargetTelegraph extends Node2D:
 	var radius: float = 195.0
 	var duration: float = 0.78
 	var _elapsed: float = 0.0
+	var _draw_accum: float = 0.0
 
 	func _ready() -> void:
 		z_index = 1
@@ -145,7 +146,10 @@ class LeapTargetTelegraph extends Node2D:
 		if _elapsed >= duration:
 			queue_free()
 			return
-		queue_redraw()
+		_draw_accum += delta
+		if _draw_accum >= 0.033:
+			_draw_accum = 0.0
+			queue_redraw()
 
 	func _draw() -> void:
 		var prog: float = clampf(_elapsed / maxf(0.05, duration), 0.0, 1.0)
@@ -220,10 +224,12 @@ class TidalShockwaveRing extends Node2D:
 	var _current_radius: float = 54.0
 	var _hit_player: bool = false
 	var _cached_player: Node2D = null
+	var _draw_accum: float = 0.0
 
 	func _ready() -> void:
 		z_index = 10
 		_cached_player = get_tree().get_first_node_in_group("player") as Node2D
+		queue_redraw()
 
 	func _physics_process(delta: float) -> void:
 		_current_radius += expand_speed * delta
@@ -241,7 +247,10 @@ class TidalShockwaveRing extends Node2D:
 						_cached_player.take_damage(damage)
 						_hit_player = true
 
-		queue_redraw()
+		_draw_accum += delta
+		if _draw_accum >= 0.033:
+			_draw_accum = 0.0
+			queue_redraw()
 
 	func _draw() -> void:
 		var t := clampf(_current_radius / maxf(1.0, max_radius), 0.0, 1.0)
@@ -352,8 +361,8 @@ class TentacleSlashVFX extends Node2D:
 		var alpha := 1.0 - t
 		var base_ang := slash_dir.angle()
 		var r := lerpf(reach * 0.65, reach * 1.08, t)
-		draw_arc(Vector2.ZERO, r, base_ang - 0.95, base_ang + 0.95, 28, Color(0.96, 0.24, 0.62, 0.55 * alpha), 18.0 * alpha, true)
-		draw_arc(Vector2.ZERO, r, base_ang - 0.85, base_ang + 0.85, 28, Color(0.38, 0.98, 1.0, 0.95 * alpha), 7.5 * alpha, true)
+		draw_arc(Vector2.ZERO, r, base_ang - 0.95, base_ang + 0.95, 22, Color(0.96, 0.24, 0.62, 0.55 * alpha), 18.0 * alpha, false)
+		draw_arc(Vector2.ZERO, r, base_ang - 0.85, base_ang + 0.85, 22, Color(0.38, 0.98, 1.0, 0.95 * alpha), 7.5 * alpha, false)
 
 
 # ============================================================
@@ -1019,7 +1028,10 @@ func take_damage(amount: int) -> void:
 		knockback = player.global_position.direction_to(global_position) * (110.0 * knockback_resistance)
 
 	if health <= 0:
-		_enter_stunned_state()
+		if is_instance_valid(LobbyProgressState) and LobbyProgressState.ending_completed:
+			die()
+		else:
+			_enter_stunned_state()
 	elif phase == 1 and health <= int(max_health * 0.5):
 		_enter_phase_two()
 	else:
@@ -1338,7 +1350,7 @@ func _draw() -> void:
 	if current_state == State.STUNNED and not _execution_started:
 		var pulse := 0.5 + 0.5 * sin(_stun_pulse * 4.5)
 		draw_circle(Vector2(0.0, 20.0), 155.0 + pulse * 14.0, Color(1.0, 0.22, 0.42, 0.10))
-		draw_arc(Vector2(0.0, 20.0), 150.0 + pulse * 10.0, 0.0, TAU, 36, Color(1.0, 0.34, 0.50, 0.58 + 0.25 * pulse), 3.0, true)
+		draw_arc(Vector2(0.0, 20.0), 150.0 + pulse * 10.0, 0.0, TAU, 28, Color(1.0, 0.34, 0.50, 0.58 + 0.25 * pulse), 3.0, false)
 		return
 	if _telegraph_mode.is_empty() or _telegraph_total <= 0.0:
 		return

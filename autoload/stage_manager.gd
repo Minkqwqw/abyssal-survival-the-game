@@ -387,7 +387,10 @@ func complete_stage(stage_id: int) -> void:
 			return_to_lobby()
 		else:
 			save_progress()
-			open_epilog_room()
+			if is_instance_valid(LobbyProgressState) and LobbyProgressState.ending_completed:
+				return_to_lobby()
+			else:
+				open_epilog_room()
 
 
 # ============================================================

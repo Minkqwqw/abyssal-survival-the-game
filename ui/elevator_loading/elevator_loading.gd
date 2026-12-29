@@ -48,15 +48,17 @@ func _sync_layout(reset_scroll: bool) -> void:
 
 	_shaft_height = maxf(1080.0, vp_size.y)
 	if shaft_bg_a and shaft_bg_b:
-		shaft_bg_a.size.y = _shaft_height
-		shaft_bg_b.size.y = _shaft_height
-		if reset_scroll:
-			shaft_bg_a.position.y = 0.0
-			shaft_bg_b.position.y = _shaft_height
-		elif shaft_bg_a.position.y <= shaft_bg_b.position.y:
-			shaft_bg_b.position.y = shaft_bg_a.position.y + _shaft_height
-		else:
-			shaft_bg_a.position.y = shaft_bg_b.position.y + _shaft_height
+		var top_a := 0.0 if reset_scroll else shaft_bg_a.offset_top
+		var top_b := _shaft_height if reset_scroll else shaft_bg_b.offset_top
+		if not reset_scroll:
+			if top_a <= top_b:
+				top_b = top_a + _shaft_height
+			else:
+				top_a = top_b + _shaft_height
+		shaft_bg_a.offset_top = top_a
+		shaft_bg_a.offset_bottom = top_a + _shaft_height
+		shaft_bg_b.offset_top = top_b
+		shaft_bg_b.offset_bottom = top_b + _shaft_height
 
 	var center_x := vp_size.x * 0.5
 	_base_cabin_pos = Vector2(center_x, vp_size.y * 0.48)

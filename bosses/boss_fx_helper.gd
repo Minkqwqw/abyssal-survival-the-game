@@ -760,6 +760,12 @@ class BossLivingMotion extends Node2D:
 		if _is_boss_dying():
 			return
 
+		var vis_alpha := 1.0
+		if owner_boss != null and is_instance_valid(owner_boss) and ("_body_alpha" in owner_boss):
+			vis_alpha = clampf(float(owner_boss.get("_body_alpha")), 0.0, 1.0)
+			if vis_alpha <= 0.02:
+				return
+
 		var enraged := _is_boss_enraged()
 		var pulse := 0.5 + 0.5 * sin(_time * 4.2)
 		var hover_lift := clampf(-(anim.offset.y if (anim and is_instance_valid(anim)) else 0.0) / 14.0, -0.5, 1.0)
@@ -767,11 +773,11 @@ class BossLivingMotion extends Node2D:
 
 		# 1. Bayangan lantai kolosal yang ikut bernapas mengikuti loncatan/melayang boss
 		draw_set_transform(shadow_offset, 0.0, Vector2(sh_scale, shadow_ratio_y * sh_scale))
-		draw_circle(Vector2.ZERO, shadow_radius, Color(0.02, 0.03, 0.08, 0.42))
+		draw_circle(Vector2.ZERO, shadow_radius, Color(0.02, 0.03, 0.08, 0.42 * vis_alpha))
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 		# 2. Aura energi boss (lebih kuat & berdenyut pada Fase 2 / Rage)
-		var aura_alpha := (0.28 + pulse * 0.16) if enraged else (0.11 + pulse * 0.07)
+		var aura_alpha := ((0.28 + pulse * 0.16) if enraged else (0.11 + pulse * 0.07)) * vis_alpha
 		var ring_r := aura_radius * (1.0 + pulse * (0.09 if enraged else 0.05))
 		draw_set_transform(shadow_offset * 0.72, 0.0, Vector2(1.0, 0.45))
 		draw_circle(Vector2.ZERO, ring_r * 0.85, Color(aura_color.r, aura_color.g, aura_color.b, aura_alpha * 0.45))
@@ -781,7 +787,7 @@ class BossLivingMotion extends Node2D:
 		draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 
 		# 3. Partikel energi naik halus di sekitar boss
-		var mote_alpha_base := 0.75 if enraged else 0.36
+		var mote_alpha_base := (0.75 if enraged else 0.36) * vis_alpha
 		for m in _motes:
 			var t := float(m["t"])
 			var ang := float(m["ang"]) + _time * (0.65 if enraged else 0.32)

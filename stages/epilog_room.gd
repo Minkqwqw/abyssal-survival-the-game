@@ -22,7 +22,7 @@ const RUBBLE_PATHS: Array[String] = [
 	"res://assets/sprites/props/lab_rubble_3.png",
 ]
 
-const MAP_SCALE: float = 0.68
+const MAP_SCALE: float = 0.72
 const POLY_RATIO: float = MAP_SCALE / 1.08
 const ROOM_HALF_W: float = 750.0
 const ROOM_HALF_H: float = 380.0
@@ -32,6 +32,16 @@ var _hud: CanvasLayer = null
 var _capsule: Area2D = null
 var _nereus_node: Node2D = null
 var _nereus_base_y: float = -108.0
+var _exit_door_area: Area2D = null
+var _exit_door_title: Label = null
+var _exit_door_status: Label = null
+var _exit_door_prompt: Label = null
+var _exit_door_unlocked: bool = false
+var _exit_door_triggered: bool = false
+var _player_at_exit_door: bool = false
+var _door_open_progress: float = 0.0
+var _door_tween: Tween = null
+var _carry_capsule_node: Node2D = null
 var _fade_rect: ColorRect = null
 var _elapsed: float = 0.0
 var _alarm_active: bool = true
@@ -67,6 +77,7 @@ func _ready() -> void:
 
 	_build_map_visual()
 	_build_walls()
+	_build_evacuation_exit_door()
 	_spawn_capsule()
 	_spawn_nereus()
 	_spawn_player()
@@ -116,13 +127,170 @@ func _build_walls() -> void:
 		walls.add_child(cp)
 
 
+const EXIT_DOOR_POS := Vector2(0.0, -352.0)
+const EXIT_DOOR_SIZE := Vector2(116.0, 88.0)
+
+
+func _build_evacuation_exit_door() -> void:
+	_exit_door_area = Area2D.new()
+	_exit_door_area.name = "EvacuationExitDoor"
+	_exit_door_area.position = EXIT_DOOR_POS
+	_exit_door_area.z_index = 12
+	_exit_door_area.collision_layer = 0
+	_exit_door_area.collision_mask = 3
+	add_child(_exit_door_area)
+
+	var cs := CollisionShape2D.new()
+	var rect := RectangleShape2D.new()
+	rect.size = Vector2(170.0, 165.0)
+	cs.shape = rect
+	cs.position = Vector2(0.0, EXIT_DOOR_SIZE.y * 0.5 + 48.0)
+	_exit_door_area.add_child(cs)
+
+	_exit_door_title = Label.new()
+	_exit_door_title.text = "PINTU EVAKUASI"
+	_exit_door_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_exit_door_title.position = Vector2(-140.0, -EXIT_DOOR_SIZE.y * 0.5 - 30.0)
+	_exit_door_title.size = Vector2(280.0, 26.0)
+	_exit_door_title.add_theme_font_size_override("font_size", 16)
+	_exit_door_title.add_theme_color_override("font_color", Color(0.84, 0.90, 0.96, 0.92))
+	_exit_door_title.add_theme_color_override("font_outline_color", Color(0.02, 0.04, 0.08, 1.0))
+	_exit_door_title.add_theme_constant_override("outline_size", 4)
+	_exit_door_area.add_child(_exit_door_title)
+
+	_exit_door_status = Label.new()
+	_exit_door_status.text = "TERKUNCI"
+	_exit_door_status.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_exit_door_status.position = Vector2(-130.0, EXIT_DOOR_SIZE.y * 0.5 - 24.0)
+	_exit_door_status.size = Vector2(260.0, 24.0)
+	_exit_door_status.add_theme_font_size_override("font_size", 14)
+	_exit_door_status.add_theme_color_override("font_color", Color(1.0, 0.45, 0.45, 0.94))
+	_exit_door_status.add_theme_color_override("font_outline_color", Color(0.02, 0.04, 0.08, 1.0))
+	_exit_door_status.add_theme_constant_override("outline_size", 4)
+	_exit_door_area.add_child(_exit_door_status)
+
+	_exit_door_prompt = Label.new()
+	_exit_door_prompt.text = "Lepaskan Kapsul Medis Dulu"
+	_exit_door_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_exit_door_prompt.position = Vector2(-210.0, EXIT_DOOR_SIZE.y * 0.5 + 14.0)
+	_exit_door_prompt.size = Vector2(420.0, 32.0)
+	_exit_door_prompt.add_theme_font_size_override("font_size", 18)
+	_exit_door_prompt.add_theme_color_override("font_color", Color(1.0, 0.50, 0.46, 1.0))
+	_exit_door_prompt.add_theme_color_override("font_outline_color", Color(0.02, 0.04, 0.08, 1.0))
+	_exit_door_prompt.add_theme_constant_override("outline_size", 4)
+	_exit_door_prompt.visible = false
+	_exit_door_area.add_child(_exit_door_prompt)
+
+	_exit_door_area.body_entered.connect(_on_exit_door_body_entered)
+	_exit_door_area.body_exited.connect(_on_exit_door_body_exited)
+
+
 func _spawn_capsule() -> void:
 	_capsule = EPILOG_CAPSULE_SCENE.instantiate() as Area2D
 	if _capsule:
 		_capsule.global_position = Vector2(0.0, -135.0)
+		_capsule.set("defer_cutscene_to_exit_door", true)
+		if _capsule.has_signal("capsule_evacuation_ready"):
+			_capsule.connect("capsule_evacuation_ready", _on_capsule_evacuation_ready, CONNECT_ONE_SHOT)
 		if _capsule.has_signal("epilog_completed"):
 			_capsule.connect("epilog_completed", _on_epilog_completed, CONNECT_ONE_SHOT)
 		add_child(_capsule)
+
+
+func _on_capsule_evacuation_ready() -> void:
+	_exit_door_unlocked = true
+	if _exit_door_title:
+		_exit_door_title.add_theme_color_override("font_color", Color(0.55, 1.0, 0.94, 1.0))
+	if _exit_door_status:
+		_exit_door_status.text = "TERBUKA — EVAKUASI"
+		_exit_door_status.add_theme_color_override("font_color", Color(0.45, 1.0, 0.88, 1.0))
+	if _exit_door_prompt:
+		_exit_door_prompt.text = "[E] Keluar Bersama Kapsul Elena"
+		_exit_door_prompt.add_theme_color_override("font_color", Color(0.95, 1.0, 0.98, 1.0))
+		_exit_door_prompt.visible = _player_at_exit_door
+	if is_instance_valid(SfxManager):
+		SfxManager.play("portal_open", -8.0, 0.96, 1.04)
+	if _door_tween and _door_tween.is_running():
+		_door_tween.kill()
+	_door_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_door_tween.tween_property(self, "_door_open_progress", 1.0, 0.55)
+
+	_spawn_portable_capsule_follower()
+	if _hud and _hud.has_method("set_objective"):
+		_hud.set_objective("Kapsul Elena siap! Menuju Pintu Keluar Evakuasi di utara & tekan [E]!", "selected")
+
+
+func _spawn_portable_capsule_follower() -> void:
+	if _carry_capsule_node and is_instance_valid(_carry_capsule_node):
+		return
+	_carry_capsule_node = Node2D.new()
+	_carry_capsule_node.name = "PortableCapsuleFollower"
+	_carry_capsule_node.z_index = 20
+	if _player and is_instance_valid(_player):
+		_carry_capsule_node.global_position = _player.global_position + Vector2(56.0, -16.0)
+	add_child(_carry_capsule_node)
+
+	var body_bg := ColorRect.new()
+	body_bg.position = Vector2(-22.0, -34.0)
+	body_bg.size = Vector2(44.0, 62.0)
+	body_bg.color = Color(0.14, 0.72, 0.82, 0.52)
+	_carry_capsule_node.add_child(body_bg)
+
+	var cap_top := ColorRect.new()
+	cap_top.position = Vector2(-26.0, -40.0)
+	cap_top.size = Vector2(52.0, 8.0)
+	cap_top.color = Color(0.18, 0.28, 0.36, 0.95)
+	_carry_capsule_node.add_child(cap_top)
+
+	var cap_bot := ColorRect.new()
+	cap_bot.position = Vector2(-26.0, 26.0)
+	cap_bot.size = Vector2(52.0, 9.0)
+	cap_bot.color = Color(0.18, 0.28, 0.36, 0.95)
+	_carry_capsule_node.add_child(cap_bot)
+
+	var elena_path := "res://assets/sprites/npcs/elena_weak_sprite.png"
+	if ResourceLoader.exists(elena_path):
+		var spr := Sprite2D.new()
+		spr.texture = load(elena_path) as Texture2D
+		spr.scale = Vector2(0.18, 0.18)
+		spr.position = Vector2(0.0, -4.0)
+		_carry_capsule_node.add_child(spr)
+
+
+func _on_exit_door_body_entered(body: Node2D) -> void:
+	if _exit_door_triggered or not body.is_in_group("player"):
+		return
+	_player_at_exit_door = true
+	if _exit_door_prompt:
+		_exit_door_prompt.visible = true
+
+
+func _on_exit_door_body_exited(body: Node2D) -> void:
+	if not body.is_in_group("player"):
+		return
+	_player_at_exit_door = false
+	if _exit_door_prompt:
+		_exit_door_prompt.visible = false
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _exit_door_triggered or not _player_at_exit_door:
+		return
+	if event.is_action_pressed("interact"):
+		if not _exit_door_unlocked:
+			if is_instance_valid(SfxManager):
+				SfxManager.play("ui_error", -10.0, 0.95, 1.05, 200)
+			return
+		_exit_door_triggered = true
+		get_viewport().set_input_as_handled()
+		if _exit_door_prompt:
+			_exit_door_prompt.visible = false
+		if is_instance_valid(SfxManager):
+			SfxManager.play("portal_enter", -8.0, 0.98, 1.03)
+		if _capsule and is_instance_valid(_capsule) and _capsule.has_method("start_epilog_sequence"):
+			_capsule.call("start_epilog_sequence")
+		else:
+			_on_epilog_completed()
 
 
 func _spawn_nereus() -> void:
@@ -139,7 +307,7 @@ func _spawn_nereus() -> void:
 			sf.add_animation(&"idle")
 			sf.set_animation_speed(&"idle", 6.5)
 			sf.set_animation_loop(&"idle", true)
-			var frame_count := maxi(1, int(sheet.get_width() / 256))
+			var frame_count := maxi(1, int(float(sheet.get_width()) / 256.0))
 			for i in range(frame_count):
 				var at := AtlasTexture.new()
 				at.atlas = sheet
@@ -190,10 +358,10 @@ func _spawn_player() -> void:
 
 	var cam := _player.get_node_or_null("Camera2D") as Camera2D
 	if cam:
-		cam.limit_left = -1020
-		cam.limit_right = 1020
-		cam.limit_top = -575
-		cam.limit_bottom = 575
+		cam.limit_left = -960
+		cam.limit_right = 960
+		cam.limit_top = -540
+		cam.limit_bottom = 540
 		cam.limit_smoothed = true
 		cam.position_smoothing_enabled = true
 
@@ -201,6 +369,9 @@ func _spawn_player() -> void:
 func _setup_hud_and_fade() -> void:
 	_hud = HUD_SCENE.instantiate()
 	add_child(_hud)
+	var menu_btn := _hud.get_node_or_null("MenuButton") as CanvasItem
+	if menu_btn:
+		menu_btn.visible = false
 	if _hud.has_method("set_stage_info"):
 		_hud.set_stage_info("EPILOG — RUANG KAPSUL MEDIS")
 	if _hud.has_method("set_pearls") and is_instance_valid(GameState):
@@ -254,10 +425,12 @@ func _unlock_epilog_walk() -> void:
 	if _player and _player.has_method("set_cutscene_lock"):
 		_player.set_cutscene_lock(false)
 	if _hud and _hud.has_method("set_objective"):
-		_hud.set_objective("Dekati Kapsul Medis di depan & tekan [E] untuk mengevakuasi kapsul", "selected")
+		_hud.set_objective("Dekati Kapsul Medis di depan & tekan [E] untuk melepaskan kapsul Elena", "selected")
 
 
 func _on_epilog_completed() -> void:
+	if is_instance_valid(LobbyProgressState):
+		LobbyProgressState.mark_ending_completed()
 	if is_instance_valid(StageManager):
 		StageManager.save_progress()
 		StageManager.open_victory_screen()
@@ -286,6 +459,11 @@ func _process(delta: float) -> void:
 	_elapsed += delta
 	if _nereus_node and is_instance_valid(_nereus_node):
 		_nereus_node.position.y = _nereus_base_y + sin(_elapsed * 2.1) * 3.0
+	if _carry_capsule_node and is_instance_valid(_carry_capsule_node) and _player and is_instance_valid(_player):
+		var target_carry := _player.global_position + Vector2(58.0, -18.0 + sin(_elapsed * 3.2) * 5.0)
+		_carry_capsule_node.global_position = _carry_capsule_node.global_position.lerp(target_carry, minf(1.0, delta * 7.5))
+	if _exit_door_prompt and _exit_door_prompt.visible:
+		_exit_door_prompt.position.y = EXIT_DOOR_SIZE.y * 0.5 + 14.0 + sin(_elapsed * 4.8) * 3.0
 	for m in _motes:
 		var p: Vector2 = m["pos"]
 		p.y += float(m["vy"]) * delta
@@ -329,6 +507,33 @@ func _process(delta: float) -> void:
 
 
 func _draw() -> void:
+	# North Evacuation Exit Door visual (locked red -> glowing cyan hydraulic opening)
+	var dw := EXIT_DOOR_SIZE.x
+	var dh := EXIT_DOOR_SIZE.y
+	var dpos := EXIT_DOOR_POS
+	var d_rect := Rect2(dpos.x - dw * 0.5, dpos.y - dh * 0.5, dw, dh)
+	var accent := Color(0.28, 0.96, 0.88, 1.0) if _exit_door_unlocked else Color(0.95, 0.28, 0.32, 1.0)
+	if _exit_door_unlocked:
+		var spill_poly := PackedVector2Array([
+			Vector2(dpos.x - dw * 0.42, dpos.y + dh * 0.5),
+			Vector2(dpos.x + dw * 0.42, dpos.y + dh * 0.5),
+			Vector2(dpos.x + dw * 0.68, dpos.y + dh * 0.5 + 56.0),
+			Vector2(dpos.x - dw * 0.68, dpos.y + dh * 0.5 + 56.0),
+		])
+		draw_colored_polygon(spill_poly, Color(accent.r, accent.g, accent.b, 0.28 * _door_open_progress))
+	draw_rect(d_rect, Color(0.08, 0.15, 0.21, 0.96), true)
+	draw_rect(d_rect, accent, false, 3.0)
+	var inner_d := Rect2(d_rect.position + Vector2(7.0, 7.0), d_rect.size - Vector2(14.0, 14.0))
+	draw_rect(inner_d, Color(0.10, 0.46, 0.52, 0.95) if _exit_door_unlocked else Color(0.03, 0.05, 0.08, 0.96), true)
+	var leaf_w := (inner_d.size.x * 0.5) * (1.0 - _door_open_progress * 0.90)
+	if leaf_w > 2.0:
+		draw_rect(Rect2(inner_d.position.x, inner_d.position.y, leaf_w, inner_d.size.y), Color(0.14, 0.24, 0.32, 0.96), true)
+		draw_rect(Rect2(inner_d.end.x - leaf_w, inner_d.position.y, leaf_w, inner_d.size.y), Color(0.14, 0.24, 0.32, 0.96), true)
+	if not _exit_door_unlocked:
+		var lock_blink := 0.72 + 0.28 * sin(_elapsed * 3.8)
+		draw_circle(dpos, 12.0, Color(0.95, 0.22, 0.26, 0.28 * lock_blink))
+		draw_arc(dpos, 12.0, 0.0, TAU, 18, Color(1.0, 0.30, 0.32, 0.95 * lock_blink), 2.8, true)
+
 	# Capsule platform glow on the lab floor
 	draw_circle(Vector2(0.0, -135.0), 124.0, Color(0.08, 0.24, 0.30, 0.42))
 	draw_arc(Vector2(0.0, -135.0), 124.0, 0.0, TAU, 44, Color(0.34, 0.92, 0.88, 0.46), 2.5, true)

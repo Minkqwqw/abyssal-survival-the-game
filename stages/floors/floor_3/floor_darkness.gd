@@ -117,6 +117,11 @@ static func get_player_vision_radius() -> float:
 	return 250.0 + bonus
 
 
+## Radius area yang benar-benar tersorot terang oleh lampu player (bukan tepi gradient gelap 80-100%)
+static func get_player_light_reveal_radius() -> float:
+	return get_player_vision_radius() * 0.78
+
+
 static func set_abyss_vision_active(active: bool, duration: float = 1.5) -> void:
 	if active_instance and is_instance_valid(active_instance):
 		var target_r: float = active_instance._get_effective_abyss_radius() if active else active_instance._get_effective_normal_radius()
@@ -335,14 +340,24 @@ func _apply_darkness_to_enemy(enemy: Node) -> void:
 	if "detection_range" in enemy:
 		enemy.detection_range = minf(enemy.detection_range, enemy_detection_range_darkness)
 
+	# Blue Jellyfish tidak memancarkan cahaya di tempat gelap
+	var script_path := String(enemy.get_script().resource_path) if enemy.get_script() != null else ""
+	var lower_name := enemy.name.to_lower()
+	var is_blue_jelly := lower_name.contains("jellyfishblue") or lower_name.contains("jelly_blue") or script_path.contains("jellyfish_blue")
+	if is_blue_jelly:
+		var old_light := enemy.get_node_or_null("AnglerBiolight")
+		if old_light:
+			old_light.queue_free()
+		return
+
 	# Beri pendar bioluminescent yang sangat redup agar kroco tetap terselimuti zona gelap sampai masuk cahaya player
 	if not enemy.has_node("AnglerBiolight"):
-		var is_jelly := enemy.name.to_lower().contains("jelly") or (enemy.get_script() != null and String(enemy.get_script().resource_path).contains("jellyfish"))
+		var is_jelly := lower_name.contains("jelly") or script_path.contains("jellyfish")
 		var light: PointLight2D = PointLight2D.new()
 		light.name = "AnglerBiolight"
 		light.texture = _light_texture
-		light.scale = Vector2(0.28, 0.28) if is_jelly else Vector2(0.18, 0.18)
-		light.energy = 0.28 if is_jelly else 0.15
+		light.scale = Vector2(0.24, 0.24) if is_jelly else Vector2(0.18, 0.18)
+		light.energy = 0.22 if is_jelly else 0.15
 		light.color = Color(0.24, 0.68, 0.62, 1.0) if is_jelly else Color(0.18, 0.45, 0.44, 1.0)
 		enemy.add_child(light)
 		light.position = Vector2(0, -12)

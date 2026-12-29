@@ -47,8 +47,8 @@ shape = SubResource("RectangleShape2D_vent")
 [node name="SmokeParticles" type="CPUParticles2D" parent="."]
 position = Vector2(18, 0)
 emitting = false
-amount = 28
-lifetime = 1.2
+amount = 14
+lifetime = 1.15
 emission_shape = 3
 emission_rect_extents = Vector2(8, 24)
 direction = Vector2(1, 0)
@@ -64,8 +64,8 @@ color_ramp = SubResource("Gradient_smoke")
 [node name="FlameParticles" type="CPUParticles2D" parent="."]
 position = Vector2(20, 0)
 emitting = false
-amount = 72
-lifetime = 0.72
+amount = 36
+lifetime = 0.68
 emission_shape = 3
 emission_rect_extents = Vector2(8, 26)
 direction = Vector2(1, 0)
@@ -79,6 +79,8 @@ scale_amount_curve = SubResource("Curve_flame")
 color_ramp = SubResource("Gradient_flame")
 
 [node name="VentLight" type="PointLight2D" parent="."]
+visible = false
+enabled = false
 position = Vector2(210, 0)
 texture = SubResource("GradientTexture2D_light")
 scale = Vector2(4.2, 1.9)

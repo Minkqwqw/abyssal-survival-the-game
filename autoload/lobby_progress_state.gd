@@ -5,10 +5,12 @@ signal lore_item_collected(item_id: String)
 signal lore_item_delivered(item_id: String, unlocked_floor: int)
 signal floor_unlocked(new_floor: int)
 signal story_event_triggered(event_id: String)
+signal ending_completed_changed(completed: bool)
 
 const MAX_FLOOR: int = 5
 
 var current_unlocked_floor: int = 1
+var ending_completed: bool = false
 var collected_lore_items: Array[String] = []
 var delivered_lore_items: Array[String] = []
 var triggered_events: Array[String] = []
@@ -117,8 +119,18 @@ func mark_event_triggered(event_id: String) -> void:
 		SaveManager.save_game()
 
 
+func mark_ending_completed() -> void:
+	if ending_completed:
+		return
+	ending_completed = true
+	ending_completed_changed.emit(true)
+	if is_instance_valid(SaveManager):
+		SaveManager.save_game()
+
+
 func reset_progress() -> void:
 	current_unlocked_floor = 1
+	ending_completed = false
 	collected_lore_items.clear()
 	delivered_lore_items.clear()
 	triggered_events.clear()
@@ -127,6 +139,7 @@ func reset_progress() -> void:
 func to_save_dict() -> Dictionary:
 	return {
 		"current_unlocked_floor": current_unlocked_floor,
+		"ending_completed": ending_completed,
 		"collected_lore_items": collected_lore_items.duplicate(),
 		"delivered_lore_items": delivered_lore_items.duplicate(),
 		"triggered_events": triggered_events.duplicate(),
@@ -137,6 +150,7 @@ func from_save_dict(data: Dictionary, fallback_unlocked_floor: int = 1) -> void:
 	reset_progress()
 	var saved_floor := int(data.get("current_unlocked_floor", fallback_unlocked_floor))
 	current_unlocked_floor = clampi(maxi(saved_floor, fallback_unlocked_floor), 1, MAX_FLOOR)
+	ending_completed = bool(data.get("ending_completed", false))
 
 	var col_var: Variant = data.get("collected_lore_items", [])
 	if col_var is Array:

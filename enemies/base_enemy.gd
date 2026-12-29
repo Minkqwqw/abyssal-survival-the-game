@@ -119,15 +119,14 @@ class EnemyHealthBar extends Node2D:
 		global_position = owner_enemy.global_position + Vector2(0.0, offset_y)
 		modulate.a = clampf(owner_enemy.modulate.a, 0.0, 1.0)
 
+		var prev_trail := _trail_ratio
 		if _trail_ratio > ratio:
 			_trail_ratio = move_toward(_trail_ratio, ratio, 0.9 * delta)
 		else:
 			_trail_ratio = ratio
 
-		if not is_equal_approx(_last_ratio, ratio) or _trail_ratio > ratio:
+		if not is_equal_approx(_last_ratio, ratio) or not is_equal_approx(prev_trail, _trail_ratio):
 			_last_ratio = ratio
-			queue_redraw()
-		elif _trail_ratio == ratio:
 			queue_redraw()
 
 	func _draw() -> void:
@@ -164,7 +163,7 @@ func _ready() -> void:
 		max_health = GameState.scale_enemy_hp(max_health)
 		contact_damage = GameState.scale_damage(contact_damage)
 		speed = GameState.scale_enemy_speed(speed)
-		currency_reward = GameState.scale_currency(currency_reward)
+		currency_reward = GameState.scale_enemy_currency(currency_reward)
 	current_health = max_health
 	add_to_group("enemy")
 	player = get_tree().get_first_node_in_group("player")

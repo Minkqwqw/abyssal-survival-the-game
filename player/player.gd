@@ -995,7 +995,10 @@ func _trigger_shockwave_fins() -> void:
 		var is_phase_tr := "_is_phase_transitioning" in enemy_node and bool(enemy_node.get("_is_phase_transitioning"))
 		if is_phase_tr:
 			continue
+		var god_mode_active := is_instance_valid(GameState) and GameState.god_mode
 		var is_imm := "_is_invulnerable" in enemy_node and bool(enemy_node.get("_is_invulnerable"))
+		if not is_imm and not god_mode_active and enemy_node.has_method("is_in_player_vision") and not bool(enemy_node.call("is_in_player_vision")):
+			is_imm = true
 		if is_imm:
 			DamageNumber.spawn_immune(enemy_node)
 			continue

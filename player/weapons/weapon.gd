@@ -695,7 +695,10 @@ func _apply_laser_damage(body: Node2D, base_dmg: int, text_style: String = "norm
 	var is_phase_transitioning := "_is_phase_transitioning" in body and bool(body.get("_is_phase_transitioning"))
 	if is_phase_transitioning:
 		return
+	var god_mode_active := is_instance_valid(GameState) and GameState.god_mode
 	var is_immune := "_is_invulnerable" in body and bool(body.get("_is_invulnerable"))
+	if not is_immune and not god_mode_active and body.has_method("is_in_player_vision") and not bool(body.call("is_in_player_vision")):
+		is_immune = true
 	if is_immune:
 		DAMAGE_NUMBER.spawn_immune(body)
 		if is_instance_valid(SfxManager):

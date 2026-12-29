@@ -282,8 +282,12 @@ func _farthest_point_from_player(player: Node2D, samples: int = 24) -> Vector2:
 
 func _spawn_one(sc: PackedScene, pos: Vector2, grace: float = 0.0) -> void:
 	var enemy := sc.instantiate()
+	# Set posisi SEBELUM add_child agar _ready() (seperti cek cahaya Anglerfish) memakai posisi spawn asli, bukan (0, 0)
+	if enemy is Node2D:
+		(enemy as Node2D).position = pos
 	get_tree().current_scene.add_child(enemy)
-	enemy.global_position = pos
+	if enemy is Node2D:
+		(enemy as Node2D).global_position = pos
 
 	if grace > 0.0 and enemy.has_method("apply_grace_period"):
 		enemy.apply_grace_period(grace)
