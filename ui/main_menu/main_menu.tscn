@@ -303,7 +303,7 @@ offset_bottom = -14.0
 grow_vertical = 0
 theme_override_colors/font_color = Color(0.55, 0.82, 0.9, 0.8)
 theme_override_font_sizes/font_size = 18
-text = "Abyssal Survival v0.1  |  Tim Sesuai Deskripsi  |  Godot 4.7"
+text = "Abyssal Survival v1.0  |  Tim Sesuai Deskripsi  |  Godot 4.7"
 
 [node name="CreditsModal" type="Control" parent="." unique_id=1219765253]
 visible = false
